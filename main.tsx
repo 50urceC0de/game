@@ -97,6 +97,7 @@ function App() {
       }
       if (op !== "sync") E("");
     } catch (e) {
+      if (op === "shoot") guide.current?.(0, 0);
       E(e.message);
     } finally {
       if (op === "resume") resuming(false);
@@ -105,8 +106,9 @@ function App() {
   }
   useEffect(() => {
     if (invite) send("resume");
-    window.addEventListener("resize", cancel);
-    return () => window.removeEventListener("resize", cancel);
+    const reset = () => cancel();
+    window.addEventListener("resize", reset);
+    return () => window.removeEventListener("resize", reset);
   }, []);
   const full = s && s.players.length === s.n;
   useEffect(() => {
@@ -132,8 +134,8 @@ function App() {
   }, [s, soil, fixed]);
   const mine = full && s.seat === s.turn && !busy && !moving && !options;
   const finish = full && s.turn < 0 && !moving;
-  function cancel() {
-    guide.current?.(0, 0);
+  function cancel(release = false) {
+    if (release !== true) guide.current?.(0, 0);
     drag.current = null;
     A(0);
     P(0);
@@ -334,11 +336,14 @@ function App() {
                 P(v.power);
               }
             }}
-            onPointerCancel={cancel}
+            onPointerCancel={() => cancel()}
             onPointerUp={(e) => {
               if (!e.isPrimary) return;
-              if (mine && drag.current && shot(e).power >= 0.05)
+              if (mine && drag.current && shot(e).power >= 0.05) {
                 send("shoot", shot(e));
+                cancel(true);
+                return;
+              }
               cancel();
             }}
           >

@@ -1,3 +1,4 @@
+import { drawHand } from "./hand";
 import { range } from "./positioning.js";
 import { grounds } from "./grounds.js";
 import { glass, lenses, shadow } from "./glass";
@@ -99,12 +100,40 @@ export function field(el, s, done) {
       ((1 - v.y) * el.clientHeight) / 2,
     ];
   };
+  let flick = 0;
   function markers(angle = 0, power = 0) {
     const w = el.clientWidth,
       h = el.clientHeight;
     pen.clearRect(0, 0, w, h);
     const active = replay ? s.shooter : s.turn;
     if (!replay && active < 0) return;
+    const anchor = replay ? s.frames[0].at(-1) : current.at(-1);
+    if (anchor && (!replay || flick < 1)) {
+      const [x, y] = project(anchor);
+      const edge = project([
+        anchor[0] + 0.034 * Math.cos(phi),
+        anchor[1] - 0.034 * Math.sin(phi),
+      ]);
+      const turnAngle = replay ? (s.shotAngle ?? 0) : angle;
+      const dir = Math.atan2(-anchor[0], -anchor[1]) + turnAngle;
+      const [ax, ay] = project([
+        anchor[0] + Math.sin(dir) * 0.08,
+        anchor[1] + Math.cos(dir) * 0.08,
+      ]);
+      const rotation = Math.atan2(ax - x, y - ay);
+      const bend = replay
+        ? (s.shotPower ?? 0.35) * Math.max(0, 1 - flick * 2)
+        : power;
+      drawHand(
+        pen,
+        x,
+        y,
+        Math.abs(edge[0] - x),
+        rotation,
+        bend,
+        Math.max(0, flick * 2 - 1),
+      );
+    }
     const labels = [];
     s.players.forEach((p, i) => {
       if (i !== active && (p.out || p.left)) return;
@@ -239,7 +268,7 @@ export function field(el, s, done) {
       const half = Math.max(
         s.r * 1.13,
         ...visible.map(([x, z]) =>
-          Math.max(Math.abs(z) + 0.1, ((Math.abs(x) + 0.1) * h) / w),
+          Math.max(Math.abs(z) + 0.34, ((Math.abs(x) + 0.34) * h) / w),
         ),
       );
       cam.top = half;
@@ -265,7 +294,12 @@ export function field(el, s, done) {
         if (
           visible.every((p) => {
             const [x, y] = project(p);
-            return x >= 18 && x <= w - 18 && y >= 18 && y <= h - 18;
+            return (
+              x >= 28 &&
+              x <= w - 28 &&
+              y >= 28 &&
+              y <= h - Math.min(h * 0.22, 105)
+            );
           })
         )
           break;
@@ -313,7 +347,9 @@ export function field(el, s, done) {
   if (s.frames) {
     const start = performance.now();
     function tick() {
-      const i = Math.floor((performance.now() - start) / 50);
+      const elapsed = performance.now() - start;
+      flick = Math.min(1, elapsed / 240);
+      const i = Math.max(0, Math.floor((elapsed - 120) / 50));
       if (i >= s.frames.length) {
         replay = false;
         pointsForCamera = final.at(-1);

@@ -52,16 +52,14 @@ export async function shoot(s, seat, angle, power) {
       );
       return b;
     });
-    bodies
-      .at(-1)
-      .setLinvel(
-        {
-          x: Math.sin(dir) * power * launch,
-          y: 0,
-          z: Math.cos(dir) * power * launch,
-        },
-        true,
-      );
+    bodies.at(-1).setLinvel(
+      {
+        x: Math.sin(dir) * power * launch,
+        y: 0,
+        z: Math.cos(dir) * power * launch,
+      },
+      true,
+    );
     const positions = () =>
       bodies.map((b) => {
         const { x, z } = b.translation();
@@ -83,9 +81,11 @@ export async function shoot(s, seat, angle, power) {
       if (!moving) break;
     }
     s.shooter = seat;
+    s.shotAngle = angle;
+    s.shotPower = power;
     s.frames = frames;
     settle(s, frames.at(-1).slice(0, -1), frames.at(-1).at(-1));
-    s.until = Date.now() + frames.length * 50;
+    s.until = Date.now() + 120 + frames.length * 50;
   } finally {
     w.free();
   }
