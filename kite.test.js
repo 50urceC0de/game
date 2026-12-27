@@ -46,9 +46,17 @@ test('tap ignores target, rapid taps pull, hold jerks and release has cooldown',
 })
 test('contact is scored once, in favour of the active opponent',()=>{
  const s=game()
- s.players.forEach((p,i)=>Object.assign(p,{safe:0,xy:[i?320:680,150]}))
+ s.players.forEach((p,i)=>Object.assign(p,{safe:0,xy:[i?320:680,i?96:150]}))
  fly(s,1,0,0,'send')
  advance(s,s.clock+500)
  assert.deepEqual(s.players.map(p=>p.wallet),[0,1])
  assert.equal(s.players[0].lives,2)
+})
+test('screen crossing without depth contact does not cut a kite',async()=>{
+ const {cord,contact}=await import('./kite.js')
+ const a=cord({xy:[680,150],depth:280},0,2)
+ const b=cord({xy:[320,150],depth:280},1,2)
+ assert.ok(contact(a,b))
+ const far=cord({xy:[320,150],depth:470},1,2)
+ assert.equal(contact(a,far),undefined)
 })

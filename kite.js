@@ -15,13 +15,6 @@ export function launchKites(s){
   s.players.forEach((p,i)=>Object.assign(p,{heading:null,ready:0,xy:[280+440*i/(s.n-1),155+65*(i%3)],lives:3,vx:i%2?-75:75,vy:-18,safe:80}))
   return s
 }
-function crossing([a,b],[x,y],[c,d],[u,v]){
-  const det=(x-a)*(v-d)-(y-b)*(u-c)
-  if(!det)return Infinity
-  const t=((c-a)*(v-d)-(d-b)*(u-c))/det
-  const k=((c-a)*(y-b)-(d-b)*(x-a))/det
-  return t>0 && t<=1 && k>=0 && k<=1?t:Infinity
-}
 function rig(p,i){
  if(p.heading!=null)return
  Object.assign(p,{heading:i%2?-1:1,side:i%2?1:-1,depth:280,slack:0,
@@ -66,14 +59,33 @@ export function fly(s,i,x,y,mode='move'){
  p.action=mode
  p.until=t+({move:16,pull:23,send:32,release:34,jerk:20}[mode])
 }
-export function line(p,i,n){
- const [a,b]=roof(i,n)
- return [[a,b],[(a+p.xy[0])/2,(b+p.xy[1])/2+45*(p.slack||0)],p.xy]
+// World units are metres. Compare strings at common depth, even when
+// the camera makes two widely separated strands look crossed.
+export function cord(p,i,n){
+ const a=[(i/(n-1)-.5)*10,1.24,-.4]
+ const b=[(p.xy[0]-500)*.06,(405-p.xy[1])*.055,-(p.depth||280)*.11]
+ const mid=a.map((v,k)=>(v+b[k])/2)
+ mid[1]-=2.4*(p.slack||0)
+ return [a,mid,b]
 }
-function contact(a,b){
+function atZ(a,b,z){
+ const t=(z-a[2])/(b[2]-a[2])
+ return a.map((v,i)=>v+(b[i]-v)*t)
+}
+export function contact(a,b){
  for(let i=1;i<3;i++)for(let j=1;j<3;j++){
-   const t=crossing(a[i-1],a[i],b[j-1],b[j])
-   if(t<Infinity)return a[i].map((x,k)=>a[i-1][k]+t*(x-a[i-1][k]))
+   const start=Math.min(-1,a[i-1][2],b[j-1][2]),end=Math.max(a[i][2],b[j][2])
+   if(start<=end)continue
+   const gap=z=>{
+    const p=atZ(a[i-1],a[i],z),q=atZ(b[j-1],b[j],z)
+    return [p[0]-q[0],p[1]-q[1]]
+   }
+   const [x,y]=gap(start),[u,v]=gap(end),dx=u-x,dy=v-y
+   const t=clamp(-(x*dx+y*dy)/(dx*dx+dy*dy||1),0,1)
+   if(Math.hypot(x+t*dx,y+t*dy)<.56){
+     const [wx,wy]=atZ(a[i-1],a[i],start+(end-start)*t)
+     return [wx/.06+500,405-wy/.055]
+   }
  }
 }
 // Compare the sweep across the other string, including leverage near the nose.
@@ -114,7 +126,7 @@ export function advance(s,now){
    }
    p.xy=[clamp(x+p.vx*.025,42,958),clamp(y+p.vy*.025,66,364)]
   }
-  const lines=s.players.map((p,i)=>line(p,i,s.n))
+  const lines=s.players.map((p,i)=>cord(p,i,s.n))
   const contacts={}
   for(let i=0;i<s.n;i++)for(let j=i+1;j<s.n;j++){
    const a=s.players[i],b=s.players[j],key=i+'-'+j
@@ -129,7 +141,7 @@ export function advance(s,now){
    q.out=--q.lives===0
    q.safe=s.tick+120
    p.safe=s.tick+25
-   s.cut={hit,xy:q.xy,at:s.tick,index:q===a?i:j}
+   s.cut={world:lines[q===a?i:j][2],hit,xy:q.xy,at:s.tick,index:q===a?i:j}
    s.note=p.name+' cut '+q.name+' · Kai po che!'
    s.notice=s.tick+75
    if(!q.out){
