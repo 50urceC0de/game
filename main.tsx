@@ -162,6 +162,20 @@ function App() {
   }, []);
   const full = s && s.players.length === s.n;
   useEffect(() => {
+    if (!full) return;
+    // Block native page gestures for the match, including drags starting on the HUD.
+    // Keep single-finger scrolling inside long settings and results panels.
+    function preventPageMove(e: TouchEvent) {
+      const panel = e.target instanceof Element
+        ? e.target.closest(".settings, article section")
+        : null;
+      if (panel && e.touches.length === 1 && panel.scrollHeight > panel.clientHeight) return;
+      if (e.cancelable) e.preventDefault();
+    }
+    document.addEventListener("touchmove", preventPageMove, { passive: false });
+    return () => document.removeEventListener("touchmove", preventPageMove);
+  }, [full]);
+  useEffect(() => {
     if (!s) return;
     const id = setInterval(() => {
       if (!moving && !busy) send("sync");

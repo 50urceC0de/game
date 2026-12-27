@@ -422,7 +422,18 @@ article strong {
   font-size: 11px;
 }
 
-/* Keep the playfield still while the camera handles two-finger zoom. */
+/* Pin the page itself during play, including the rotated portrait layout. */
+body:has(.match) {
+  position: fixed;
+  inset: 0;
+}
+.match .settings, .match article section {
+  overscroll-behavior: contain;
+}
+.match header {
+  touch-action: none;
+}
+
 html:has(.match), body:has(.match), #root:has(.match) {
   overflow: hidden;
   overscroll-behavior: none;
