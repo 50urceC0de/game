@@ -1,0 +1,11 @@
+.gamepick{display:flex;gap:5px;width:70%}.gamepick button{padding:9px 3px;font-size:13px}
+.intro .practice{background:#234b50;font-size:14px;padding:8px 12px;height:auto}
+.sky{background:#548cb2;user-select:none;position:relative}
+.sky::after{display:none}
+.sky>svg{position:absolute;inset:0;touch-action:none}
+.pilots,.wind,.flight{position:absolute;pointer-events:none;font:bold 12px system-ui;color:white}
+.pilots{left:9px;top:9px;display:grid;gap:3px}
+.pilots div,.wind,.flight{padding:5px 9px;border-radius:7px;box-shadow:0 2px 6px #28173730}
+.wind,.flight{left:50%;transform:translateX(-50%);background:#29213edb;text-align:center}
+.wind{top:10px}.flight{bottom:6px;width:max-content;max-width:66%;line-height:1.5}
+@media(pointer:coarse),(max-height:510px){.gamepick{width:100%;grid-column:1}.gamepick button{padding:5px}.pilots{font-size:10px}.pilots div{padding:3px 6px}.match .sky{position:absolute}.intro p{font-size:12px}}

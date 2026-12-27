@@ -1,3 +1,4 @@
+import { fly, launchKites } from "../kite.js";
 import { placeStarters } from "../positioning.js";
 import { grounds } from "../grounds.js";
 import { randomBytes, createHash } from "node:crypto";
@@ -47,6 +48,7 @@ export async function action({
   token,
   name,
   n,
+  game, x, y,
   ground = 0,
   rev,
   angle,
@@ -68,6 +70,7 @@ export async function action({
     if (!Number.isInteger(ground) || ground < 0 || ground >= grounds.length)
       throw Error("Choose a ground");
     s.ground = ground;
+    if(game==="kite") launchKites(s);
   }
   if (!s) throw Error("Room not found");
   // Older rooms put every unplayed shooter on the same starting point.
@@ -95,6 +98,7 @@ export async function action({
       out: false,
     });
     placeStarters(s);
+    if(s.game==="kite") launchKites(s);
     await save(code, s, create);
   } else if (op === "leave") {
     if (s.players.length < s.n) {
@@ -104,6 +108,7 @@ export async function action({
       const player = s.players[seat];
       player.left = true;
       player.out = true;
+      s.flight = null;
       s.frames = null;
       s.until = 0;
       s.note = player.name + " left";
@@ -124,7 +129,8 @@ export async function action({
   } else if (op === "shoot" || op === "again") {
     if (rev !== s.rev || Date.now() < s.until)
       throw Error("Wait for latest turn");
-    if (op === "shoot") await shoot(s, seat, angle, power);
+    if(op==="shoot" && s.game==="kite") fly(s,seat,x,y);
+    else if (op === "shoot") await shoot(s, seat, angle, power);
     else {
       if (seat !== s.players.findIndex((p) => !p.left) || s.turn !== -1)
         throw Error("Host only");
@@ -148,7 +154,7 @@ export async function action({
         },
       );
     }
-    if (op === "again") placeStarters(s);
+    if (op === "again") { placeStarters(s); if(s.game==="kite") launchKites(s); }
     await save(code, s, false);
   } else if (op === "sync" && rev === s.rev) return { same: true };
   return {
@@ -168,3 +174,4 @@ export default async function handler(req, res) {
     res.status(400).json({ error: e.message });
   }
 }
+

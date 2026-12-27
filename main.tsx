@@ -1,3 +1,4 @@
+import { Sky, Practice } from "./Sky";
 import { grounds } from "./grounds.js";
 import React, { useState as state, useEffect, useRef } from "react";
 import { createRoot } from "react-dom/client";
@@ -72,6 +73,8 @@ function FullScreen() {
   </button>;
 }
 function App() {
+  const [kite,pick]=state(new URLSearchParams(location.search).get("game")==="kite");
+  const [practice,train]=state(false);
   const [resume, resuming] = state(!!invite);
   const [options, toggle] = state(false);
   const [soil, choose] = state<number | null>(null);
@@ -147,7 +150,7 @@ function App() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          op,
+          op, game:kite?"kite":"kancha",
           name,
           token,
           n,
@@ -182,7 +185,7 @@ function App() {
         }
         set(v);
         F(!!v.frames);
-        history.replaceState(null, "", "?room=" + v.code);
+        history.replaceState(null, "", "?room=" + v.code + (v.game==="kite"?"&game=kite":""));
       }
       if (op !== "sync") E("");
     } catch (e) {
@@ -226,7 +229,7 @@ function App() {
     return () => clearInterval(id);
   }, [s, moving, busy]);
   useEffect(() => {
-    if (full && (s.turn >= 0 || moving))
+    if (full && s.game!=="kite" && (s.turn >= 0 || moving))
       return field(
         el.current,
         {
@@ -267,6 +270,7 @@ function App() {
   }
   const pos = full && s.turn >= 0 ? s.players[s.turn].pos : [0, 1];
   const bearing = fixed ? Math.atan2(pos[0], pos[1]) : 0;
+  if(practice)return <Practice exit={()=>train(false)}/>;
   if (resume) return <main>Reconnecting…</main>;
   return (
     <main className={full ? "match" : ""}>
@@ -275,7 +279,7 @@ function App() {
         <FullScreen />
         {s && (
           <>
-            <button
+            {s.game!=="kite" && <button
               disabled={moving || busy}
               aria-expanded={options}
               onClick={() => {
@@ -284,7 +288,7 @@ function App() {
               }}
             >
               Soil ⚙
-            </button>
+            </button>}
             <button
               disabled={busy}
               onClick={() => {
@@ -327,13 +331,14 @@ function App() {
       )}
       {!full ? (
         <section>
-          <aside>
+          {!(s?s.game==="kite":kite) && <aside>
             <i />
             <i />
             <i />
-          </aside>
-          <small>GULLY SERIES &nbsp; / &nbsp; 01</small>
-          <h1>{s ? "Gather the gang." : "चल, खेलें?"}</h1>
+          </aside>}
+          {s ? <small>{s.game==="kite"?"PATANG":"KANCHE"}</small> :
+          <div className="gamepick"><button className={!kite?"on":""} onClick={()=>pick(false)}>Kanche</button><button className={kite?"on":""} onClick={()=>pick(true)}>🪁 Patang</button></div>}
+          <h1>{s ? "Gather the gang." : kite?"पेच लड़ाएँ?":"चल, खेलें?"}</h1>
           {!s ? (
             <>
               <label>
@@ -345,7 +350,7 @@ function App() {
                   onChange={(e) => N(e.target.value)}
                 />
               </label>
-              <label>Players · 20 marbles each</label>
+              <label>Players · {kite?"3 kites each":"20 marbles each"}</label>
               <nav>
                 {[2, 3, 4].map((i) => (
                   <button
@@ -366,7 +371,7 @@ function App() {
                   onChange={(e) => M(+e.target.value)}
                 />
               </nav>
-              <GroundPicker ground={ground} selectGround={selectGround} />
+              {kite?<div className="grounds intro"><p>Take turns flying across rival strings. Last kite up wins.</p><button className="practice" onClick={()=>train(true)}>Practice vs CPU</button></div>:<GroundPicker ground={ground} selectGround={selectGround} />}
               <button
                 className="go"
                 disabled={busy}
@@ -388,7 +393,7 @@ function App() {
           ) : (
             <>
               <h2>{s.code}</h2>
-              <p>Ground · {grounds[soil ?? s.ground ?? 0][0]}</p>
+              <p>{s.game==="kite"?"Patang · 3 kites each":"Ground · "+grounds[soil ?? s.ground ?? 0][0]}</p>
               <button
                 className="go"
                 onClick={async () => {
@@ -410,7 +415,7 @@ function App() {
             </>
           )}
         </section>
-      ) : (
+      ) : s.game==="kite" ? <Sky s={s} busy={busy} move={(x,y)=>send("shoot",{x,y})} again={()=>send("again")}/> : (
         <>
           <nav className="scores">
             {s.players.map((p, i) => (
@@ -543,4 +548,5 @@ function App() {
   );
 }
 createRoot(document.getElementById("root")!).render(<App />);
+
 
