@@ -28,6 +28,41 @@ function GroundPicker({ ground, selectGround }) {
     </fieldset>
   );
 }
+function FullScreen() {
+  const doc = document as any;
+  const root = document.documentElement as any;
+  const active = () => !!(doc.fullscreenElement || doc.webkitFullscreenElement);
+  const [expanded, update] = state(active);
+  useEffect(() => {
+    const sync = () => update(active());
+    document.addEventListener("fullscreenchange", sync);
+    document.addEventListener("webkitfullscreenchange", sync);
+    return () => {
+      document.removeEventListener("fullscreenchange", sync);
+      document.removeEventListener("webkitfullscreenchange", sync);
+    };
+  }, []);
+  async function toggleScreen() {
+    try {
+      if (active()) await (doc.exitFullscreen || doc.webkitExitFullscreen).call(doc);
+      else if (root.requestFullscreen || root.webkitRequestFullscreen)
+        await (root.requestFullscreen || root.webkitRequestFullscreen).call(root);
+      else if ((navigator as any).standalone)
+        alert("Already open as a Home Screen app.");
+      else if (/iPhone|iPad|iPod/.test(navigator.userAgent))
+        alert("In Safari, tap Share → Add to Home Screen. Enable Open as Web App if shown, then tap Add. Launch from the new icon. You may need to rejoin your room.");
+      else alert("Full screen is unavailable in this browser.");
+    } catch {
+      alert("Full screen was blocked. Try opening the game directly in your browser.");
+    }
+  }
+  const label = expanded ? "Exit full screen" : "Full screen";
+  return <button type="button" aria-label={label} title={label} onClick={toggleScreen}>
+    <svg width="18" height="18" style={{verticalAlign:"middle"}} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true">
+      <path d={expanded ? "M3 9h6V3m6 0v6h6M3 15h6v6m6 0v-6h6" : "M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6"}/>
+    </svg>
+  </button>;
+}
 function App() {
   const [resume, resuming] = state(!!invite);
   const [options, toggle] = state(false);
@@ -229,6 +264,7 @@ function App() {
     <main className={full ? "match" : ""}>
       <header>
         <b>◉ &nbsp; NOSTALGIA GAME</b>
+        <FullScreen />
         {s && (
           <>
             <button
@@ -499,3 +535,4 @@ function App() {
   );
 }
 createRoot(document.getElementById("root")!).render(<App />);
+
