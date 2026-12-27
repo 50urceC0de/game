@@ -42,18 +42,26 @@ function FullScreen() {
       document.removeEventListener("webkitfullscreenchange", sync);
     };
   }, []);
+  const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) ||
+    (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  const request = root.requestFullscreen || root.webkitRequestFullscreen;
+  const supported = request && (doc.fullscreenEnabled ?? doc.webkitFullscreenEnabled ?? true);
+  function installHelp() {
+    const browser = /CriOS/.test(navigator.userAgent) ? "Chrome" : "your browser";
+    alert("To hide the browser bars, tap Share in " + browser +
+      " → Add to Home Screen → Add. Keep Open as Web App on if shown. Launch the new icon before joining a game. An existing seat may stay in this tab.");
+  }
+  if (!expanded && !supported) {
+    if (!ios || (navigator as any).standalone || matchMedia("(display-mode: standalone)").matches) return null;
+    return <button type="button" onClick={installHelp}>App mode</button>;
+  }
   async function toggleScreen() {
     try {
       if (active()) await (doc.exitFullscreen || doc.webkitExitFullscreen).call(doc);
-      else if (root.requestFullscreen || root.webkitRequestFullscreen)
-        await (root.requestFullscreen || root.webkitRequestFullscreen).call(root);
-      else if ((navigator as any).standalone)
-        alert("Already open as a Home Screen app.");
-      else if (/iPhone|iPad|iPod/.test(navigator.userAgent))
-        alert("In Safari, tap Share → Add to Home Screen. Enable Open as Web App if shown, then tap Add. Launch from the new icon. You may need to rejoin your room.");
-      else alert("Full screen is unavailable in this browser.");
+      else await request.call(root);
     } catch {
-      alert("Full screen was blocked. Try opening the game directly in your browser.");
+      if (ios && !active()) installHelp();
+      else alert("Full screen was blocked. Try opening the game directly in your browser.");
     }
   }
   const label = expanded ? "Exit full screen" : "Full screen";
