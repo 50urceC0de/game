@@ -1,4 +1,4 @@
-import { fly, launchKites } from "../kite.js";
+import { advance, fly, launchKites } from "../kite.js";
 import { placeStarters } from "../positioning.js";
 import { grounds } from "../grounds.js";
 import { randomBytes, createHash } from "node:crypto";
@@ -48,7 +48,7 @@ export async function action({
   token,
   name,
   n,
-  game, x, y,
+  game, x, y, mode,
   ground = 0,
   rev,
   angle,
@@ -84,6 +84,17 @@ export async function action({
   let seat = s.players.findIndex((p) => p.key === key);
   if (op === "resume" && seat < 0) return { joined: false };
   if (s.players[seat]?.left) throw Error("You left this round");
+  if(seat>=0 && s.game==="kite" && s.players.length===s.n && s.turn>=0){
+    const before=s.clock
+    advance(s,Date.now())
+    if(op==="shoot"){
+      if(s.turn>=0&&!s.players[seat].out) fly(s,seat,x,y,mode)
+      await save(code,s,false)
+      op="resume"
+    } else if(op!=="leave"&&op!=="again"&&(!before||s.turn<0||s.clock-before>=3000)){
+      await save(code,s,false)
+    }
+  }
   if (seat < 0) {
     if (!create && op !== "join") throw Error("Join room first");
     if (s.players.length >= s.n) throw Error("Room full");
@@ -169,9 +180,15 @@ export default async function handler(req, res) {
   res.setHeader("Cache-Control", "no-store");
   if (req.method !== "POST") return res.status(405).end();
   try {
-    res.json(await action(req.body));
+    for(let attempt=0;;attempt++){
+      try {return res.json(await action(req.body))}
+      catch(e){
+        if(attempt>=3||!["shoot","sync"].includes(req.body.op)||!e.message.includes("Refresh room"))throw e
+      }
+    }
   } catch (e) {
     res.status(400).json({ error: e.message });
   }
 }
+
 

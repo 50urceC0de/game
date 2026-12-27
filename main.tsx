@@ -225,7 +225,7 @@ function App() {
     if (!s) return;
     const id = setInterval(() => {
       if (!moving && !busy) send("sync");
-    }, 900);
+    }, s.game==="kite" && full && s.turn>=0 ? 450 : 900);
     return () => clearInterval(id);
   }, [s, moving, busy]);
   useEffect(() => {
@@ -371,7 +371,7 @@ function App() {
                   onChange={(e) => M(+e.target.value)}
                 />
               </nav>
-              {kite?<div className="grounds intro"><p>Take turns flying across rival strings. Last kite up wins.</p><button className="practice" onClick={()=>train(true)}>Practice vs CPU</button></div>:<GroundPicker ground={ground} selectGround={selectGround} />}
+              {kite?<div className="grounds intro"><p>Fly together. Tap to steer, swipe ↓ to pull or ↑ to send.</p><button className="practice" onClick={()=>train(true)}>Practice vs CPU</button></div>:<GroundPicker ground={ground} selectGround={selectGround} />}
               <button
                 className="go"
                 disabled={busy}
@@ -415,7 +415,7 @@ function App() {
             </>
           )}
         </section>
-      ) : s.game==="kite" ? <Sky s={s} busy={busy} move={(x,y)=>send("shoot",{x,y})} again={()=>send("again")}/> : (
+      ) : s.game==="kite" ? <Sky s={s} busy={busy} move={(x,y,mode)=>send("shoot",{x,y,mode})} again={()=>send("again")}/> : (
         <>
           <nav className="scores">
             {s.players.map((p, i) => (
@@ -548,5 +548,6 @@ function App() {
   );
 }
 createRoot(document.getElementById("root")!).render(<App />);
+
 
 
