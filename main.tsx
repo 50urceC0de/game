@@ -371,7 +371,7 @@ function App() {
                   onChange={(e) => M(+e.target.value)}
                 />
               </nav>
-              {kite?<div className="grounds intro"><p>Fly together. Tap to steer, swipe ↓ to pull or ↑ to send.</p><button className="practice" onClick={()=>train(true)}>Practice vs CPU</button></div>:<GroundPicker ground={ground} selectGround={selectGround} />}
+              {kite?<div className="grounds intro"><p>Tap to turn · Double tap to pull · Hold and release for a jerk · ↓ Pull · ↑ Give line · 3 pulls then ↑ for a rush.</p><button className="practice" onClick={()=>train(true)}>Practice vs CPU</button></div>:<GroundPicker ground={ground} selectGround={selectGround} />}
               <button
                 className="go"
                 disabled={busy}

@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {action} from './api/room.js'
-import {fly,advance,launchKites} from './kite.js'
+import {fly,advance,launchKites,gesture} from './kite.js'
 test('either seat can steer repeatedly on the same revision',async()=>{
  const token='a'.repeat(32),guest='b'.repeat(32)
  const {code}=await action({op:'create',game:'kite',n:2,token,name:'Host'})
@@ -17,9 +17,38 @@ test('idle kites fly continuously and sweep across strings',()=>{
  const s=launchKites({n:2,players:[{wallet:0},{wallet:0}]})
  advance(s,s.clock+500)
  assert.ok(s.players[0].xy[0]>280&&s.players[1].xy[0]<720)
- Object.assign(s.players[0],{xy:[497,300],vx:210,safe:0})
+ Object.assign(s.players[0],{xy:[650,160],vx:210,safe:0})
  Object.assign(s.players[1],{xy:[406,143],safe:0,lives:1})
+ fly(s,0,0,0,"jerk")
  advance(s,s.clock+200)
  assert.equal(s.turn,-1)
  assert.equal(s.players[0].wallet,1)
+})
+const game=()=>launchKites({n:2,players:[{wallet:0},{wallet:0}]})
+test('tap ignores target, rapid taps pull, hold jerks and release has cooldown',()=>{
+ const a=game(),b=structuredClone(a)
+ fly(a,0,0,0);fly(b,0,900,310)
+ assert.deepEqual(a,b)
+ assert.equal(gesture(0,1,501),'jerk')
+ assert.equal(gesture(1,-57,200),'send')
+ assert.equal(gesture(1,57,200),'pull')
+ fly(a,0,0,0)
+ const p=a.players[0]
+ assert.equal(p.action,'pull')
+ for(let i=0;i<2;i++)fly(a,0,0,0,'pull')
+ fly(a,0,0,0,'send')
+ assert.equal(p.action,'release')
+ advance(a,a.clock+400)
+ assert.ok(p.depth>280)
+ for(let i=0;i<3;i++)fly(a,0,0,0,'pull')
+ fly(a,0,0,0,'send')
+ assert.equal(p.action,'send')
+})
+test('contact is scored once, in favour of the active opponent',()=>{
+ const s=game()
+ s.players.forEach((p,i)=>Object.assign(p,{safe:0,xy:[i?320:680,150]}))
+ fly(s,1,0,0,'send')
+ advance(s,s.clock+500)
+ assert.deepEqual(s.players.map(p=>p.wallet),[0,1])
+ assert.equal(s.players[0].lives,2)
 })
