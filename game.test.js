@@ -58,3 +58,19 @@ test("ten seats, two hundred marbles, no lost inventory", async () => {
     200,
   );
 });
+test("all seven host choices survive joins and sync", async () => {
+  const host = { token: "host".repeat(8), name: "Host", op: "create", n: 2 };
+  for (let ground = 0; ground < 7; ground++) {
+    const { code } = await action({ ...host, ground });
+    const guest = {
+      token: "guest".repeat(6),
+      code,
+      name: "Guest",
+      ground: (ground + 1) % 7,
+    };
+    assert.equal((await action({ ...guest, op: "join" })).ground, ground);
+    assert.equal((await action({ ...host, code, op: "sync" })).ground, ground);
+  }
+  for (const ground of [-1, 7, 0.5, "2", null])
+    await assert.rejects(action({ ...host, ground }), /Choose a ground/);
+});

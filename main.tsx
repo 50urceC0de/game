@@ -1,3 +1,4 @@
+import { grounds } from "./grounds.js";
 import React, { useState as state, useEffect, useRef } from "react";
 import { createRoot } from "react-dom/client";
 import { field } from "./field";
@@ -11,6 +12,7 @@ function App() {
     [name, N] = state(""),
     [code, C] = state(invite),
     [n, M] = state(2),
+    [ground, selectGround] = state(0),
     [err, E] = state(""),
     [busy, B] = state(false),
     [moving, F] = state(false),
@@ -30,6 +32,7 @@ function App() {
           name,
           token,
           n,
+          ground,
           code: s?.code || code,
           rev: s?.rev,
           ...shot,
@@ -122,6 +125,23 @@ function App() {
                   onChange={(e) => M(+e.target.value)}
                 />
               </nav>
+              <fieldset className="grounds">
+                <legend>Ground · {grounds[ground][0]}</legend>
+                <div>
+                  {grounds.map(([title, tint], i) => (
+                    <button
+                      key={title}
+                      title={title}
+                      aria-label={title}
+                      aria-pressed={ground === i}
+                      onClick={() => selectGround(i)}
+                      style={{ backgroundColor: tint }}
+                    >
+                      {ground === i ? "✓" : ""}
+                    </button>
+                  ))}
+                </div>
+              </fieldset>
               <button
                 className="go"
                 disabled={busy}
@@ -143,6 +163,7 @@ function App() {
           ) : (
             <>
               <h2>{s.code}</h2>
+              <p>Ground · {grounds[s.ground ?? 0][0]}</p>
               <button
                 className="go"
                 onClick={async () => {

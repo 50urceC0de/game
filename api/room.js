@@ -1,13 +1,15 @@
+import { grounds } from "../grounds.js";
 import { randomBytes, createHash } from "node:crypto";
 import { createClient } from "@supabase/supabase-js";
 import { round, shoot } from "../engine.js";
 const local = new Map();
-const db = process.env.SUPABASE_URL && process.env.SUPABASE_SERVICE_ROLE_KEY
-  ? createClient(
-      process.env.SUPABASE_URL,
-      process.env.SUPABASE_SERVICE_ROLE_KEY,
-    )
-  : null;
+const db =
+  process.env.SUPABASE_URL && process.env.SUPABASE_SERVICE_ROLE_KEY
+    ? createClient(
+        process.env.SUPABASE_URL,
+        process.env.SUPABASE_SERVICE_ROLE_KEY,
+      )
+    : null;
 async function load(code) {
   if (!db) {
     if (process.env.VERCEL) throw Error("Database not configured");
@@ -38,7 +40,17 @@ async function save(code, state, create) {
   ).select("revision");
   if (error || !data.length) throw Error("Could not save. Refresh room");
 }
-export async function action({ op, code, token, name, n, rev, angle, power }) {
+export async function action({
+  op,
+  code,
+  token,
+  name,
+  n,
+  ground = 0,
+  rev,
+  angle,
+  power,
+}) {
   if (typeof token !== "string" || token.length < 24)
     throw Error("Missing guest ID");
   const key = createHash("sha256").update(token).digest("hex");
@@ -51,6 +63,11 @@ export async function action({ op, code, token, name, n, rev, angle, power }) {
   )
     throw Error("Check room settings");
   const s = create ? round(n) : await load(code);
+  if (create) {
+    if (!Number.isInteger(ground) || ground < 0 || ground >= grounds.length)
+      throw Error("Choose a ground");
+    s.ground = ground;
+  }
   if (!s) throw Error("Room not found");
   let seat = s.players.findIndex((p) => p.key === key);
   if (seat < 0) {

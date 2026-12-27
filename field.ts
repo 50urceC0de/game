@@ -1,3 +1,4 @@
+import { grounds } from "./grounds.js";
 import { glass, lenses, shadow } from "./glass";
 import dirt from "./earth.webp";
 const surface = new Image();
@@ -16,7 +17,8 @@ export function field(el, s, done) {
   const c = document.createElement("canvas");
   c.width = c.height = 1024;
   const g = c.getContext("2d")!;
-  g.fillStyle = "#bb8859";
+  const color = grounds[s.ground ?? 0][1];
+  g.fillStyle = color;
   g.fillRect(0, 0, 1024, 1024);
   const soil = new T.CanvasTexture(c);
   soil.colorSpace = T.SRGBColorSpace;
@@ -119,7 +121,21 @@ export function field(el, s, done) {
     draw(current);
   }
   function loadSoil() {
-    g.drawImage(surface, 0, 0, 1024, 1024);
+    // Retain texture contrast while centering the soil on the chosen swatch.
+    g.drawImage(surface, 0, 0, c.width, c.height);
+    const pixels = g.getImageData(0, 0, c.width, c.height);
+    const data = pixels.data;
+    const [red, green, blue] = color
+      .slice(1)
+      .match(/../g)!
+      .map((x) => parseInt(x, 16));
+    for (let i = 0; i < data.length; i += 4) {
+      const grain = (data[i] + 2 * data[i + 1] + data[i + 2]) / 4 - 130;
+      data[i] = red + grain;
+      data[i + 1] = green + grain;
+      data[i + 2] = blue + grain;
+    }
+    g.putImageData(pixels, 0, 0);
     soil.needsUpdate = true;
     draw(current);
   }
