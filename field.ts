@@ -319,10 +319,11 @@ export function field(el, s, done) {
     if (active >= 0 && (view.target || view.zoom > 1 || matchMedia("(pointer: coarse)").matches)) {
       const [x, y] = project(a);
       // Start with enough room behind the marble for a full touch stroke.
-      // A manual pan can move it anywhere within the visible ground, even at 1x.
+      // Allow the shooter to leave the viewport when inspecting the ring.
+      // At 1x the whole shot can be recovered without hunting for the marble.
       const space = active === s.seat ? Math.min(120, h * 0.27) : 25;
       const offset = (size, point, requested) => {
-        const margin = requested == null ? space : 22;
+        const margin = requested == null ? space : 22 - size * (view.zoom - 1);
         const target = requested == null
           ? size / 2 + (point - size / 2) * view.zoom
           : requested * size;
