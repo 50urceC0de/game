@@ -30,9 +30,11 @@ createServer(async (req, res) => {
       "Content-Type",
       path === "/"
         ? "text/html; charset=utf-8"
-        : path.endsWith(".css")
-          ? "text/css"
-          : "text/javascript",
+        : path.endsWith(".webp")
+          ? "image/webp"
+          : path.endsWith(".css")
+            ? "text/css"
+            : "text/javascript",
     );
     res.end(await readFile("dist" + (path === "/" ? "/index.html" : path)));
   } catch {

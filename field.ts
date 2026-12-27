@@ -1,3 +1,7 @@
+import { glass, lenses, shadow } from "./glass";
+import dirt from "./earth.webp";
+const surface = new Image();
+surface.src = dirt;
 import * as T from "three";
 export function field(el, s, done) {
   const scene = new T.Scene(),
@@ -10,19 +14,10 @@ export function field(el, s, done) {
   el.append(renderer.domElement);
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
   const c = document.createElement("canvas");
-  c.width = c.height = 1536;
+  c.width = c.height = 1024;
   const g = c.getContext("2d")!;
-  g.fillStyle = "#c99258";
-  g.fillRect(0, 0, 1536, 1536);
-  for (let i = 0; i < 240000; i++) {
-    g.fillStyle = Math.random() < 0.5 ? "#63381928" : "#fff2b636";
-    g.fillRect(
-      Math.random() * 1536,
-      Math.random() * 1536,
-      Math.random() * 5,
-      Math.random() * 3,
-    );
-  }
+  g.fillStyle = "#bb8859";
+  g.fillRect(0, 0, 1024, 1024);
   const soil = new T.CanvasTexture(c);
   soil.colorSpace = T.SRGBColorSpace;
   soil.wrapS = soil.wrapT = T.RepeatWrapping;
@@ -37,16 +32,25 @@ export function field(el, s, done) {
   const ring = document.createElement("canvas");
   ring.width = ring.height = 1536;
   const ink = ring.getContext("2d")!;
-  for (let i = 0; i < 4; i++) {
-    ink.beginPath();
-    for (let j = 0; j <= 500; j++) {
-      const r = 256 + Math.random() * 2 - 1,
-        a = (j * Math.PI) / 250;
-      ink.lineTo(768 + r * Math.cos(a), 768 + r * Math.sin(a));
-    }
-    ink.strokeStyle = "#fff7db99";
-    ink.lineWidth = 1.6;
-    ink.stroke();
+  let seed = 75;
+  function random() {
+    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+    return seed / 4294967296;
+  }
+  for (let i = 0; i < 18000; i++) {
+    const a = random() * Math.PI * 2;
+    const d =
+      256 +
+      1.45 * Math.sin(9 * a) +
+      Math.cos(19 * a) +
+      (random() + random() - 1) * (i % 6 ? 6 : 16);
+    ink.fillStyle = i % 4 ? "#fff6cf60" : "#58271135";
+    ink.fillRect(
+      768 + d * Math.cos(a),
+      768 + d * Math.sin(a),
+      random() * 2 + 0.4,
+      random() * 2 + 0.4,
+    );
   }
   const tex = new T.CanvasTexture(ring);
   tex.colorSpace = T.SRGBColorSpace;
@@ -59,25 +63,21 @@ export function field(el, s, done) {
 
   ground.rotation.x = -Math.PI / 2;
   scene.add(ground);
-  const light = new T.DirectionalLight(0xfff5de, 3);
-  light.position.set(-3, 5, 1);
-  scene.add(light, new T.HemisphereLight(0xfffaff, 0xaa7755, 1.6));
-  const geo = new T.SphereGeometry(0.034, 22, 16),
-    disk = new T.CircleGeometry(0.039, 20),
-    shade = new T.MeshBasicMaterial({
-      color: 0x341905,
-      transparent: true,
-      opacity: 0.4,
-    });
-  const colors = [0x006c68, 0x124588, 0x19924c, 0x6c2775, 0xac4217];
-  const mats = [...colors, 0xffc020].map(
-    (color) =>
-      new T.MeshPhongMaterial({ color, shininess: 65, specular: 0xffffff }),
-  );
+  const geo = new T.SphereGeometry(0.034, 32, 22);
+  const disk = new T.PlaneGeometry(0.108, 0.095);
+  const shadowMap = new T.CanvasTexture(shadow);
+  const shade = new T.MeshBasicMaterial({
+    map: shadowMap,
+    transparent: true,
+    depthWrite: false,
+  });
+  const mats = lenses.map(glass);
   const pool = Array.from({ length: s.n * 20 + 1 }, (_, i) => {
     const m = new T.Mesh(geo, mats[i % 5]),
       d = new T.Mesh(disk, shade);
     d.rotation.x = -Math.PI / 2;
+    d.renderOrder = 1;
+    m.renderOrder = 2;
     scene.add(m, d);
     return { m, d };
   });
@@ -90,7 +90,7 @@ export function field(el, s, done) {
       if (!m.visible) return;
       const [x, z] = points[i];
       m.position.set(x, 0.034, z);
-      d.position.set(x + 0.015, 0.001, z - 0.005);
+      d.position.set(x + 0.014, 0.001, z + 0.009);
       m.material = i === points.length - 1 ? mats[5] : mats[i % 5];
     });
     if (context) renderer.render(scene, cam);
@@ -104,17 +104,27 @@ export function field(el, s, done) {
     cam.aspect = w / h;
     cam.updateProjectionMatrix();
     const a = pointsForCamera ?? [0, 1];
-    const scale =
-      Math.max(s.r * 1.24, Math.hypot(...a) * 1.0) / Math.min(1, w / h);
+    const scale = Math.max(
+      (s.r * 0.97 * h) / w,
+      s.r * 0.98,
+      Math.hypot(...a) * 0.81,
+    );
     const phi = Math.atan2(a[0], a[1]);
     cam.position.set(
       Math.sin(phi) * 1.8 * scale,
       2.55 * scale,
       Math.cos(phi) * 1.8 * scale,
     );
-    cam.lookAt(0, 0, 0);
+    cam.lookAt(a[0] * 0.22, 0, a[1] * 0.22);
     draw(current);
   }
+  function loadSoil() {
+    g.drawImage(surface, 0, 0, 1024, 1024);
+    soil.needsUpdate = true;
+    draw(current);
+  }
+  if (surface.naturalWidth) loadSoil();
+  else surface.addEventListener("load", loadSoil);
   const obs = new ResizeObserver(resize);
   obs.observe(el);
   resize();
@@ -137,6 +147,9 @@ export function field(el, s, done) {
   } else done();
   return () => {
     cancelAnimationFrame(id);
+    surface.removeEventListener("load", loadSoil);
+    mats.forEach((m) => m.uniforms.lens.value.dispose());
+    shadowMap.dispose();
     obs.disconnect();
     renderer.domElement.remove();
     renderer.dispose();
@@ -206,31 +219,14 @@ function flatRenderer(domElement, camera) {
         })
         .sort((a, b) => a.v - b.v)
         .forEach(({ u, v, d, i }) => {
-          ctx.beginPath();
-          ctx.arc(u + d * 0.38, v + d * 0.23, d, 0, Math.PI * 2);
-          ctx.fillStyle = "#47250e77";
-          ctx.fill();
-          const gradient = ctx.createRadialGradient(
-            u - d * 0.33,
-            v - d * 0.42,
-            0,
-            u,
-            v,
-            d,
+          ctx.drawImage(shadow, u - 1.25 * d, v - 1.1 * d, 3.25 * d, 2.8 * d);
+          ctx.drawImage(
+            lenses[i === points.length - 1 ? 5 : i % 5],
+            u - d,
+            v - d,
+            2 * d,
+            2 * d,
           );
-          gradient.addColorStop(0, "white");
-          gradient.addColorStop(0.14, "#fff9da");
-          gradient.addColorStop(
-            0.4,
-            "#" +
-              mats[i === points.length - 1 ? 5 : i % 5].color.getHexString(),
-          );
-          gradient.addColorStop(0.88, "#202229");
-          gradient.addColorStop(1, "#ffeac6");
-          ctx.beginPath();
-          ctx.arc(u, v, d, 0, Math.PI * 2);
-          ctx.fillStyle = gradient;
-          ctx.fill();
         });
     },
   };
