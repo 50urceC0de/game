@@ -35,6 +35,10 @@ export function field(el, s, done) {
   );
   base.rotation.x = -Math.PI / 2;
   scene.add(base);
+  // Cover rays beyond the perspective ground plane at very wide views.
+  const backdrop = soil.clone();
+  backdrop.repeat.set(1, 1);
+  scene.background = backdrop;
   const ring = document.createElement("canvas");
   ring.width = ring.height = 1536;
   const ink = ring.getContext("2d")!;
@@ -310,20 +314,24 @@ export function field(el, s, done) {
       }
     }
     const view = s.camera.current;
+    const extent = Math.max(1, w / h / view.zoom);
+    base.scale.set(extent, extent, 1);
+    soil.repeat.set(10 * extent, 10 * extent);
+    backdrop.repeat.set(w / h / view.zoom, 1 / view.zoom);
     const active = replay ? s.shooter : s.turn;
     if (view.active !== active || view.fixed !== s.fixed) {
       view.target = null;
       view.active = active;
       view.fixed = s.fixed;
     }
-    if (active >= 0 && (view.target || view.zoom > 1 || matchMedia("(pointer: coarse)").matches)) {
+    if (active >= 0 && (view.target || view.zoom !== 1 || matchMedia("(pointer: coarse)").matches)) {
       const [x, y] = project(a);
       // Start with enough room behind the marble for a full touch stroke.
       // Allow the shooter to leave the viewport when inspecting the ring.
       // At 1x the whole shot can be recovered without hunting for the marble.
       const space = active === s.seat ? Math.min(120, h * 0.27) : 25;
       const offset = (size, point, requested) => {
-        const margin = requested == null ? space : 22 - size * (view.zoom - 1);
+        const margin = requested == null ? space : 22 - size * Math.max(0, view.zoom - 1);
         const target = requested == null
           ? size / 2 + (point - size / 2) * view.zoom
           : requested * size;
@@ -360,6 +368,7 @@ export function field(el, s, done) {
     }
     g.putImageData(pixels, 0, 0);
     soil.needsUpdate = true;
+    backdrop.needsUpdate = true;
     draw(current);
   }
   if (surface.naturalWidth) loadSoil();
@@ -409,6 +418,7 @@ export function field(el, s, done) {
       base.geometry,
       base.material,
       soil,
+      backdrop,
       tex,
       ...mats,
     ].forEach((x) => x.dispose());

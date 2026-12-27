@@ -79,7 +79,7 @@ function App() {
     if (!from) return;
     const to = gesture(el);
     const view = camera.current;
-    view.zoom = Math.max(1, from.zoom * to.distance / from.distance);
+    view.zoom = from.zoom * (to.distance / from.distance);
     // Scale around the fingers and translate by their midpoint movement.
     const scale = view.zoom / from.zoom;
     view.target = [
