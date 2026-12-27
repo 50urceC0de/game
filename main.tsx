@@ -47,18 +47,51 @@ function App() {
     [moving, F] = state(false),
     [aim, A] = state(0),
     [power, P] = state(0);
-  const camera = useRef({ zoom: 1, redraw: null as null | (() => void) });
+  const camera = useRef({
+    zoom: 1,
+    target: null as null | [number, number],
+    redraw: null as null | (() => void),
+  });
   const touches = useRef(new Map<number, [number, number]>());
-  const pinch = useRef(0);
-  function changeZoom(value: number) {
-    const level = Math.max(1, Math.min(3, Math.round(value * 100) / 100));
-    if (camera.current.zoom === level) return;
-    camera.current.zoom = level;
-    camera.current.redraw?.();
+  const pinch = useRef<any>(null);
+  function gesture(el: HTMLElement) {
+    const [a, b] = touches.current.values();
+    const rect = el.getBoundingClientRect();
+    const x = (a[0] + b[0]) / 2 - rect.left;
+    const y = (a[1] + b[1]) / 2 - rect.top;
+    const rotated = getComputedStyle(el).getPropertyValue("--rotated").trim() === "1";
+    return {
+      x: rotated ? y : x,
+      y: rotated ? rect.width - x : y,
+      distance: Math.max(1, Math.hypot(a[0] - b[0], a[1] - b[1])),
+    };
   }
-  function distance() {
-    const [a,b] = touches.current.values();
-    return Math.max(1, Math.hypot(a[0]-b[0], a[1]-b[1]));
+  function startGesture(el: HTMLElement) {
+    pinch.current = {
+      ...gesture(el),
+      zoom: camera.current.zoom,
+      pinX: parseFloat(el.style.getPropertyValue("--pin-x")) * el.clientWidth / 100,
+      pinY: parseFloat(el.style.getPropertyValue("--pin-y")) * el.clientHeight / 100,
+    };
+  }
+  function moveCamera(el: HTMLElement) {
+    const from = pinch.current;
+    if (!from) return;
+    const to = gesture(el);
+    const view = camera.current;
+    view.zoom = Math.max(1, Math.min(3, from.zoom * to.distance / from.distance));
+    // Scale around the fingers and translate by their midpoint movement.
+    const scale = view.zoom / from.zoom;
+    view.target = [
+      (to.x + (from.pinX - from.x) * scale) / el.clientWidth,
+      (to.y + (from.pinY - from.y) * scale) / el.clientHeight,
+    ];
+    view.redraw?.();
+  }
+  function removeTouch(e) {
+    if (!touches.current.delete(e.pointerId)) return;
+    if (touches.current.size >= 2) startGesture(e.currentTarget);
+    else pinch.current = null;
   }
   const guide = useRef<any>(null);
   const el = useRef(null),
@@ -119,7 +152,11 @@ function App() {
   }
   useEffect(() => {
     if (invite) send("resume");
-    const reset = () => cancel();
+    const reset = () => {
+      cancel();
+      touches.current.clear();
+      pinch.current = null;
+    };
     window.addEventListener("resize", reset);
     return () => window.removeEventListener("resize", reset);
   }, []);
@@ -163,12 +200,12 @@ function App() {
       const theta = Math.atan2(dx, dy) - bearing;
       return {
         angle: Math.atan2(Math.sin(theta), Math.cos(theta)),
-        power: Math.min(1, Math.hypot(dx, dy) / 125),
+        power: Math.min(1, Math.hypot(dx, dy) / drag.current.travel),
       };
     }
     return {
       angle: Math.max(-1.5, Math.min(1.5, -dx / 135)),
-      power: Math.max(0, Math.min(1, dy / 125)),
+      power: Math.max(0, Math.min(1, dy / drag.current.travel)),
     };
   }
   const pos = full && s.turn >= 0 ? s.players[s.turn].pos : [0, 1];
@@ -335,12 +372,15 @@ function App() {
                 touches.current.set(e.pointerId, [e.clientX, e.clientY]);
                 if (touches.current.size >= 2) {
                   cancel();
-                  pinch.current = distance() / camera.current.zoom;
+                  startGesture(e.currentTarget);
                   return;
                 }
               }
               if (mine && e.isPrimary) {
                 drag.current = {
+                  travel: e.pointerType === "touch"
+                    ? Math.min(100, e.currentTarget.clientHeight * 0.21)
+                    : 125,
                   x: e.clientX,
                   y: e.clientY,
                   rotated:
@@ -354,7 +394,7 @@ function App() {
               if (touches.current.has(e.pointerId)) {
                 touches.current.set(e.pointerId, [e.clientX, e.clientY]);
                 if (touches.current.size >= 2) {
-                  changeZoom(distance() / pinch.current);
+                  moveCamera(e.currentTarget);
                   return;
                 }
               }
@@ -366,14 +406,17 @@ function App() {
               }
             }}
             onPointerCancel={(e) => {
-              touches.current.delete(e.pointerId);
+              removeTouch(e);
               cancel();
             }}
             onLostPointerCapture={(e) => {
-              if (touches.current.delete(e.pointerId)) cancel();
+              if (touches.current.has(e.pointerId)) {
+                removeTouch(e);
+                cancel();
+              }
             }}
             onPointerUp={(e) => {
-              touches.current.delete(e.pointerId);
+              removeTouch(e);
               if (!e.isPrimary || !drag.current) return;
               if (mine && drag.current && shot(e).power >= 0.05) {
                 send("shoot", shot(e));

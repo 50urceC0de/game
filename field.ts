@@ -309,17 +309,27 @@ export function field(el, s, done) {
         cam.updateMatrixWorld();
       }
     }
-    // Crop around the ring, shifting just enough to keep the shooter visible.
-    const zoom = s.camera.current.zoom;
-    if (zoom > 1) {
-      const [x,y] = project(a);
-      const offset = (size, point) => {
-        const crop = size / zoom;
-        const margin = Math.min(64, size * 0.17) / zoom;
-        return Math.max(0, Math.min(size - crop,
-          Math.max(point - crop + margin, Math.min((size - crop) / 2, point - margin))));
+    const view = s.camera.current;
+    const active = replay ? s.shooter : s.turn;
+    if (view.active !== active || view.fixed !== s.fixed) {
+      view.target = null;
+      view.active = active;
+      view.fixed = s.fixed;
+    }
+    if (active >= 0 && (view.target || view.zoom > 1 || matchMedia("(pointer: coarse)").matches)) {
+      const [x, y] = project(a);
+      // Start with enough room behind the marble for a full touch stroke.
+      // A manual pan can move it anywhere within the visible ground, even at 1x.
+      const space = active === s.seat ? Math.min(120, h * 0.27) : 25;
+      const offset = (size, point, requested) => {
+        const margin = requested == null ? space : 22;
+        const target = requested == null
+          ? size / 2 + (point - size / 2) * view.zoom
+          : requested * size;
+        return point - Math.max(margin, Math.min(size - margin, target)) / view.zoom;
       };
-      cam.setViewOffset(w, h, offset(w,x), offset(h,y), w / zoom, h / zoom);
+      cam.setViewOffset(w, h, offset(w, x, view.target?.[0]),
+        offset(h, y, view.target?.[1]), w / view.zoom, h / view.zoom);
     }
     const ratio = Math.min(devicePixelRatio, 2);
     overlay.width = w * ratio;
@@ -428,7 +438,13 @@ function flatRenderer(domElement, camera) {
         const v = new T.Vector3(x, y, z).project(camera);
         return [((1 + v.x) * w) / 2, ((1 - v.y) * h) / 2];
       }
-      ctx.fillStyle = ctx.createPattern(soil, "repeat");
+      const pattern = ctx.createPattern(soil, "repeat");
+      if (camera.view?.enabled) {
+        const v = camera.view;
+        const scale = v.fullWidth / v.width;
+        pattern.setTransform(new DOMMatrix().scale(scale).translate(-v.offsetX * ratio, -v.offsetY * ratio));
+      }
+      ctx.fillStyle = pattern;
       ctx.fillRect(0, 0, w, h);
       const phi = Math.atan2(camera.position.x, camera.position.z);
       const [, top] = project(-r * Math.sin(phi), -r * Math.cos(phi));
