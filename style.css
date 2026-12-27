@@ -8,7 +8,7 @@ body {
   font: 16px system-ui;
 }
 main {
-  min-height: 100dvh;
+  min-height: var(--height, 100dvh);
   background: radial-gradient(ellipse at top, #306553, transparent 75%);
   padding: 18px;
 }
@@ -119,7 +119,7 @@ i:last-child {
   margin-top: 0;
 }
 .match {
-  height: 100dvh;
+  height: var(--height, 100dvh);
   display: flex;
   flex-direction: column;
   padding: 8px;
@@ -243,13 +243,13 @@ header b {
   z-index: 6;
   top: 62px;
   right: max(10px, calc(50% - 450px));
-  width: min(360px, 95vw);
+  width: min(360px, calc(var(--width, 100dvw) - 20px));
   padding: 18px;
   background: #fff0cd;
   color: #183e35;
   border-radius: 18px;
   box-shadow: 0 6px 30px #0005;
-  max-height: calc(100dvh - 70px);
+  max-height: calc(var(--height, 100dvh) - 70px);
   overflow: auto;
 }
 .settings input {
@@ -304,7 +304,8 @@ article strong {
     font-size: 12px;
   }
 }
-@media (orientation: landscape) and (max-height: 510px) {
+@media (orientation: landscape) and (max-height: 510px),
+  (pointer: coarse) and (orientation: portrait) and (max-width: 510px) {
   .match {
     padding: 3px 8px;
   }
@@ -323,5 +324,86 @@ article strong {
   article section {
     touch-action: pan-y;
     padding: 12px;
+  }
+}
+/* Keep the whole game in landscape even with device rotation locked. */
+@media (pointer: coarse) and (orientation: portrait) {
+  #root {
+    --rotated: 1;
+    --height: 100dvw;
+    --width: 100dvh;
+    position: fixed;
+    top: 0;
+    left: 100dvw;
+    width: var(--width);
+    height: var(--height);
+    transform-origin: top left;
+    transform: rotate(90deg);
+    overflow: auto;
+    overscroll-behavior: contain;
+  }
+}
+@media (pointer: coarse) and (max-height: 510px),
+  (pointer: coarse) and (max-width: 510px) {
+  main:not(.match) {
+    padding: 6px 12px;
+  }
+  main:not(.match) section {
+    margin: 6px auto 0;
+    padding: 12px 18px;
+    max-width: 650px;
+  }
+  main:not(.match) section:has(.grounds) {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px 22px;
+    align-items: center;
+  }
+  section:has(.grounds) aside {
+    display: none;
+  }
+  section:has(.grounds) small,
+  section:has(.grounds) h1,
+  section:has(.grounds) label,
+  section:has(.grounds) nav:first-of-type {
+    grid-column: 1;
+  }
+  section:has(.grounds) h1 {
+    font-size: 26px;
+    margin: 0;
+  }
+  section:has(.grounds) .grounds {
+    grid-column: 2;
+    grid-row: 1/4;
+    margin: 0;
+  }
+  section:has(.grounds) .go {
+    grid-column: 2;
+    grid-row: 4;
+    margin: 0;
+    padding: 10px;
+  }
+  section:has(.grounds) nav:last-of-type {
+    grid-column: 2;
+    grid-row: 5;
+  }
+  section:has(.grounds) nav,
+  section:has(.grounds) input {
+    margin: 0;
+  }
+  section:has(.grounds) nav button,
+  section:has(.grounds) input {
+    padding: 9px;
+  }
+  main:not(.match) h1 {
+    margin: 6px 0;
+    font-size: 26px;
+  }
+  main:not(.match) h2 {
+    margin: 6px 0;
+  }
+  .settings {
+    top: 45px;
+    max-height: calc(var(--height, 100dvh) - 50px);
   }
 }

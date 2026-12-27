@@ -136,9 +136,11 @@ function App() {
     P(0);
   }
   function shot(e) {
+    const x = e.clientX - drag.current.x,
+      y = e.clientY - drag.current.y;
+    // Invert the portrait layout's clockwise quarter turn for both cameras.
+    const [dx, dy] = drag.current.rotated ? [y, -x] : [x, y];
     if (fixed) {
-      const dx = e.clientX - drag.current.x,
-        dy = e.clientY - drag.current.y;
       const theta = Math.atan2(dx, dy) - bearing;
       return {
         angle: Math.atan2(Math.sin(theta), Math.cos(theta)),
@@ -146,8 +148,8 @@ function App() {
       };
     }
     return {
-      angle: Math.max(-1.5, Math.min(1.5, (drag.current.x - e.clientX) / 135)),
-      power: Math.max(0, Math.min(1, (e.clientY - drag.current.y) / 125)),
+      angle: Math.max(-1.5, Math.min(1.5, -dx / 135)),
+      power: Math.max(0, Math.min(1, dy / 125)),
     };
   }
   const pos = full && s.turn >= 0 ? s.players[s.turn].pos : [0, 1];
@@ -310,7 +312,14 @@ function App() {
             onPointerDown={(e) => {
               if (mine && e.isPrimary) {
                 e.currentTarget.setPointerCapture(e.pointerId);
-                drag.current = { x: e.clientX, y: e.clientY };
+                drag.current = {
+                  x: e.clientX,
+                  y: e.clientY,
+                  rotated:
+                    getComputedStyle(e.currentTarget)
+                      .getPropertyValue("--rotated")
+                      .trim() === "1",
+                };
               }
             }}
             onPointerMove={(e) => {
