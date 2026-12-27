@@ -3,9 +3,9 @@
 const poses = new Map<number, HTMLCanvasElement>();
 const density = 2,
   W = 288,
-  H = 308,
-  originX = 20,
-  originY = 56;
+  H = 328,
+  originX = 65,
+  originY = 18;
 function pose(frame: number) {
   const cached = poses.get(frame);
   if (cached) return cached;
@@ -70,33 +70,30 @@ function pose(frame: number) {
     for (let i = 1; i < points.length; i++)
       bone(points[i - 1], points[i], blend);
   }
-  // Dorsal view of a single hand. End the palm at its rounded heel.
+  // Back of one hand. The middle fingertip stays under the marble as
+  // the finger loads, with the knuckles rising rather than sliding back.
   const row = [
-    [37, 10, 26, 9],
-    [52, 18, 28, 9],
-    [68, 16, 26, 8.4],
-    [83, 10, 22, 7.6],
+    [-18, 64, 28, 9.2], [0, 61, 32, 9.4],
+    [17, 65, 30, 8.6], [32, 72, 26, 7.5],
   ];
-  chain([[59, -17, 22, 17], [60, -4, 20, 19]], 8);
+  chain([[4, 104, 24, 21], [6, 84, 23, 25]], 9);
   row.forEach(([x, y, z, r], i) => {
-    chain([[45 + i * 10, -18, 21, 13],
-      [x * 0.9 + 6, -4, 25, 13], [x, y, z, r]], 8);
+    chain([[-9 + i * 9, 108, 23, 13],
+      [x * 0.84, 84, 26, 12.5], [x, y, z, r]], 8);
   });
-  // Planted thumb and three splayed support fingers stay still during flexion.
-  const thumb = [[42, -12, 15, 15], [32, 6, 13, 12],
-    [26, 26, 10, 10], [21, 41, 9, 9]];
-  chain(thumb, 4);
-  const supports = [
-    [row[1], [51, 43, 21, 8], [49, 63, 13, 7], [48, 77, 7, 7]],
-    [row[2], [73, 40, 19, 7.6], [77, 57, 12, 6.8], [80, 70, 7, 6.7]],
-    [row[3], [92, 28, 17, 6.8], [99, 42, 11, 6], [104, 52, 6, 5.8]],
-  ];
-  supports.forEach(points => chain(points, 3));
-  // Index reaches sideways to the marble, curling back before the flick.
-  const tip = [-2 * flex, 12 * flex, 7.5, 7.5];
-  const dip = [12 - 2 * flex, 2 + 10 * flex, 11 + 4 * flex, 7.2];
-  const pip = [25, 5 + 6 * flex, 18 + 5 * flex, 8];
-  chain([tip, dip, pip, row[0]], 3);
+  // Opposing ground contacts, with the index tucked under the palm.
+  const thumb = [[-11, 95, 17, 16], [-25, 86, 16, 13],
+    [-35, 78, 10, 10], [-48, 72, 8, 8]];
+  chain(thumb, 5);
+  chain([row[0], [-24, 53, 19, 8.6], [-26, 55, 10, 7.7],
+    [-21, 65, 7, 7]], 3);
+  chain([row[2], [20, 57, 20, 8], [19, 56, 12, 7], [15, 65, 7, 6.7]], 3);
+  const outer = [row[3], [45, 53, 25, 6.8], [54, 39, 24, 6], [61, 28, 23, 5.7]];
+  chain(outer, 3);
+  const tip = [0, 0, 34, 7.2];
+  const dip = [0, 15, 34 + flex * 6, 7.2];
+  const pip = [1 + flex * 3, 34, 36 + flex * 11, 8];
+  chain([tip, dip, pip, row[1]], 3);
   const im = ctx.createImageData(W, H);
   for (let k = W; k < depth.length - W; k++) {
     const h = depth[k];
@@ -135,7 +132,7 @@ function pose(frame: number) {
     ctx.fillRect(-w + 0.8, -h + 0.5, 2 * w - 1.6, 1.3);
     ctx.restore();
   }
-  for (const finger of [thumb, ...supports, [row[0], pip, dip, tip]]) {
+  for (const finger of [thumb, outer, [row[1], pip, dip, tip]]) {
     const [x, y, , r] = finger[3];
     const dx = x - finger[2][0], dy = y - finger[2][1];
     const angle = Math.atan2(dx, -dy);
@@ -157,23 +154,42 @@ function pose(frame: number) {
       ctx.restore();
     }
   }
+  // Thin gold band on the shooting finger.
+  ctx.save();
+  ctx.translate(0.5 + flex, 47);
+  ctx.rotate(-0.04 - flex * 0.07);
+  const gold = ctx.createLinearGradient(-9, 0, 9, 0);
+  ["#6c3713", "#ffdd73", "#fff7c2", "#cb8725", "#89480c", "#ffd66c"]
+    .forEach((color, i) => gold.addColorStop(i / 5, color));
+  ctx.beginPath();
+  ctx.moveTo(-9, 0);
+  ctx.quadraticCurveTo(0, 4, 9, 0);
+  ctx.lineWidth = 3;
+  ctx.strokeStyle = gold;
+  ctx.stroke();
+  ctx.restore();
   poses.set(frame, c);
   return c;
 }
 export function drawHand(ctx, x, y, radius, rotation, power, retreat = 0) {
   if (retreat >= 1) return;
   const hand = pose(Math.round(power * 12));
-  const scale = Math.min(1.65, Math.max(0.66, radius / 9));
+  // Keep the heel in frame when aiming away from a nearby screen edge.
+  const w = ctx.canvas.clientWidth, h = ctx.canvas.clientHeight;
+  const dx = -Math.sin(rotation), dy = Math.cos(rotation);
+  const room = Math.min(dx > 0 ? (w-x)/dx : dx < 0 ? -x/dx : Infinity,
+    dy > 0 ? (h-y)/dy : dy < 0 ? -y/dy : Infinity);
+  const scale = Math.min(1.35, Math.max(0.52, radius / 10),
+    Math.max(0.42, (room - radius - 4) / 134));
   ctx.save();
   ctx.translate(x, y);
   ctx.rotate(rotation);
-  ctx.translate(0, radius + scale * 7.5);
-  ctx.rotate(-0.34);
+  ctx.translate(0, radius + scale * 2);
   ctx.scale(scale, scale);
   ctx.globalAlpha = 1 - retreat;
   // Short contact shadow directly under the braced thumb.
   ctx.save();
-  ctx.translate(21, 41);
+  ctx.translate(-48, 72);
   ctx.scale(1, 0.8);
   const shade = ctx.createRadialGradient(0, 0, 4, 0, 0, 15);
   shade.addColorStop(0, "#451f0bb0");
@@ -188,3 +204,4 @@ export function drawHand(ctx, x, y, radius, rotation, power, retreat = 0) {
   ctx.drawImage(hand, -originX, -originY, W / density, H / density);
   ctx.restore();
 }
+
