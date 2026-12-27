@@ -47,6 +47,19 @@ function App() {
     [moving, F] = state(false),
     [aim, A] = state(0),
     [power, P] = state(0);
+  const camera = useRef({ zoom: 1, redraw: null as null | (() => void) });
+  const touches = useRef(new Map<number, [number, number]>());
+  const pinch = useRef(0);
+  function changeZoom(value: number) {
+    const level = Math.max(1, Math.min(3, Math.round(value * 100) / 100));
+    if (camera.current.zoom === level) return;
+    camera.current.zoom = level;
+    camera.current.redraw?.();
+  }
+  function distance() {
+    const [a,b] = touches.current.values();
+    return Math.max(1, Math.hypot(a[0]-b[0], a[1]-b[1]));
+  }
   const guide = useRef<any>(null);
   const el = useRef(null),
     drag = useRef<any>(),
@@ -125,6 +138,7 @@ function App() {
         {
           ...s,
           guide,
+          camera,
           fixed,
           ground: soil ?? s.ground,
           frames: moving ? s.frames : null,
@@ -307,8 +321,7 @@ function App() {
             {s.players.map((p, i) => (
               <span key={i} className={i === s.turn ? "on" : ""}>
                 <b className="seat">{i + 1}</b>
-                {p.name}
-                {s.seat === i ? " (you)" : ""} · {p.wallet}{" "}
+                <bdi>{p.name}{s.seat === i ? " (you)" : ""}</bdi> · <b>{p.wallet}</b>{" "}
                 {p.left ? "LEFT" : p.out ? "OUT" : ""}
               </span>
             ))}
@@ -316,8 +329,17 @@ function App() {
           <article
             ref={el}
             onPointerDown={(e) => {
+              if (finish || options) return;
+              e.currentTarget.setPointerCapture(e.pointerId);
+              if (e.pointerType === "touch") {
+                touches.current.set(e.pointerId, [e.clientX, e.clientY]);
+                if (touches.current.size >= 2) {
+                  cancel();
+                  pinch.current = distance() / camera.current.zoom;
+                  return;
+                }
+              }
               if (mine && e.isPrimary) {
-                e.currentTarget.setPointerCapture(e.pointerId);
                 drag.current = {
                   x: e.clientX,
                   y: e.clientY,
@@ -329,6 +351,13 @@ function App() {
               }
             }}
             onPointerMove={(e) => {
+              if (touches.current.has(e.pointerId)) {
+                touches.current.set(e.pointerId, [e.clientX, e.clientY]);
+                if (touches.current.size >= 2) {
+                  changeZoom(distance() / pinch.current);
+                  return;
+                }
+              }
               if (e.isPrimary && drag.current) {
                 const v = shot(e);
                 guide.current?.(v.angle, v.power);
@@ -336,9 +365,16 @@ function App() {
                 P(v.power);
               }
             }}
-            onPointerCancel={() => cancel()}
+            onPointerCancel={(e) => {
+              touches.current.delete(e.pointerId);
+              cancel();
+            }}
+            onLostPointerCapture={(e) => {
+              if (touches.current.delete(e.pointerId)) cancel();
+            }}
             onPointerUp={(e) => {
-              if (!e.isPrimary) return;
+              touches.current.delete(e.pointerId);
+              if (!e.isPrimary || !drag.current) return;
               if (mine && drag.current && shot(e).power >= 0.05) {
                 send("shoot", shot(e));
                 cancel(true);

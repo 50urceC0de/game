@@ -250,6 +250,7 @@ export function field(el, s, done) {
     const w = el.clientWidth,
       h = el.clientHeight;
     if (!w || !h) return;
+    cam.clearViewOffset();
     renderer.setSize(w, h);
     cam.aspect = w / h;
     cam.updateProjectionMatrix();
@@ -308,6 +309,18 @@ export function field(el, s, done) {
         cam.updateMatrixWorld();
       }
     }
+    // Crop around the ring, shifting just enough to keep the shooter visible.
+    const zoom = s.camera.current.zoom;
+    if (zoom > 1) {
+      const [x,y] = project(a);
+      const offset = (size, point) => {
+        const crop = size / zoom;
+        const margin = Math.min(64, size * 0.17) / zoom;
+        return Math.max(0, Math.min(size - crop,
+          Math.max(point - crop + margin, Math.min((size - crop) / 2, point - margin))));
+      };
+      cam.setViewOffset(w, h, offset(w,x), offset(h,y), w / zoom, h / zoom);
+    }
     const ratio = Math.min(devicePixelRatio, 2);
     overlay.width = w * ratio;
     overlay.height = h * ratio;
@@ -340,6 +353,7 @@ export function field(el, s, done) {
   }
   if (surface.naturalWidth) loadSoil();
   else surface.addEventListener("load", loadSoil);
+  s.camera.current.redraw = resize;
   const obs = new ResizeObserver(resize);
   obs.observe(el);
   resize();
@@ -352,6 +366,7 @@ export function field(el, s, done) {
       const i = Math.max(0, Math.floor((elapsed - 120) / 50));
       if (i >= s.frames.length) {
         replay = false;
+        flick = 0;
         pointsForCamera = final.at(-1);
         current = final;
         resize();
@@ -368,6 +383,7 @@ export function field(el, s, done) {
     surface.removeEventListener("load", loadSoil);
     mats.forEach((m) => m.uniforms.lens.value.dispose());
     shadowMap.dispose();
+    s.camera.current.redraw = null;
     obs.disconnect();
     overlay.remove();
     s.guide.current = null;
@@ -418,11 +434,12 @@ function flatRenderer(domElement, camera) {
       const [, top] = project(-r * Math.sin(phi), -r * Math.cos(phi));
       const [, bottom] = project(r * Math.sin(phi), r * Math.cos(phi));
       const [right] = project(r * Math.cos(phi), -r * Math.sin(phi));
-      const rx = right - w / 2,
+      const [center] = project(0, 0);
+      const rx = right - center,
         ry = (bottom - top) / 2;
       ctx.drawImage(
         ring,
-        w / 2 - 3 * rx,
+        center - 3 * rx,
         (top + bottom) / 2 - 3 * ry,
         6 * rx,
         6 * ry,
