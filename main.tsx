@@ -47,6 +47,7 @@ function App() {
     [moving, F] = state(false),
     [aim, A] = state(0),
     [power, P] = state(0);
+  const guide = useRef<any>(null);
   const el = useRef(null),
     drag = useRef<any>(),
     latest = useRef(0);
@@ -121,6 +122,7 @@ function App() {
         el.current,
         {
           ...s,
+          guide,
           fixed,
           ground: soil ?? s.ground,
           frames: moving ? s.frames : null,
@@ -131,6 +133,7 @@ function App() {
   const mine = full && s.seat === s.turn && !busy && !moving && !options;
   const finish = full && s.turn < 0 && !moving;
   function cancel() {
+    guide.current?.(0, 0);
     drag.current = null;
     A(0);
     P(0);
@@ -301,6 +304,7 @@ function App() {
           <nav className="scores">
             {s.players.map((p, i) => (
               <span key={i} className={i === s.turn ? "on" : ""}>
+                <b className="seat">{i + 1}</b>
                 {p.name}
                 {s.seat === i ? " (you)" : ""} · {p.wallet}{" "}
                 {p.left ? "LEFT" : p.out ? "OUT" : ""}
@@ -325,6 +329,7 @@ function App() {
             onPointerMove={(e) => {
               if (e.isPrimary && drag.current) {
                 const v = shot(e);
+                guide.current?.(v.angle, v.power);
                 A(v.angle);
                 P(v.power);
               }
@@ -337,7 +342,7 @@ function App() {
               cancel();
             }}
           >
-            {mine && (
+            {mine && power < 0.05 && (
               <strong
                 style={{
                   transform:
@@ -385,7 +390,7 @@ function App() {
             </p>
             {!finish && (
               <small>
-                Knock marbles out to keep them. Gold stops inside = OUT.
+                Gold plays now · White dot predicts a clear stop · Inside = OUT
               </small>
             )}
           </footer>

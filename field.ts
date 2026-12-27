@@ -1,3 +1,4 @@
+import { range } from "./positioning.js";
 import { grounds } from "./grounds.js";
 import { glass, lenses, shadow } from "./glass";
 import dirt from "./earth.webp";
@@ -85,7 +86,121 @@ export function field(el, s, done) {
     scene.add(m, d);
     return { m, d };
   });
-  const final = s.turn < 0 ? s.balls : [...s.balls, s.players[s.turn].pos];
+  const overlay = document.createElement("canvas");
+  overlay.className = "player-layer";
+  el.append(overlay);
+  const pen = overlay.getContext("2d")!;
+  let replay = !!s.frames;
+  const final = s.turn < 0 ? [] : [...s.balls, s.players[s.turn].pos];
+  const project = ([x, z]) => {
+    const v = new T.Vector3(x, 0.034, z).project(cam);
+    return [
+      ((1 + v.x) * el.clientWidth) / 2,
+      ((1 - v.y) * el.clientHeight) / 2,
+    ];
+  };
+  function markers(angle = 0, power = 0) {
+    const w = el.clientWidth,
+      h = el.clientHeight;
+    pen.clearRect(0, 0, w, h);
+    const active = replay ? s.shooter : s.turn;
+    if (!replay && active < 0) return;
+    const labels = [];
+    s.players.forEach((p, i) => {
+      if (i !== active && (p.out || p.left)) return;
+      const pos = i === active ? current.at(-1) : p.pos;
+      if (!pos) return;
+      const [x, y] = project(pos);
+      const edge = project([
+        pos[0] + 0.034 * Math.cos(phi),
+        pos[1] - 0.034 * Math.sin(phi),
+      ]);
+      const d = Math.max(4, Math.abs(edge[0] - x));
+      if (i !== active) {
+        pen.drawImage(shadow, x - 1.25 * d, y - 1.1 * d, 3.25 * d, 2.8 * d);
+        pen.drawImage(lenses[i % 5], x - d, y - d, 2 * d, 2 * d);
+      }
+      pen.strokeStyle = i === active ? "#ffeb85" : "#fff9ed";
+      pen.lineWidth = 1.5;
+      pen.beginPath();
+      pen.arc(x, y, d + 2, 0, 2 * Math.PI);
+      pen.stroke();
+      labels.push({ x, y, d, i });
+    });
+    const used = [];
+    for (const { x, y, d, i } of labels) {
+      let u, v;
+      for (const a of [0, Math.PI, 1.57, -1.57, 0.78, -0.78, 2.36, -2.36]) {
+        u = x + Math.cos(a) * (d + 14);
+        v = y + Math.sin(a) * (d + 14);
+        if (
+          u > 10 &&
+          u < w - 10 &&
+          v > 10 &&
+          v < h - 10 &&
+          used.every(([a, b]) => Math.hypot(a - u, b - v) > 19) &&
+          labels.every((p) => Math.hypot(p.x - u, p.y - v) > p.d + 10)
+        )
+          break;
+      }
+      u = Math.max(10, Math.min(w - 10, u));
+      v = Math.max(10, Math.min(h - 10, v));
+      used.push([u, v]);
+      pen.fillStyle = i === active ? "#ffbf42" : "#103b33";
+      pen.beginPath();
+      pen.arc(u, v, 9, 0, 2 * Math.PI);
+      pen.fill();
+      pen.fillStyle = i === active ? "#231907" : "#fff";
+      pen.textAlign = "center";
+      pen.textBaseline = "middle";
+      pen.font = "bold 11px system-ui";
+      pen.fillText(String(i + 1), u, v);
+    }
+    if (power < 0.05 || replay) return;
+    const [x, z] = s.players[active].pos,
+      dir = Math.atan2(-x, -z) + angle;
+    const dx = Math.sin(dir),
+      dz = Math.cos(dir),
+      dist = range(power);
+    // Clip the guide at first contact. A deflection has no free-roll endpoint.
+    let stop = dist;
+    for (const [u, v] of s.balls) {
+      const along = (u - x) * dx + (v - z) * dz;
+      const across = (u - x) * dz - (v - z) * dx;
+      if (along > 0 && Math.abs(across) < 0.068)
+        stop = Math.min(
+          stop,
+          Math.max(0, along - Math.sqrt(0.068 ** 2 - across ** 2)),
+        );
+    }
+    const limit = Math.min(stop, Math.max(1, 2 * s.r));
+    if (limit > 0.05) {
+      const start = project([x + 0.05 * dx, z + 0.05 * dz]);
+      const tip = project([x + limit * dx, z + limit * dz]);
+      pen.save();
+      pen.beginPath();
+      pen.moveTo(start[0], start[1]);
+      pen.lineTo(tip[0], tip[1]);
+      pen.setLineDash([5, 4]);
+      pen.strokeStyle = "white";
+      pen.shadowColor = "#392104";
+      pen.shadowBlur = 3;
+      pen.lineWidth = 2;
+      pen.stroke();
+      pen.restore();
+    }
+    if (stop < dist || dist > limit) return;
+    const end = [x + dist * dx, z + dist * dz];
+    const [u, v] = project(end);
+    pen.beginPath();
+    pen.arc(u, v, 5, 0, 2 * Math.PI);
+    pen.fillStyle = Math.hypot(...end) <= s.r ? "#ff6040" : "white";
+    pen.fill();
+    pen.strokeStyle = "#342515";
+    pen.stroke();
+  }
+  s.guide.current = markers;
+  let phi = 0;
   let current = final;
   function draw(points) {
     current = points;
@@ -99,6 +214,7 @@ export function field(el, s, done) {
     });
     if (context) renderer.render(scene, cam);
     else renderer.paint(points, c, ring, s.r, mats);
+    markers();
   }
   let pointsForCamera = s.frames?.[0]?.at(-1) ?? final.at(-1);
   function resize() {
@@ -109,6 +225,11 @@ export function field(el, s, done) {
     cam.aspect = w / h;
     cam.updateProjectionMatrix();
     const a = pointsForCamera ?? [0, 1];
+    const visible = s.players
+      .filter((p) => !p.out && !p.left)
+      .map((p) => p.pos);
+    visible.push(a);
+    if (replay) for (const frame of s.frames) visible.push(frame.at(-1));
     const scale = Math.max(
       (s.r * 0.97 * h) / w,
       s.r * 0.98,
@@ -117,8 +238,9 @@ export function field(el, s, done) {
     if (s.fixed) {
       const half = Math.max(
         s.r * 1.13,
-        Math.abs(a[1]) + 0.12,
-        ((Math.max(s.r, Math.abs(a[0])) + 0.09) * h) / w,
+        ...visible.map(([x, z]) =>
+          Math.max(Math.abs(z) + 0.1, ((Math.abs(x) + 0.1) * h) / w),
+        ),
       );
       cam.top = half;
       cam.bottom = -half;
@@ -129,7 +251,7 @@ export function field(el, s, done) {
       cam.lookAt(0, 0, 0);
       cam.updateProjectionMatrix();
     } else {
-      const phi = Math.atan2(a[0], a[1]);
+      phi = Math.atan2(a[0], a[1]);
       cam.position.set(
         Math.sin(phi) * 1.8 * scale,
         2.55 * scale,
@@ -138,6 +260,26 @@ export function field(el, s, done) {
       cam.lookAt(a[0] * 0.22, 0, a[1] * 0.22);
     }
     cam.updateMatrixWorld();
+    if (!s.fixed) {
+      for (let k = 0; k < 45; k++) {
+        if (
+          visible.every((p) => {
+            const [x, y] = project(p);
+            return x >= 18 && x <= w - 18 && y >= 18 && y <= h - 18;
+          })
+        )
+          break;
+        const focus = new T.Vector3(a[0] * 0.22, 0, a[1] * 0.22);
+        cam.position.sub(focus).multiplyScalar(1.09).add(focus);
+        cam.updateMatrixWorld();
+      }
+    }
+    const ratio = Math.min(devicePixelRatio, 2);
+    overlay.width = w * ratio;
+    overlay.height = h * ratio;
+    overlay.style.width = w + "px";
+    overlay.style.height = h + "px";
+    pen.setTransform(ratio, 0, 0, ratio, 0, 0);
     const pin = new T.Vector3(a[0], 0.034, a[1]).project(cam);
     el.style.setProperty("--pin-x", (pin.x + 1) * 50 + "%");
     el.style.setProperty("--pin-y", (1 - pin.y) * 50 + "%");
@@ -173,6 +315,7 @@ export function field(el, s, done) {
     function tick() {
       const i = Math.floor((performance.now() - start) / 50);
       if (i >= s.frames.length) {
+        replay = false;
         pointsForCamera = final.at(-1);
         current = final;
         resize();
@@ -190,6 +333,8 @@ export function field(el, s, done) {
     mats.forEach((m) => m.uniforms.lens.value.dispose());
     shadowMap.dispose();
     obs.disconnect();
+    overlay.remove();
+    s.guide.current = null;
     renderer.domElement.remove();
     renderer.dispose();
     [

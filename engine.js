@@ -1,3 +1,4 @@
+import { step, damping, braking, launch } from "./positioning.js";
 import R from "@dimforge/rapier3d-compat";
 const ready = R.init();
 export function round(n) {
@@ -34,7 +35,7 @@ export async function shoot(s, seat, angle, power) {
   await ready;
   const w = new R.World({ x: 0, y: 0, z: 0 });
   try {
-    w.timestep = 1 / 120;
+    w.timestep = step;
     const p = s.players[seat],
       [x, z] = p.pos,
       dir = Math.atan2(-x, -z) + angle;
@@ -42,7 +43,7 @@ export async function shoot(s, seat, angle, power) {
       const b = w.createRigidBody(
         R.RigidBodyDesc.dynamic()
           .setTranslation(x, 0, z)
-          .setLinearDamping(0.68)
+          .setLinearDamping(damping)
           .setCcdEnabled(true),
       );
       w.createCollider(
@@ -54,7 +55,11 @@ export async function shoot(s, seat, angle, power) {
     bodies
       .at(-1)
       .setLinvel(
-        { x: Math.sin(dir) * power * 6, y: 0, z: Math.cos(dir) * power * 6 },
+        {
+          x: Math.sin(dir) * power * launch,
+          y: 0,
+          z: Math.cos(dir) * power * launch,
+        },
         true,
       );
     const positions = () =>
@@ -70,13 +75,14 @@ export async function shoot(s, seat, angle, power) {
         const { x, z } = b.linvel(),
           speed = Math.hypot(x, z);
         if (!speed) continue;
-        const k = Math.max(0, 1 - 0.006 / speed);
+        const k = Math.max(0, 1 - braking / speed);
         b.setLinvel({ x: x * k, y: 0, z: z * k }, true);
         if (k) moving = true;
       }
       if (i % 6 === 0 || !moving) frames.push(positions());
       if (!moving) break;
     }
+    s.shooter = seat;
     s.frames = frames;
     settle(s, frames.at(-1).slice(0, -1), frames.at(-1).at(-1));
     s.until = Date.now() + frames.length * 50;

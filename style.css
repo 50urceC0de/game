@@ -407,3 +407,17 @@ article strong {
     max-height: calc(var(--height, 100dvh) - 50px);
   }
 }
+.player-layer {
+  pointer-events: none;
+  z-index: 1;
+}
+.seat {
+  display: inline-grid;
+  place-items: center;
+  border: 1px solid currentColor;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  margin-right: 5px;
+  font-size: 11px;
+}

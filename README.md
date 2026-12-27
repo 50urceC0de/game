@@ -1,6 +1,6 @@
 # Nostalgia Game
 
-Online marble prototype for 2–10 guests on separate devices. Create a room, share its URL and have each guest enter a name and tap Join. The last join starts the match. Drag down for power and sideways for aim, then release. The gold marble is yours.
+Online marble prototype for 2–10 guests on separate devices. Create a room, share its URL and have each guest enter a name and tap Join. The last join starts the match. Drag down for power and sideways for aim, then release. Match your scoreboard number to your marble. Gold marks the current shooter. Inactive players’ marbles mark their saved positions and do not block shots. A white dot predicts a clear stop outside the circle and a red dot warns of a foul. The guide disappears for shots that will hit a target. A miss leaves your marble where it stops and passes the turn.
 
 ## Vercel setup
 

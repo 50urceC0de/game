@@ -104,3 +104,46 @@ test("leaving the lobby frees the seat", async () => {
     joined: false,
   });
 });
+import { range, placeStarters } from "./positioning.js";
+import { shoot } from "./engine.js";
+test("a soft positioning shot stays outside and remains the next launch point", async () => {
+  const s = round(2);
+  s.players = [{ wallet: 0 }, { wallet: 0 }];
+  placeStarters(s);
+  await shoot(s, 0, 0, 0.15);
+  const parked = [...s.players[0].pos];
+  assert.ok(parked[1] > s.r && parked[1] < s.r + 0.1);
+  assert.ok(Math.abs(1 - parked[1] - range(0.15)) < 0.001);
+  assert.equal(s.turn, 1);
+  assert.equal(s.balls.length, 40);
+  await shoot(s, 1, 0, 0.1);
+  assert.equal(s.turn, 0);
+  assert.deepEqual(s.players[0].pos, parked);
+  await shoot(s, 0, 0, 0.06);
+  assert.deepEqual(s.frames[0].at(-1), parked);
+});
+test("every seat has its own position across join and refresh", async () => {
+  const host = { name: "host", token: "a".repeat(32) };
+  const { code } = await action({ ...host, n: 10, op: "create" });
+  for (let i = 1; i < 10; i++)
+    await action({
+      op: "join",
+      name: String(i),
+      token: String(i).repeat(32),
+      code,
+    });
+  const s = await action({ ...host, code, op: "resume" });
+  assert.equal(new Set(s.players.map((p) => JSON.stringify(p.pos))).size, 10);
+  const end = await action({
+    ...host,
+    op: "shoot",
+    code,
+    rev: s.rev,
+    angle: 0,
+    power: 0.15,
+  });
+  const other = await action({ op: "resume", code, token: "1".repeat(32) });
+  assert.equal(other.shooter, 0);
+  assert.deepEqual(other.players, end.players);
+  assert.equal(other.turn, 1);
+});

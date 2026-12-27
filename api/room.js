@@ -1,3 +1,4 @@
+import { placeStarters } from "../positioning.js";
 import { grounds } from "../grounds.js";
 import { randomBytes, createHash } from "node:crypto";
 import { createClient } from "@supabase/supabase-js";
@@ -69,6 +70,14 @@ export async function action({
     s.ground = ground;
   }
   if (!s) throw Error("Room not found");
+  // Older rooms put every unplayed shooter on the same starting point.
+  if (!s.spread && !create) {
+    const old = s.players.map((p) => p.pos);
+    placeStarters(s);
+    old.forEach(([x, z], i) => {
+      if (x !== 0 || z !== s.r + 0.45) s.players[i].pos = [x, z];
+    });
+  }
   let seat = s.players.findIndex((p) => p.key === key);
   if (op === "resume" && seat < 0) return { joined: false };
   if (s.players[seat]?.left) throw Error("You left this round");
@@ -85,10 +94,12 @@ export async function action({
       pos: [0, s.r + 0.45],
       out: false,
     });
+    placeStarters(s);
     await save(code, s, create);
   } else if (op === "leave") {
     if (s.players.length < s.n) {
       s.players.splice(seat, 1);
+      placeStarters(s);
     } else {
       const player = s.players[seat];
       player.left = true;
@@ -137,6 +148,7 @@ export async function action({
         },
       );
     }
+    if (op === "again") placeStarters(s);
     await save(code, s, false);
   } else if (op === "sync" && rev === s.rev) return { same: true };
   return {
