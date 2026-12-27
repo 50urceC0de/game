@@ -74,3 +74,33 @@ test("all seven host choices survive joins and sync", async () => {
   for (const ground of [-1, 7, 0.5, "2", null])
     await assert.rejects(action({ ...host, ground }), /Choose a ground/);
 });
+test("resume restores the same seat, exits transfer the turn and host", async () => {
+  const call = (id, op, rest = {}) =>
+    action({ name: id, token: id.repeat(32), op, ...rest });
+  const { code } = await call("a", "create", { n: 3 });
+  assert.deepEqual(await call("b", "resume", { code }), { joined: false });
+  await call("b", "join", { code });
+  await call("c", "join", { code });
+  await call("a", "leave", { code });
+  const r = await call("b", "resume", { code });
+  assert.equal(r.turn, r.seat);
+  assert.equal(r.frames, null);
+  await assert.rejects(call("a", "resume", { code }));
+  await call("c", "leave", { code });
+  const end = await call("b", "sync", { code });
+  assert.equal(end.turn, -1);
+  assert.equal(end.players[1].wallet, 60);
+  const lobby = await call("b", "again", { code, rev: end.rev });
+  assert.equal(lobby.players.length, 1);
+  assert.equal(lobby.seat, 0);
+  await call("d", "join", { code });
+  assert.equal((await call("b", "resume", { code })).players.length, 2);
+});
+test("leaving the lobby frees the seat", async () => {
+  const host = { name: "h", token: "h".repeat(32) };
+  const { code } = await action({ ...host, op: "create", n: 2 });
+  await action({ ...host, code, op: "leave" });
+  assert.deepEqual(await action({ ...host, code, op: "resume" }), {
+    joined: false,
+  });
+});

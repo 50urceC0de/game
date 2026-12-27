@@ -6,7 +6,9 @@ surface.src = dirt;
 import * as T from "three";
 export function field(el, s, done) {
   const scene = new T.Scene(),
-    cam = new T.PerspectiveCamera(42, 1, 0.01, 100);
+    cam = s.fixed
+      ? new T.OrthographicCamera(-1, 1, 1, -1, 0.01, 100)
+      : new T.PerspectiveCamera(42, 1, 0.01, 100);
   const canvas = document.createElement("canvas");
   const context = canvas.getContext("webgl2", { antialias: true });
   const renderer = context
@@ -102,6 +104,7 @@ export function field(el, s, done) {
   function resize() {
     const w = el.clientWidth,
       h = el.clientHeight;
+    if (!w || !h) return;
     renderer.setSize(w, h);
     cam.aspect = w / h;
     cam.updateProjectionMatrix();
@@ -111,13 +114,33 @@ export function field(el, s, done) {
       s.r * 0.98,
       Math.hypot(...a) * 0.81,
     );
-    const phi = Math.atan2(a[0], a[1]);
-    cam.position.set(
-      Math.sin(phi) * 1.8 * scale,
-      2.55 * scale,
-      Math.cos(phi) * 1.8 * scale,
-    );
-    cam.lookAt(a[0] * 0.22, 0, a[1] * 0.22);
+    if (s.fixed) {
+      const half = Math.max(
+        s.r * 1.13,
+        Math.abs(a[1]) + 0.12,
+        ((Math.max(s.r, Math.abs(a[0])) + 0.09) * h) / w,
+      );
+      cam.top = half;
+      cam.bottom = -half;
+      cam.right = (half * w) / h;
+      cam.left = -cam.right;
+      cam.up.set(0, 0, -1);
+      cam.position.set(0, 5, 0);
+      cam.lookAt(0, 0, 0);
+      cam.updateProjectionMatrix();
+    } else {
+      const phi = Math.atan2(a[0], a[1]);
+      cam.position.set(
+        Math.sin(phi) * 1.8 * scale,
+        2.55 * scale,
+        Math.cos(phi) * 1.8 * scale,
+      );
+      cam.lookAt(a[0] * 0.22, 0, a[1] * 0.22);
+    }
+    cam.updateMatrixWorld();
+    const pin = new T.Vector3(a[0], 0.034, a[1]).project(cam);
+    el.style.setProperty("--pin-x", (pin.x + 1) * 50 + "%");
+    el.style.setProperty("--pin-y", (1 - pin.y) * 50 + "%");
     draw(current);
   }
   function loadSoil() {

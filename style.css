@@ -235,3 +235,93 @@ article::after {
     margin-top: 4vh;
   }
 }
+header b {
+  margin-right: auto;
+}
+.settings {
+  position: absolute;
+  z-index: 6;
+  top: 62px;
+  right: max(10px, calc(50% - 450px));
+  width: min(360px, 95vw);
+  padding: 18px;
+  background: #fff0cd;
+  color: #183e35;
+  border-radius: 18px;
+  box-shadow: 0 6px 30px #0005;
+  max-height: calc(100dvh - 70px);
+  overflow: auto;
+}
+.settings input {
+  width: auto;
+  margin: 10px 6px 10px 0;
+}
+.settings .grounds {
+  margin-top: 0;
+}
+.settings button:last-child:not([aria-pressed]) {
+  width: 100%;
+}
+article strong {
+  top: var(--pin-y);
+  left: var(--pin-x);
+  bottom: auto;
+  pointer-events: none;
+  line-height: 1;
+  padding-bottom: 14px;
+  transform-origin: 50% 100%;
+}
+.match article {
+  min-height: 0;
+}
+.match header,
+.match footer {
+  flex-shrink: 0;
+}
+.match .scores {
+  flex-wrap: nowrap;
+  justify-content: safe center;
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+.scores span {
+  flex: none;
+}
+@media (max-width: 540px), (max-height: 510px) {
+  header {
+    letter-spacing: 0;
+    font-size: 12px;
+    gap: 5px;
+  }
+  header button {
+    padding: 10px 8px;
+    white-space: nowrap;
+  }
+  .scores {
+    margin: 5px 0;
+  }
+  .scores span {
+    font-size: 12px;
+  }
+}
+@media (orientation: landscape) and (max-height: 510px) {
+  .match {
+    padding: 3px 8px;
+  }
+  .match footer {
+    padding: 3px;
+    font-size: 13px;
+  }
+  .match footer p {
+    display: inline;
+    margin-left: 8px;
+    font-size: 12px;
+  }
+  .match footer small {
+    display: none;
+  }
+  article section {
+    touch-action: pan-y;
+    padding: 12px;
+  }
+}

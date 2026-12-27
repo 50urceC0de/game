@@ -7,7 +7,36 @@ const token = (localStorage.guest ||= Array.from(
   crypto.getRandomValues(new Uint8Array(24)),
 ).join("-"));
 const invite = new URLSearchParams(location.search).get("room") || "";
+function GroundPicker({ ground, selectGround }) {
+  return (
+    <fieldset className="grounds">
+      <legend>Ground · {grounds[ground][0]}</legend>
+      <div>
+        {grounds.map(([title, tint], i) => (
+          <button
+            key={title}
+            title={title}
+            aria-label={title}
+            aria-pressed={ground === i}
+            onClick={() => selectGround(i)}
+            style={{ backgroundColor: tint }}
+          >
+            {ground === i ? "✓" : ""}
+          </button>
+        ))}
+      </div>
+    </fieldset>
+  );
+}
 function App() {
+  const [resume, resuming] = state(!!invite);
+  const [options, toggle] = state(false);
+  const [soil, choose] = state<number | null>(null);
+  const [fixed, lock] = state(() =>
+    localStorage.camera
+      ? localStorage.camera === "fixed"
+      : matchMedia("(pointer:coarse)").matches,
+  );
   const [s, set] = state<any>(),
     [name, N] = state(""),
     [code, C] = state(invite),
@@ -39,9 +68,28 @@ function App() {
         }),
       });
       const v = await r.json();
-      if (v.error) throw Error(v.error);
+      if (v.joined === false) return;
+      if (v.left) {
+        location.replace("/");
+        return;
+      }
+      if (v.error) {
+        if (op === "resume" && v.error === "Join room first") return;
+        if (
+          op === "sync" &&
+          (v.error === "Join room first" || v.error === "You left this round")
+        ) {
+          location.replace("/");
+          return;
+        }
+        throw Error(v.error);
+      }
       if (!v.same && v.rev > latest.current) {
         latest.current = v.rev;
+        if (!s) {
+          const stored = localStorage.getItem("soil:" + v.code);
+          if (stored !== null && grounds[+stored]) choose(+stored);
+        }
         set(v);
         F(!!v.frames);
         history.replaceState(null, "", "?room=" + v.code);
@@ -50,9 +98,15 @@ function App() {
     } catch (e) {
       E(e.message);
     } finally {
+      if (op === "resume") resuming(false);
       if (op !== "sync") B(false);
     }
   }
+  useEffect(() => {
+    if (invite) send("resume");
+    window.addEventListener("resize", cancel);
+    return () => window.removeEventListener("resize", cancel);
+  }, []);
   const full = s && s.players.length === s.n;
   useEffect(() => {
     if (!s) return;
@@ -62,10 +116,19 @@ function App() {
     return () => clearInterval(id);
   }, [s, moving, busy]);
   useEffect(() => {
-    if ((full && s.turn >= 0) || (full && s.frames))
-      return field(el.current, s, () => F(false));
-  }, [s]);
-  const mine = full && s.seat === s.turn && !busy && !moving;
+    if (full && (s.turn >= 0 || moving))
+      return field(
+        el.current,
+        {
+          ...s,
+          fixed,
+          ground: soil ?? s.ground,
+          frames: moving ? s.frames : null,
+        },
+        () => F(false),
+      );
+  }, [s, soil, fixed]);
+  const mine = full && s.seat === s.turn && !busy && !moving && !options;
   const finish = full && s.turn < 0 && !moving;
   function cancel() {
     drag.current = null;
@@ -73,17 +136,79 @@ function App() {
     P(0);
   }
   function shot(e) {
+    if (fixed) {
+      const dx = e.clientX - drag.current.x,
+        dy = e.clientY - drag.current.y;
+      const theta = Math.atan2(dx, dy) - bearing;
+      return {
+        angle: Math.atan2(Math.sin(theta), Math.cos(theta)),
+        power: Math.min(1, Math.hypot(dx, dy) / 125),
+      };
+    }
     return {
       angle: Math.max(-1.5, Math.min(1.5, (drag.current.x - e.clientX) / 135)),
       power: Math.max(0, Math.min(1, (e.clientY - drag.current.y) / 125)),
     };
   }
+  const pos = full && s.turn >= 0 ? s.players[s.turn].pos : [0, 1];
+  const bearing = fixed ? Math.atan2(pos[0], pos[1]) : 0;
+  if (resume) return <main>Reconnecting…</main>;
   return (
     <main className={full ? "match" : ""}>
       <header>
         <b>◉ &nbsp; NOSTALGIA GAME</b>
-        {s && <button onClick={() => location.assign("/")}>Home</button>}
+        {s && (
+          <>
+            <button
+              disabled={moving || busy}
+              aria-expanded={options}
+              onClick={() => {
+                cancel();
+                toggle(!options);
+              }}
+            >
+              Soil ⚙
+            </button>
+            <button
+              disabled={busy}
+              onClick={() => {
+                if (
+                  confirm(
+                    "Exit this game? Your seat will be released or forfeited.",
+                  )
+                )
+                  send("leave");
+              }}
+            >
+              Exit Game
+            </button>
+          </>
+        )}
       </header>
+      {s && options && (
+        <div className="settings">
+          <GroundPicker
+            ground={soil ?? s.ground ?? 0}
+            selectGround={(i) => {
+              localStorage.setItem("soil:" + s.code, String(i));
+              choose(i);
+            }}
+          />
+          <label>
+            <input
+              type="checkbox"
+              checked={fixed}
+              onChange={(e) => {
+                lock(e.target.checked);
+                localStorage.camera = e.target.checked ? "fixed" : "follow";
+              }}
+            />{" "}
+            Fixed camera
+          </label>
+          <p>Only changes your view.</p>
+          <button onClick={() => toggle(false)}>Done</button>
+        </div>
+      )}
       {!full ? (
         <section>
           <aside>
@@ -125,23 +250,7 @@ function App() {
                   onChange={(e) => M(+e.target.value)}
                 />
               </nav>
-              <fieldset className="grounds">
-                <legend>Ground · {grounds[ground][0]}</legend>
-                <div>
-                  {grounds.map(([title, tint], i) => (
-                    <button
-                      key={title}
-                      title={title}
-                      aria-label={title}
-                      aria-pressed={ground === i}
-                      onClick={() => selectGround(i)}
-                      style={{ backgroundColor: tint }}
-                    >
-                      {ground === i ? "✓" : ""}
-                    </button>
-                  ))}
-                </div>
-              </fieldset>
+              <GroundPicker ground={ground} selectGround={selectGround} />
               <button
                 className="go"
                 disabled={busy}
@@ -163,7 +272,7 @@ function App() {
           ) : (
             <>
               <h2>{s.code}</h2>
-              <p>Ground · {grounds[s.ground ?? 0][0]}</p>
+              <p>Ground · {grounds[soil ?? s.ground ?? 0][0]}</p>
               <button
                 className="go"
                 onClick={async () => {
@@ -191,20 +300,21 @@ function App() {
             {s.players.map((p, i) => (
               <span key={i} className={i === s.turn ? "on" : ""}>
                 {p.name}
-                {s.seat === i ? " (you)" : ""} · {p.wallet} {p.out ? "OUT" : ""}
+                {s.seat === i ? " (you)" : ""} · {p.wallet}{" "}
+                {p.left ? "LEFT" : p.out ? "OUT" : ""}
               </span>
             ))}
           </nav>
           <article
             ref={el}
             onPointerDown={(e) => {
-              if (mine) {
+              if (mine && e.isPrimary) {
                 e.currentTarget.setPointerCapture(e.pointerId);
                 drag.current = { x: e.clientX, y: e.clientY };
               }
             }}
             onPointerMove={(e) => {
-              if (drag.current) {
+              if (e.isPrimary && drag.current) {
                 const v = shot(e);
                 A(v.angle);
                 P(v.power);
@@ -212,13 +322,19 @@ function App() {
             }}
             onPointerCancel={cancel}
             onPointerUp={(e) => {
+              if (!e.isPrimary) return;
               if (mine && drag.current && shot(e).power >= 0.05)
                 send("shoot", shot(e));
               cancel();
             }}
           >
             {mine && (
-              <strong style={{ transform: "rotate(" + -aim + "rad)" }}>
+              <strong
+                style={{
+                  transform:
+                    "translate(-50%,-100%) rotate(" + (-bearing - aim) + "rad)",
+                }}
+              >
                 ↑
               </strong>
             )}
@@ -231,7 +347,7 @@ function App() {
                     {p.name} · {p.wallet}
                   </p>
                 ))}
-                {s.seat === 0 ? (
+                {s.seat === s.players.findIndex((p) => !p.left) ? (
                   <button className="go" onClick={() => send("again")}>
                     Play again
                   </button>
@@ -250,9 +366,13 @@ function App() {
                   ? "Your shot · " + Math.round(power * 100) + "%"
                   : s.players[s.turn].name + " is aiming"}
             <p>
-              {mine
-                ? "Drag down for power, sideways to aim. Release to flick."
-                : s.note}
+              {finish
+                ? null
+                : mine
+                  ? fixed
+                    ? "Pull opposite your shot. Release to flick."
+                    : "Drag down for power, sideways to aim. Release to flick."
+                  : s.note}
             </p>
             {!finish && (
               <small>

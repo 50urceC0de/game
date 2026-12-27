@@ -70,6 +70,8 @@ export async function action({
   }
   if (!s) throw Error("Room not found");
   let seat = s.players.findIndex((p) => p.key === key);
+  if (op === "resume" && seat < 0) return { joined: false };
+  if (s.players[seat]?.left) throw Error("You left this round");
   if (seat < 0) {
     if (!create && op !== "join") throw Error("Join room first");
     if (s.players.length >= s.n) throw Error("Room full");
@@ -84,28 +86,66 @@ export async function action({
       out: false,
     });
     await save(code, s, create);
+  } else if (op === "leave") {
+    if (s.players.length < s.n) {
+      s.players.splice(seat, 1);
+    } else {
+      const player = s.players[seat];
+      player.left = true;
+      player.out = true;
+      s.frames = null;
+      s.until = 0;
+      s.note = player.name + " left";
+      const active = s.players.filter((p) => !p.out);
+      if (s.turn >= 0 && active.length === 1) {
+        active[0].wallet += s.balls.length;
+        s.note += " · " + active[0].name + " +" + s.balls.length + " remaining";
+        s.balls = [];
+        s.turn = -1;
+      } else if (s.turn === seat) {
+        do {
+          s.turn = (s.turn + 1) % s.n;
+        } while (s.players[s.turn].out);
+      }
+    }
+    await save(code, s, false);
+    return { left: true };
   } else if (op === "shoot" || op === "again") {
     if (rev !== s.rev || Date.now() < s.until)
       throw Error("Wait for latest turn");
     if (op === "shoot") await shoot(s, seat, angle, power);
     else {
-      if (seat !== 0 || s.turn !== -1) throw Error("Host only");
-      Object.assign(s, round(s.n), {
-        rev,
-        frames: null,
-        note: "",
-        players: s.players.map(({ key, name }) => ({
-          name,
-          key,
-          pos: [0, s.r + 0.45],
-          out: false,
-          wallet: 0,
-        })),
-      });
+      if (seat !== s.players.findIndex((p) => !p.left) || s.turn !== -1)
+        throw Error("Host only");
+      seat = 0;
+      Object.assign(
+        s,
+        round(Math.max(2, s.players.filter((p) => !p.left).length)),
+        {
+          rev,
+          frames: null,
+          note: "",
+          players: s.players
+            .filter((p) => !p.left)
+            .map(({ key, name }) => ({
+              name,
+              key,
+              pos: [0, s.r + 0.45],
+              out: false,
+              wallet: 0,
+            })),
+        },
+      );
     }
     await save(code, s, false);
   } else if (op === "sync" && rev === s.rev) return { same: true };
-  return { ...s, code, seat, players: s.players.map(({ key, ...p }) => p) };
+  return {
+    ...s,
+    frames: op === "resume" ? null : s.frames,
+    code,
+    seat,
+    players: s.players.map(({ key, ...p }) => p),
+  };
 }
 export default async function handler(req, res) {
   res.setHeader("Cache-Control", "no-store");
