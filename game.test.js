@@ -1,0 +1,60 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { action } from "./api/room.js";
+import { round, settle } from "./engine.js";
+test("room access, turn ownership, stale shot, synchronized wallets", async () => {
+  const a = { name: "A", token: "a".repeat(32) },
+    b = { name: "B", token: "b".repeat(32) };
+  const { code } = await action({ ...a, n: 2, op: "create" });
+  const r = await action({ ...b, code, op: "join" });
+  assert.equal(r.players[0].key, undefined);
+  const shot = { code, op: "shoot", angle: 0.2, power: 0.7, rev: r.rev };
+  await assert.rejects(action({ ...b, ...shot }));
+  const end = await action({ ...a, ...shot });
+  await assert.rejects(action({ ...a, ...shot }));
+  const other = await action({ ...b, code, op: "sync" });
+  assert.deepEqual(other.players, end.players);
+  assert.deepEqual(other.frames, end.frames);
+  assert.equal(end.turn, -1);
+  assert.equal(
+    end.players.reduce((n, p) => n + p.wallet, 0),
+    40,
+  );
+});
+test("three captures keep turn, miss changes turn", () => {
+  const s = round(2);
+  s.players = [{ wallet: 0 }, { wallet: 0 }];
+  settle(s, [...s.balls.slice(3), [1, 0], [2, 0], [3, 0]], [0, 1]);
+  assert.equal(s.balls.length, 37);
+  assert.equal(s.players[0].wallet, 3);
+  assert.equal(s.turn, 0);
+  settle(s, s.balls, [0, 1]);
+  assert.equal(s.turn, 1);
+});
+test("ten seats, two hundred marbles, no lost inventory", async () => {
+  const { code } = await action({
+    op: "create",
+    name: "Host",
+    n: 10,
+    token: "h".repeat(32),
+  });
+  for (let i = 1; i < 10; i++)
+    await action({
+      op: "join",
+      code,
+      name: String(i),
+      token: String(i).repeat(32),
+    });
+  const s = await action({
+    op: "shoot",
+    token: "h".repeat(32),
+    code,
+    rev: 10,
+    angle: 0,
+    power: 0.8,
+  });
+  assert.equal(
+    s.balls.length + s.players.reduce((n, p) => n + p.wallet, 0),
+    200,
+  );
+});

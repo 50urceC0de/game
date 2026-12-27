@@ -1,1 +1,20 @@
-# game
+# Nostalgia Game
+
+Online marble prototype for 2–10 guests on separate devices. Create a room, share its URL and have each guest enter a name and tap Join. The last join starts the match. Drag down for power and sideways for aim, then release. The gold marble is yours.
+
+## Vercel setup
+
+1. Run schema.sql once in a dedicated Supabase project's SQL editor. Keep RLS on.
+2. Import this repository at its root using Vercel's Vite preset (npm run build, output dist, Node 22+). Keep api/room.js as a server function.
+3. Before deployment set SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY as server environment variables. Never use a VITE_ prefix or commit keys. Redeploy after any changes.
+4. Open the deployed URL in separate browser profiles. Create a two-seat room and join via the copied URL. Verify both clients see the same shot, wallets and turn.
+
+## Local test
+
+Node 22+. Run npm ci, npm test, npm run build and npm start. Open http://localhost:3000 in two independent browser profiles. Without database credentials the local server uses volatile memory. Vercel requires the database.
+
+## Rules and limits
+
+Each seat contributes 20. Captures go to the shooter, including on a foul. A successful shooter continues from the resting position. A miss passes play. Gold stopping inside eliminates the shooter. The last active player receives all remaining marbles. Empty circle ends play. Host can restart with fresh round wallets.
+
+Server computes planar Rapier physics and clients poll every 900 ms for recorded frames. Room revisions reject conflicting writes. Guest identity is browser-local. Open the room URL in the same browser and tap Join to reconnect. No host migration or abandoned-seat timeout yet. Clear stale rows manually. Prototype graphics, no hand animation or sound yet. Add rate limits and automatic room expiry before large public use.

@@ -1,0 +1,42 @@
+import { createServer } from "node:http";
+import { readFile } from "node:fs/promises";
+import handler from "./api/room.js";
+createServer(async (req, res) => {
+  const path = req.url.split("?")[0];
+  if (path === "/api/room") {
+    let raw = "";
+    for await (const c of req) {
+      raw += c;
+      if (raw.length > 4096) return res.end();
+    }
+    try {
+      req.body = JSON.parse(raw);
+    } catch {
+      return res.end();
+    }
+    res.status = (n) => {
+      res.statusCode = n;
+      return res;
+    };
+    res.json = (o) => {
+      res.setHeader("Content-Type", "application/json");
+      res.end(JSON.stringify(o));
+    };
+    return handler(req, res);
+  }
+  try {
+    if (path !== "/" && !/^\/assets\/[\w.-]+$/.test(path)) throw Error();
+    res.setHeader(
+      "Content-Type",
+      path === "/"
+        ? "text/html; charset=utf-8"
+        : path.endsWith(".css")
+          ? "text/css"
+          : "text/javascript",
+    );
+    res.end(await readFile("dist" + (path === "/" ? "/index.html" : path)));
+  } catch {
+    res.writeHead(404);
+    res.end();
+  }
+}).listen(3000);
