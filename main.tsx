@@ -270,7 +270,7 @@ function App() {
   }
   const pos = full && s.turn >= 0 ? s.players[s.turn].pos : [0, 1];
   const bearing = fixed ? Math.atan2(pos[0], pos[1]) : 0;
-  if(practice)return <Practice exit={()=>train(false)}/>;
+  if(practice)return <Practice n={n} exit={()=>train(false)}/>;
   if (resume) return <main>Reconnecting…</main>;
   return (
     <main className={full ? "match" : ""}>
@@ -371,7 +371,7 @@ function App() {
                   onChange={(e) => M(+e.target.value)}
                 />
               </nav>
-              {kite?<div className="grounds intro"><p>Tap to turn · Double tap to pull · Hold and release for a jerk · ↓ Pull · ↑ Give line · 3 pulls then ↑ for a rush.</p><button className="practice" onClick={()=>train(true)}>Practice vs CPU</button></div>:<GroundPicker ground={ground} selectGround={selectGround} />}
+              {kite?<div className="grounds intro"><p>Tap to turn · Double tap to pull · Hold and release for a jerk · ↓ Pull · ↑ Give line · 3 pulls then ↑ for a rush.</p><button className="practice" disabled={!Number.isInteger(n)||n<2||n>10} onClick={()=>train(true)}>{Number.isInteger(n)&&n>=2&&n<=10?`Practice vs CPU · You + ${n-1} bot${n===2?"":"s"}`:"Select 2–10 players"}</button></div>:<GroundPicker ground={ground} selectGround={selectGround} />}
               <button
                 className="go"
                 disabled={busy}

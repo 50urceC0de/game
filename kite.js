@@ -96,6 +96,26 @@ function strength(p,q,hit){
  const bonus=near&&['jerk','release'].includes(p.action)?155:0
  return sweep*.38+p.power*.58+p.slack*105+bonus+(p.action==='glide'?0:90)
 }
+export function practiceMatch(n){
+ const names=['You','Meera','Kabir','Tara','Arjun','Zoya','Dev','Asha','Ishaan','Riya']
+ if(!Number.isInteger(n)||n<2||n>names.length)throw Error('Choose 2–10 players')
+ const players=names.slice(0,n).map((name,i)=>({name,wallet:0,cpu:i!==0,nextMove:30+i*5}))
+ return launchKites({n,players,seat:0,rev:0})
+}
+function steerCPU(s,p,i){
+ const [x,y]=p.xy
+ let nearest=Infinity,dx=0,dy=0
+ for(const other of s.players){
+   if(other===p||other.out)continue
+   const u=other.xy[0]-x,v=other.xy[1]-y
+   const d=Math.hypot(u,v)
+   if(d<nearest){nearest=d;dx=u;dy=v}
+ }
+ const alignment=(Math.sin(p.heading)*dx-Math.cos(p.heading)*dy)/(nearest||1)
+ const mode=nearest<90?'jerk':p.depth<200?'send':alignment>.55?'pull':p.spin||s.tick%3?'move':'send'
+ fly(s,i,x,y,mode)
+ p.nextMove=s.tick+23+(i*11+s.tick*7)%21
+}
 export function advance(s,now){
  if(s.turn<0||s.players.length!==s.n)return
  if(!s.clock)launchKites(s)
@@ -107,6 +127,7 @@ export function advance(s,now){
   for(const [i,p] of s.players.entries()){
    if(p.out)continue
    rig(p,i)
+   if(p.cpu&&s.tick>=p.nextMove)steerCPU(s,p,i)
    const [x,y]=p.xy
    if(s.tick>=p.until)p.action='glide'
    p.heading+=p.spin+.013*Math.sin(time*2+i)

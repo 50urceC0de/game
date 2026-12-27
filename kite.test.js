@@ -60,3 +60,21 @@ test('screen crossing without depth contact does not cut a kite',async()=>{
  const far=cord({xy:[320,150],depth:470},1,2)
  assert.equal(contact(a,far),undefined)
 })
+test('practice uses the chosen field size and every active bot takes independent actions',async()=>{
+ const {practiceMatch}=await import('./kite.js')
+ for(const n of [1,2.5,11])assert.throws(()=>practiceMatch(n))
+ for(let n=2;n<=10;n++){
+  const s=practiceMatch(n)
+  advance(s,s.clock+2000)
+  assert.equal(s.players.length,n)
+  assert.equal(s.players[0].action,'glide')
+  assert.ok(s.players.slice(1).every(p=>p.cpu&&p.nextMove>80))
+  const bot=s.players[1]
+  if(n>2){
+   bot.out=true
+   const due=bot.nextMove
+   advance(s,s.clock+3000)
+   assert.equal(bot.nextMove,due)
+  }
+ }
+})

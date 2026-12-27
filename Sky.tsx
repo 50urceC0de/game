@@ -1,12 +1,11 @@
 import React,{useEffect,useState,useRef} from "react"
-import {advance,fly,launchKites,gesture as classify} from "./kite"
+import {advance,fly,practiceMatch,gesture as classify} from "./kite"
 import "./sky.css"
 import {arena} from "./rooftops"
 const colors=["#d92e4a","#1549a4","#00856c","#88389c","#ce5100","#15364d","#bf227e","#736222","#5131c9","#0084ae"]
-function fresh(){return launchKites({seat:0,n:2,rev:0,players:["You","Meera"].map(name=>({name,wallet:0}))})}
-export function Practice({exit}){
- const [s,set]=useState<any>(fresh)
- return <main className="match"><header><button onClick={exit}>Exit practice</button></header><Sky key={s.rev} s={s} busy={false} move={()=>{}} again={()=>set({...fresh(),rev:s.rev+1})}/></main>
+export function Practice({exit,n}){
+ const [s,set]=useState<any>(()=>practiceMatch(n))
+ return <main className="match"><header><button onClick={exit}>Exit practice</button></header><Sky key={s.rev} s={s} busy={false} move={()=>{}} again={()=>set({...practiceMatch(n),rev:s.rev+1})}/></main>
 }
 export function Sky({s,busy,move,again}){
  const world=useRef<any>(structuredClone(s))
@@ -27,16 +26,11 @@ export function Sky({s,busy,move,again}){
    const model=structuredClone(s)
    world.current=model
    const offset=Date.now()-model.clock
-   let id,last=0,bot=60
+   let id,last=0
    function frame(t){
      if(t-last>=24){
        last=t
        advance(model,Date.now()-offset)
-       if(practice&&model.tick>=bot&&model.turn>=0){
-         const [x,y]=model.players[0].xy
-         fly(model,1,x,y,bot%4===0?"move":bot%3===0?"pull":"send")
-         bot+=37
-       }
        view.current?.paint(model,gesture.current)
        draw(t)
      }
