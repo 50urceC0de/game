@@ -1,6 +1,6 @@
 import * as T from 'three'
 import {mergeGeometries} from 'three/examples/jsm/utils/BufferGeometryUtils.js'
-import {cord} from './kite'
+import {cord,terrace} from './kite'
 const V=(...a:number[])=>new T.Vector3(...a)
 const group=(parent:any)=>{const g=new T.Group(); parent.add(g);return g}
 function mesh(parent,geo,mat,x=0,y=0,z=0){
@@ -28,7 +28,7 @@ function sky(scene){
  mesh(scene,new T.SphereGeometry(220,40,24),mat)
 }
 // Bake static architecture into one draw call. Vertex colour varies by facade.
-function city(scene){
+function city(scene,n){
  let seed=846
  const rand=()=>((seed=seed*16807%2147483647)/2147483647)
  const parts:T.BufferGeometry[]=[]
@@ -85,10 +85,10 @@ function city(scene){
    for(let i=0;i<3;i++)add(x,y+3-i*.24,z-1,1.25-i*.22,.04,.04,dark)
   }
  }
- for(let row=1;row<=10;row++)for(let j=-10;j<=10;j++){
+ for(let row=2;row<=10;row++)for(let j=-10;j<=10;j++){
    house(j*8+(row%2)*4,rand()*Math.min(row*1.6,7)-3,-row*8-2,6+rand()*1.9,6.6)
  }
- for(const sign of [-1,1])house(sign*12,-1,0,7,7,true)
+ for(const sign of [-1,1])house(sign*14,-1,0,6,6,true)
  // Sandstone pavilion and flanking chhatris
  for(const [x,s] of [[-17,1],[-21,.44],[-13,.44]]){
    const col=0xb56a4a
@@ -106,15 +106,27 @@ function city(scene){
    add(x,4+2.2*s,-22,2.47*s,2.8*s,2.47*s,pale,new T.SphereGeometry(1,24,12,0,Math.PI*2,0,Math.PI/2))
    add(x,4+5.4*s,-22,.16,1.6*s,.16,0xa47136,tube)
  }
- // Neighbouring terrace, coping stones and tiled foreground
- add(0,-4.06,0,16,8,5,0xad7864)
- add(0,-.05,0,16,.1,5,pale)
- for(let x=-8;x<8;x+=.46)add(x,.22,-2.38,.22,.44,.22,0xbc8565)
- add(0,.48,-2.38,16,.11,.27,pale)
- for(let j=-8;j<=8;j++)add(j,.003,0,.009,.006,5,0xa67a5f)
- for(let j=-2;j<=2;j++)add(0,.003,j,16,.006,.013,0xa67a5f)
- add(0,.2,2.38,16,.4,.23,0xb08166)
- add(0,.42,2.38,16,.06,.29,pale)
+ // Independent houses separated by alleys, each with its own roof finish.
+ for(let i=0;i<n;i++){
+   const [x,y,z]=terrace(i),w=3.45+.25*(i%3),d=3.05+.3*(i%2)
+   const wall=paint[(i*3+2)%paint.length],trim=i%2?0xe6b994:pale
+   add(x,y-5.1,z,w,10,d,wall)
+   add(x,y-.09,z,w+.17,.18,d+.17,trim)
+   for(const sign of [-1,1]){
+     add(x+sign*(w/2-.07),y+.2,z,.14,.4,d,wall)
+     add(x+sign*(w/2-.07),y+.42,z,.18,.055,d,trim)
+     add(x+sign*.83,y-1.34,z+d/2,.82,1.55,.08,dark)
+     add(x+sign*.83,y-1.34,z+d/2+.05,.055,1.55,.06,trim)
+     add(x+sign*.83,y-.54,z+d/2+.12,1.04,.08,.32,trim)
+   }
+   add(x,y+.19,z-d/2,w,.38,.12,wall)
+   for(let j=-4;j<=4;j++){
+     add(x+j*w/9,y+.14,z+d/2,i%2?w/9:.17,.28,.13,wall)
+     add(x+j*w/9,y+.002,z,.009,.004,d,0x967665)
+   }
+   add(x,y+.29,z+d/2,w,.06,.2,trim)
+   for(let j=-3;j<=3;j++)add(x,y+.002,z+j*d/7,w,.004,.009,0x967665)
+ }
  add(0,-1,8,24,2,6,0xba9982)
  add(0,.3,5,24,.6,.24,0xcf997d)
  add(0,.62,5,24,.07,.34,pale)
@@ -146,8 +158,8 @@ function limb(parent,material,a,b,r,end=r){
  obj.quaternion.setFromUnitVectors(V(0,1,0),axis.normalize())
  return obj
 }
-function pilot(scene,x,color){
- const g=group(scene);g.position.x=x
+function pilot(scene,[x,y,z],color){
+ const g=group(scene);g.position.set(x,y,z)
  const skin=stone(0xa55a35),shirt=stone(color),denim=stone(0x213245),hair=stone(0x211918)
  oval(g,shirt,0,1.11,0,.24,.38,.157)
  oval(g,denim,0,.82,0,.21,.16,.14)
@@ -172,7 +184,7 @@ function pilot(scene,x,color){
  g.traverse(o=>{o.castShadow=true})
  return (p,t)=>{
    head.rotation.x=.35
-   g.rotation.y=-Math.atan2((p.xy[0]-500)*.06-x,(p.depth||280)*.11)
+   g.rotation.y=-Math.atan2((p.xy[0]-500)*.06-x,(p.depth||280)*.11+z)
    arms.forEach((a,i)=>a.rotation.x=.15+Math.sin(t*3+i*Math.PI)*(p.power>.5?.58:.14))
    g.visible=!p.left
  }
@@ -266,10 +278,10 @@ export function arena(canvas,s,colors){
  Object.assign(sun.shadow.camera,{left:-19,right:19,top:19,bottom:-19,far:70})
  sun.shadow.mapSize.set(1024,1024);sun.shadow.normalBias=.026
  scene.add(sun)
- sky(scene);city(scene)
+ sky(scene);city(scene,s.n)
  const hands=[hand(camera,-1),hand(camera,1)],bridge=thread(scene,0xfff3df)
  const units=s.players.map((p,i)=>({
-  pilot:i===s.seat?null:pilot(scene,cord(p,i,s.n)[0][0],colors[i]),
+  pilot:i===s.seat?null:pilot(scene,terrace(i),colors[i]),
   kite:patang(scene,colors[i]),string:thread(scene,i===s.seat?0xfffdf1:colors[i])
  }))
  const fallen=patang(scene,0xec773b)
@@ -284,9 +296,10 @@ export function arena(canvas,s,colors){
    const target=cord(me,s.seat,s.n)[2]
    camera.fov=Math.max(52,2*Math.atan(.92/camera.aspect)*180/Math.PI)
    camera.updateProjectionMatrix()
-   const yaw=Math.atan2(target[0],9-target[2]),pitch=Math.atan2(target[1]-2.22,Math.hypot(9-target[2],target[0]))
-   camera.position.set(.8*Math.sin(yaw),2.22+.027*Math.sin(t*2),9)
-   camera.rotation.set(Math.max(.025+.28*pitch,pitch-.31),-.38*yaw,0,'YXZ')
+   const distance=s.n>4?12.8:10
+   const yaw=Math.atan2(target[0],distance-target[2]),pitch=Math.atan2(target[1]-2.66,Math.hypot(distance-target[2],target[0]))
+   camera.position.set(.6*Math.sin(yaw),2.66+.027*Math.sin(t*2),distance)
+   camera.rotation.set(Math.max(.025+.28*pitch,pitch-.31),-.24*yaw,0,'YXZ')
    const pulse=Math.sin(Math.PI*Math.min(1,(performance.now()-gesture.at)/510))*gesture.sign
    const scale=Math.tan(camera.fov*Math.PI/360)*.84
    hands.forEach(({root,pose},i)=>{

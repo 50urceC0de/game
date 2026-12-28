@@ -78,3 +78,17 @@ test('practice uses the chosen field size and every active bot takes independent
   }
  }
 })
+test('each pilot has a separate terrace and a matching string origin',async()=>{
+ const {terrace,cord,practiceMatch}=await import('./kite.js')
+ const s=practiceMatch(10)
+ for(const [i,p] of s.players.entries()){
+   const [x,y,z]=terrace(i)
+   assert.deepEqual(cord(p,i,s.n)[0],[x,y+1.24,z-.4])
+   for(let j=0;j<i;j++){
+     const [a,,b]=terrace(j)
+     const halfWidths=3.45+.125*(i%3+j%3)+.17
+     const halfDepths=3.05+.15*(i%2+j%2)+.17
+     assert.ok(Math.abs(x-a)>halfWidths||Math.abs(z-b)>halfDepths,'overlap '+i+' '+j)
+   }
+ }
+})

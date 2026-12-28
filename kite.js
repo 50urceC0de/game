@@ -1,5 +1,12 @@
 export const clamp=(v,a,b)=>Math.max(a,Math.min(b,v))
-export const roof=(i,n)=>[260+480*i/(n-1),367+12*(i%2)]
+// Stable seat locations in metres [east, terrace elevation, south].
+const terraces=[
+ [-5,0,0],[5,.28,-.8],[.6,.95,-4.2],[-10.6,1.75,-8],
+ [10,1.32,-6.6],[-3.7,2.1,-9],[4.8,1.8,-9.3],
+ [-7.2,.8,-4.2],[6.8,.74,3],[-.95,.23,1.6]
+]
+export const terrace=i=>terraces[i]
+const roof=i=>[500+terrace(i)[0]/.06,320]
 export function launchKites(s){
   s.game='kite'
   s.balls=[]
@@ -62,7 +69,8 @@ export function fly(s,i,x,y,mode='move'){
 // World units are metres. Compare strings at common depth, even when
 // the camera makes two widely separated strands look crossed.
 export function cord(p,i,n){
- const a=[(i/(n-1)-.5)*10,1.24,-.4]
+ const [x,y,z]=terrace(i)
+ const a=[x,y+1.24,z-.4]
  const b=[(p.xy[0]-500)*.06,(405-p.xy[1])*.055,-(p.depth||280)*.11]
  const mid=a.map((v,k)=>(v+b[k])/2)
  mid[1]-=2.4*(p.slack||0)
@@ -167,7 +175,7 @@ export function advance(s,now){
    s.notice=s.tick+75
    if(!q.out){
      const k=s.cut.index
-     q.xy=[roof(k,s.n)[0],320]
+     q.xy=[roof(k)[0],320]
      q.heading=null
      rig(q,k)
      q.vy=-110
