@@ -11,3 +11,4 @@
 @media(pointer:coarse),(max-height:510px){.gamepick{width:100%;grid-column:1}.gamepick button{padding:5px}.pilots{font-size:10px}.pilots div{padding:3px 6px}.match .sky{position:absolute}.intro p{font-size:12px}}
 
 .sky .flight{bottom:auto;top:44px;font-size:11px;padding:3px 9px;pointer-events:none}.sky section{z-index:4}
+.intro .practice{width:100%;margin-top:10px}

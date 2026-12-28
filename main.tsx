@@ -141,9 +141,34 @@ function App() {
   const el = useRef(null),
     drag = useRef<any>(),
     latest = useRef(0);
+  async function startCPU(){
+    B(true)
+    try {
+      const {practiceRound}=await import("./kanchaCPU.js")
+      E(""); choose(null); toggle(false); F(false)
+      camera.current.zoom=1; camera.current.target=null
+      set(practiceRound(n,ground,name))
+    } catch(e){E(e.message)} finally {B(false)}
+  }
   async function send(op, shot = {}) {
     if (op !== "sync") B(true);
     try {
+      if(s?.local){
+        if(op==="leave"){
+          cancel(); toggle(false); F(false); choose(null); E(""); set(undefined)
+          touches.current.clear(); pinch.current=null
+          return
+        }
+        const cpu=await import("./kanchaCPU.js")
+        if(op==="again"){
+          F(false);set(cpu.practiceRound(s.n,soil??s.ground,name))
+        }else if(op==="shoot"){
+          const next=await cpu.takeShot(s,shot)
+          set(next);F(true)
+        }
+        E("")
+        return
+      }
       const r = await fetch("/api/room", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -220,7 +245,7 @@ function App() {
     return () => document.removeEventListener("touchmove", preventPageMove);
   }, [full]);
   useEffect(() => {
-    if (!s) return;
+    if (!s || s.local) return;
     const id = setInterval(() => {
       if (!moving && !busy) send("sync");
     }, s.game==="kite" && full && s.turn>=0 ? 450 : 900);
@@ -241,6 +266,11 @@ function App() {
         () => F(false),
       );
   }, [s, soil, fixed]);
+  useEffect(()=>{
+    if(!s?.local||moving||busy||options||!s.players[s.turn]?.cpu)return
+    const timer=setTimeout(()=>send("shoot"),850)
+    return ()=>clearTimeout(timer)
+  },[s,moving,busy,options])
   const mine = full && s.seat === s.turn && !busy && !moving && !options;
   const finish = full && s.turn < 0 && !moving;
   function cancel(release = false) {
@@ -291,14 +321,14 @@ function App() {
               disabled={busy}
               onClick={() => {
                 if (
-                  confirm(
+                  s.local || confirm(
                     "Exit this game? Your seat will be released or forfeited.",
                   )
                 )
                   send("leave");
               }}
             >
-              Exit Game
+              {s.local?"Exit practice":"Exit Game"}
             </button>
           </>
         )}
@@ -369,7 +399,14 @@ function App() {
                   onChange={(e) => M(+e.target.value)}
                 />
               </nav>
-              {kite?<div className="grounds intro"><p>Tap to turn · Double tap to pull · Hold and release for a jerk · ↓ Pull · ↑ Give line · 3 pulls then ↑ for a rush.</p><button className="practice" disabled={!Number.isInteger(n)||n<2||n>10} onClick={()=>train(true)}>{Number.isInteger(n)&&n>=2&&n<=10?`Practice vs CPU · You + ${n-1} bot${n===2?"":"s"}`:"Select 2–10 players"}</button></div>:<GroundPicker ground={ground} selectGround={selectGround} />}
+              <div className="grounds intro">
+                {kite?<p>Tap to turn · Double tap to pull · Hold and release for a jerk · ↓ Pull · ↑ Give line · 3 pulls then ↑ for a rush.</p>
+                  :<GroundPicker ground={ground} selectGround={selectGround} />}
+                <button className="practice" disabled={busy||!Number.isInteger(n)||n<2||n>10}
+                  onClick={()=>kite?train(true):startCPU()}>
+                  {Number.isInteger(n)&&n>=2&&n<=10?`Practice vs CPU · You + ${n-1} bot${n===2?"":"s"}`:"Select 2–10 players"}
+                </button>
+              </div>
               <button
                 className="go"
                 disabled={busy}
