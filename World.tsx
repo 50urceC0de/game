@@ -2,6 +2,9 @@ import React,{useEffect,useRef,useState} from 'react'
 import * as T from 'three'
 import {buildTown,places,floorAt,canStep} from './mohalla'
 import './world.css'
+import {buildFoodMarket} from './foodModels'
+import {counterAt,order,advanceFood,foodPacket} from './streetFood'
+import {FoodPanel} from './FoodPanel'
 import {fairRiders} from './fairRiders'
 import {inFair} from './rides'
 import RidePanel from './RidePanel'
@@ -43,7 +46,9 @@ function explore(canvas,stick,report,paused,profile,update,run,jump,orbit){
   sprite.position.set(x,y,z);sprite.scale.set(width,width*.227,1);scene.add(sprite);markers.push(sprite)
  }
  const {player,pose}=avatar(profile.look);scene.add(player)
- const crowd=residents(scene)
+ const market=buildFoodMarket(scene)
+ const crowd=residents(scene,market)
+ let meal=null
  const games=liveScene(scene)
  let height=0,velocity=0
  let yaw=0,pitch=.24,step=0,last=performance.now(),next=0,drag=null
@@ -95,7 +100,9 @@ function explore(canvas,stick,report,paused,profile,update,run,jump,orbit){
   if(paused.current){reset();return}
   const sx=stick.current[0]+key('KeyD','ArrowRight')-key('KeyA','ArrowLeft')
   const sz=stick.current[1]+key('KeyS','ArrowDown')-key('KeyW','ArrowUp')
-  const speed=riders.seated||orbit.current?0:Math.min(Math.hypot(sx,sz),1)*(run.current||keys.has('ShiftLeft')||keys.has('ShiftRight')?7.6:4.3)
+  meal=advanceFood(meal,now)
+  const serving=meal&&meal.phase!=='hold'
+  const speed=serving||riders.seated||orbit.current?0:Math.min(Math.hypot(sx,sz),1)*(run.current||keys.has('ShiftLeft')||keys.has('ShiftRight')?7.6:4.3)
   if(speed>.2){
    const a=yaw+Math.atan2(sx,sz)
    const x=pos.x+Math.sin(a)*dt*speed,z=pos.z+Math.cos(a)*dt*speed
@@ -104,14 +111,18 @@ function explore(canvas,stick,report,paused,profile,update,run,jump,orbit){
 
    player.rotation.y=a+Math.PI;step+=dt*11
   }
-  if(!riders.seated&&jump.current&&height===0)velocity=6.15
+  if(!serving&&!riders.seated&&jump.current&&height===0)velocity=6.15
   jump.current=false
   velocity-=15*dt;height=Math.max(0,height+velocity*dt)
   if(!height)velocity=0
   pos.y=floorAt(pos.x,pos.z)+height
   pose(step,speed)
+  const food=foodPacket(meal,now)
+  market.begin(now)
   crowd.draw(dt,pos)
-  net.move(pos.x,pos.z,player.rotation.y,height)
+  player.children.at(-1).visible=!food
+  market.draw('local',player,food)
+  net.move(pos.x,pos.z,player.rotation.y,height,food)
   target.copy(pos);target.y+=1.38
   dir.set(Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),Math.cos(yaw)*Math.cos(pitch))
   ray.set(target,dir)
@@ -133,7 +144,14 @@ function explore(canvas,stick,report,paused,profile,update,run,jump,orbit){
    player.visible=false
    markers.forEach(m=>m.visible=false)
   }
-  if(now>=next){next=now+100;report({x:pos.x,z:pos.z,yaw,nav:guide.update(pos.x,pos.z,now)})}
+  if(serving){
+   const side=meal.phase==='eat'?-1:1
+   target.set(pos.x,pos.y+1.32,pos.z)
+   camera.position.set(pos.x+side*(meal.phase==='eat'?1.53:2.15),pos.y+1.72,pos.z+(meal.phase==='eat'?1.32:1.5))
+   camera.lookAt(target);player.visible=true
+   markers.forEach(m=>m.visible=false)
+  }
+  if(now>=next){next=now+100;report({x:pos.x,z:pos.z,yaw,food,nav:guide.update(pos.x,pos.z,now)})}
   animate(riders.clock(now))
   if(riders.seated){
    player.visible=false
@@ -142,7 +160,14 @@ function explore(canvas,stick,report,paused,profile,update,run,jump,orbit){
   }
   gl.render(scene,camera)
  })
- return {act:net.act,navigate:guide.select,dispose(){
+ return {act:net.act,navigate:guide.select,
+  order(item){
+   if(meal||riders.seated)return
+   meal=order(item,pos.x,pos.z,performance.now())
+   if(meal){reset();height=velocity=0;player.rotation.y=0;guide.select(-1);next=0}
+  },
+  eat(){if(meal?.phase==='hold'){meal=advanceFood(meal,performance.now(),true);reset();player.rotation.y=Math.PI;height=velocity=0;next=0}},
+  dispose(){
   net.close();crowd.dispose();gl.setAnimationLoop(null)
   observer.disconnect();window.removeEventListener('resize',reset);window.removeEventListener('keydown',down)
   window.removeEventListener('keyup',up);window.removeEventListener('blur',reset)
@@ -183,7 +208,7 @@ function Town({profile}){
  const [fast,change]=useState(false)
  const view=useRef(null),world=useRef(null),stick=useRef([0,0]),paused=useRef(false)
  const [open,show]=useState(false),[failed,fail]=useState(false)
- const [{x,z,yaw,nav},report]=useState<any>({x:0,z:9,yaw:0,nav:null})
+ const [{x,z,yaw,nav,food},report]=useState<any>({x:0,z:9,yaw:0,nav:null})
  function toggle(v){paused.current=v;show(v)}
  useEffect(()=>{
   try{world.current=explore(view.current,stick,report,paused,profile,update,run,jump,orbit)}catch(e){console.error(e);fail(true)}
@@ -217,7 +242,7 @@ function Town({profile}){
  <circle cx={nav.path.at(-1)[0]} cy={nav.path.at(-1)[1]} r="3.4" fill="#ffbf32" stroke="#102e39" strokeWidth="1.3"/></>}
  {state.peers.map(p=><circle key={p.id} cx={p.x} cy={p.z} r="2.7" stroke="#143d44" fill="#fff"/>)}
  <path transform={'translate('+x+' '+z+') rotate('+(-yaw*180/Math.PI)+')'} d="M0-8L6 6 0 3-6 6Z" fill="#122b37" stroke="white" strokeWidth="2"/></svg>
- return <div className={watch||riding?"world orbit":"world"}>
+ return <div className={watch||riding||(food&&food.phase!=='hold')?"world orbit":"world"}>
  <canvas ref={view} aria-label="Apna Mohalla 3D world"/>
  <div className="district"><small>APNA MOHALLA</small><strong>{area?.[0]||'Colony Road'}</strong><div className="onlineCount">{state.retry?'Reconnecting…':state.world?'World '+state.world+' · '+state.count+'/100 online':'Joining…'}</div></div>
  <a href="/">Exit</a>
@@ -230,7 +255,8 @@ function Town({profile}){
  <button className="stick" aria-label="Drag to walk" onPointerDown={e=>{e.currentTarget.setPointerCapture(e.pointerId);move(e)}} onPointerMove={move}
  onLostPointerCapture={e=>{stick.current=[0,0];e.currentTarget.firstChild.style.transform='none'}}><i/></button>
  <div className="actions"><button aria-pressed={fast} onClick={()=>{run.current=!run.current;change(run.current)}}>{fast?'Running':'Run'}</button><button onClick={()=>jump.current=true}>Jump</button></div>
- {fair?<RidePanel state={state} act={cmd=>world.current?.act(cmd)}/>:state.arena?<ArenaPanel key={state.arena.game} match={state.arena} watch={watch} setWatch={focus} act={cmd=>world.current?.act(cmd)}/>:<div className="hint">{state.arenaError?'Match reconnecting…':'Walk to a game zone to watch or play'}</div>}
+ {(food||(fair&&!riding))&&<FoodPanel stall={counterAt(x,z)} meal={food} order={item=>world.current.order(item)} eat={()=>world.current.eat()}/>}
+ {food?null:fair?<RidePanel state={state} act={cmd=>world.current?.act(cmd)}/>:state.arena?<ArenaPanel key={state.arena.game} match={state.arena} watch={watch} setWatch={focus} act={cmd=>world.current?.act(cmd)}/>:<div className="hint">{state.arenaError?'Match reconnecting…':'Walk to a game zone to watch or play'}</div>}
  {open&&<div className="veil"><div className="atlas guideMap" role="dialog" aria-label="Town map">
  <button className="closeMap" onClick={()=>toggle(false)}>Close</button>
  <small>APNA MOHALLA　↑ N</small><h2>Where to?</h2>

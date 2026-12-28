@@ -1,0 +1,21 @@
+.foodMenu,.snackBar,.stallHint{position:absolute;bottom:80px;left:50%;transform:translateX(-50%);color:#fff1ce;background:#103540f5;border:1px solid #fff2c855;padding:12px;border-radius:17px;text-align:center;width:min(425px,calc(100cqw - 322px));font-size:14px}
+.foodHead,.foodItems,.snackBar{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.foodHead{margin-bottom:8px}
+.foodHead b,.snackBar b{font:700 18px Georgia}
+.foodItems{align-items:stretch}
+.world .foodItems button{background:#fff1ce;color:#143540;border-radius:10px;border:0;border-top:5px solid;padding:9px 4px;font-size:14px}
+.foodItems em{font:500 11px system-ui;display:block;margin-top:3px}
+.snackBar{bottom:18px;width:min(285px,calc(100cqw - 312px));text-align:left;font-size:12px}
+.snackBar button{background:#ffbe47;color:#183942;flex:none;padding:12px 30px}
+.snackBar progress{accent-color:#ffbe47;width:44%}
+.stallHint{width:auto;pointer-events:none;font-size:12px}
+@container game (max-height:430px){
+ .foodMenu,.stallHint{bottom:65px;padding:7px}
+ .world .foodItems button{padding:7px 2px;font-size:12px}
+ .foodHead{margin:0 0 4px}
+ .foodHead b{font-size:15px}
+ .foodHead small{font-size:9px;letter-spacing:.5px}
+ .world .ridesOpen{bottom:12px;padding:9px 14px}
+ .foodItems em{display:none}
+ .snackBar button{padding:10px 17px}
+}

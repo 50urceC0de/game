@@ -1,3 +1,4 @@
+import {checkFood} from '../streetFood.js'
 import {syncFair} from '../fairServer.js'
 import {inFair} from '../rides.js'
 import {syncArena} from '../arena.js'
@@ -35,7 +36,8 @@ export function packet(b){
  const {name,look,x,z,a,j}=b
  if(typeof name!=='string'||!name.trim()||name.length>18||!Number.isInteger(look)||look<0||look>3||
   ![x,z,a,j].every(Number.isFinite)||Math.max(Math.abs(x),Math.abs(z))>50||Math.abs(a)>7||j<0||j>2)throw Error()
- return {k,p:{name:name.trim(),look,x,z,a,j},leaving:false}
+ const food=checkFood(b.food,x,z)
+ return {k,p:{name:name.trim(),look,x,z,a,j,...(food?{food}:{})},leaving:false}
 }
 export default async function handler(req,res){
  res.setHeader('Cache-Control','no-store')

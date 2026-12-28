@@ -39,11 +39,11 @@ export function connectWorld(profile,onUpdate){
   if(closed||actions.length>=5)return
   actions.push({...cmd,seq:++seq})
   if(!inFlight){clearTimeout(timer);tick()}
- },move(x,z,a,j){
+ },move(x,z,a,j,food){
   const round=n=>Math.round(n*100)/100
   const previous=position
-  position={x:round(x),z:round(z),a:round(a),j:round(j)}
-  if(sleeping&&(previous.x!==position.x||previous.z!==position.z||previous.j!==position.j)){clearTimeout(timer);idle=0;tick()}
+  position={x:round(x),z:round(z),a:round(a),j:round(j),food}
+  if(sleeping&&(previous.x!==position.x||previous.z!==position.z||previous.j!==position.j||previous.food?.phase!==food?.phase)){clearTimeout(timer);idle=0;tick()}
  },close(){
   window.removeEventListener('pagehide',leave);window.removeEventListener('pageshow',resume);leave()
  }}

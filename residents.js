@@ -1,3 +1,4 @@
+import {advanceFood,foodPacket} from './streetFood.js'
 import * as T from 'three'
 import {floorAt} from './mohalla.js'
 export const looks=[
@@ -41,14 +42,14 @@ function label(name){
  tag.scale.set(2.24,.51,1);return tag
 }
 // Two draw calls for all nearby bodies, with separate sprites for readable names.
-export function residents(scene){
+export function residents(scene,market){
  const templates=looks.map((_,i)=>avatar(i))
  const groups=[new T.BoxGeometry(),new T.SphereGeometry(.5,10,7)].map(g=>{
   const m=new T.InstancedMesh(g,new T.MeshStandardMaterial(),1200)
   m.count=0;m.frustumCulled=false;scene.add(m);return m
  })
  const active=new Map()
- function drop(p){scene.remove(p.tag);p.tag.material.map.dispose();p.tag.material.dispose()}
+ function drop(p){market.clear(p.goal.id);scene.remove(p.tag);p.tag.material.map.dispose();p.tag.material.dispose()}
  return {sync(peers){
   const ids=new Set(peers.map(p=>p.id))
   for(const [id,row] of active)if(!ids.has(id)){drop(row);active.delete(id)}
@@ -57,25 +58,31 @@ export function residents(scene){
     const tag=label(p.name);scene.add(tag)
     active.set(p.id,{tag,x:p.x,z:p.z,j:p.j,step:0})
    }
-   active.get(p.id).goal=p
+   const row=active.get(p.id)
+   row.goal=p
+   row.meal=p.food?{...p.food,start:performance.now()-p.food.age}:null
   }
  },draw(dt,pos){
   for(const g of groups)g.count=0
+  const now=performance.now()
   for(const row of active.values()){
    const p=row.goal,dist=Math.hypot(p.x-row.x,p.z-row.z)
    const f=dist>6?1:1-Math.exp(-dt*10)
    row.x+=(p.x-row.x)*f;row.z+=(p.z-row.z)*f;row.j+=(p.j-row.j)*f
    const d=Math.hypot(pos.x-row.x,pos.z-row.z)
    row.tag.visible=d<19
-   if(d>34)continue
+   if(d>34){market.clear(p.id);continue}
    const {player,pose}=templates[p.look]
    const y=floorAt(row.x,row.z)+row.j
    player.position.set(row.x,y,row.z);player.rotation.y=p.a
    row.tag.position.set(row.x,y+2.36,row.z)
    const size=Math.max(2.2,d*.24);row.tag.scale.set(size,size*.226,1)
    row.step+=dt*11;pose(row.step,Math.min(7,dist*9))
+   row.meal=advanceFood(row.meal,now)
+   market.draw(p.id,player,foodPacket(row.meal,now))
    player.updateMatrixWorld()
    for(const m of player.children){
+    if(row.meal&&m===player.children.at(-1))continue
     const batch=groups[Number(m.geometry.type==='SphereGeometry')]
     batch.setMatrixAt(batch.count,m.matrixWorld)
     batch.setColorAt(batch.count++,m.material.color)

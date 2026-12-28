@@ -1,3 +1,4 @@
+import {stalls} from './streetFood.js'
 import {buildFair} from './fairModel.js'
 import * as T from 'three'
 
@@ -147,15 +148,15 @@ export function buildTown(){
  for(let i=-8;i<=8;i++)ball(gold,i*.49,5.84,-22.55,.24,.24,.24)
  const signs=[]
  for(let i=0;i<4;i++){
-  const x=[-10,-5,5,10][i],z=-28
+  const x=stalls[i].x,z=-28
   box(flags[i],x,.68,z,3.8,1.36,2);wall(x,z,3.8,2,3.2)
   for(const s of [-1,1])box(wood,x+s*1.72,2,z,.11,2,.12)
   for(let j=0;j<10;j++){
    box(j%2?cream:flags[i],x-1.98+j*.44,3,z,.45,.28,2.8,0,0,.16)
    ball(j%2?cream:flags[i],x-1.98+j*.44,2.69,z+1.38,.45,.52,.19)
-   ball(i%2?gold:0xe67920,x-1.4+j*.31,1.48,z+.4,.32,.31,.34)
+   ball(j%2?cream:gold,x-1.8+j*.4,2.44,z+1.35,.12,.12,.12)
   }
-  signs.push([['Jalebi','Pani Puri','Kulfi','Chaat'][i],x,2.12,z+1,2.9])
+  signs.push([stalls[i].name,x,3.42,z+1,3.65])
  }
  const wheel=new T.Group(),carousel=new T.Group(),gondolas=[]
  town.add(wheel,carousel);wheel.position.set(-6,8.8,-41);carousel.position.set(7,0,-39)

@@ -1,6 +1,6 @@
 # Nostalgia Game
 
-Open World loads Apna Mohalla, a shared 3D map. Walk with WASD, arrows or the thumbstick. Drag to rotate the camera. Open Map (M) to set a walking waypoint for the six game sites, Mela, Bagh or Mohalla Chowk. Reach the Patang roof via its south ramp. At the Mela, choose a ride and a free seat. Food stalls are still scenery. Walk near a venue to watch its live match. Use Watch 360° to orbit, then Free view to walk again.
+Open World loads Apna Mohalla, a shared 3D map. Walk with WASD, arrows or the thumbstick. Drag to rotate the camera. Open Map (M) to set a walking waypoint for the six game sites, Mela, Bagh or Mohalla Chowk. Reach the Patang roof via its south ramp. At the Mela, choose a ride and a free seat. Visit the striped stalls for snacks and drinks. Walk near a venue to watch its live match. Use Watch 360° to orbit, then Free view to walk again.
 
 Choose Play Individual and scroll to Kanche, Patang, Gilli Danda, Boat Race, Cycle Race or Street Fight. For CPU games, choose your gear and press Play.
 
@@ -52,3 +52,9 @@ Join a CPU match to start a new 4.5-second countdown. A second guest can take th
 Walk inside the fair and tap Mela rides. Choose Giant Wheel (12 seats), Columbus (6), Merry-go-round (10), Toy Train (4) or Dragon Boat (6). Select a numbered seat, tap Sit and drag the camera to look around. Leave ride returns you to the spot where you boarded. The rides run continuously on a shared server clock. Nearby visitors see seated avatars.
 
 Seat bookings use a single revision-checked record per world in nostalgia_rooms. Leave ride frees a seat immediately. Disconnected guests lose their seats after 15 seconds without a heartbeat. Mobile menus and character selection follow the device orientation. Only gameplay rotates on portrait touchscreens.
+
+## Mela street food
+
+Walk to the front of a striped counter inside the Mela. Tap an item for a free serving. The vendor hands it to your avatar. Walk with it or tap Eat or Drink to finish it in three bites or sips. Finish your serving before taking a ride, joining a game or ordering again. Nearby players see the same food and actions through the existing world profile updates. Food is cosmetic, with no payment, inventory or gameplay bonus.
+
+From left to right when approaching the gate from the square, the four menus offer jalebi, samosa and chai / golgappe and bhel puri / kulfi, sugarcane juice and candy floss / aloo chaat, pav bhaji and chowmein.
