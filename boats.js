@@ -1,6 +1,10 @@
 export const distance=75
 export function launch(s,now,game=s.game||'boat'){
  s.game=game
+ if(s.local){
+  s.seed=Math.floor(Math.random()*4294967296)
+  s.players[0].strokes=[]
+ }
  s.balls=[]
  s.turn=0
  s.start=s.players.length===s.n?now+3500:0
@@ -26,13 +30,55 @@ export function glide(p,now){
 export function pushBoat(p,t){
  if(p.left||p.finish||t<p.t||t-p.last<120)return
  glide(p,t)
- if(!p.finish){p.v=Math.min(6,p.v+2.4);p.last=t}
+ if(!p.finish){
+  // A comfortable three taps per second can sustain a practice sprint.
+  p.v=Math.min(6,p.v+(p.strokes?4.1-.42*p.v:2.4))
+  p.last=t
+  if(p.strokes)p.strokes.push(t)
+ }
+}
+// Sample the human at past one-second boundaries. Later taps must never
+// change the distance a bot has already covered, even after a dropped frame.
+function checkpoints(s,until){
+ const human={d:0,v:0,t:s.start,last:s.start-200,strokes:[]}
+ const taps=s.players[0].strokes
+ const track=[]
+ let index=0
+ for(let t=s.start;t<=until;t+=1000){
+  while(index<taps.length&&taps[index]<=t)pushBoat(human,taps[index++])
+  glide(human,t)
+  track.push(human.d)
+ }
+ return track
+}
+function paceBot(b,s,track,until){
+ let seed=(s.seed+Math.imul(b.i,2654435761))>>>0
+ const random=()=> (seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296
+ const pace=2.35+random()*1.35
+ for(let k=0;k<track.length;k++){
+  const lead=b.d-track[k]
+  const ease=Math.min(1,Math.max(0,(lead-1)/5))
+  const burst=random() < .24 ? .48 : 1
+  const target=Math.max(1.36,pace*(.8+.4*random())*burst*(1-.73*ease))
+  const t=s.start+1000*k+300,dt=Math.max(0,Math.min(1,(until-t)/1000))
+  const a=target-b.v
+  const step=dt*(b.v+.5*a*dt)
+  if(b.d+step>=distance){
+   const left=distance-b.d
+   b.finish=t+2000*left/(b.v+Math.sqrt(Math.max(0,b.v*b.v+2*a*left)))
+   b.d=distance;b.v=0;break
+  }
+  b.d+=step;b.v+=a*dt
+ }
+ b.t=until
 }
 export function standings(s,now){
+ const until=Math.min(now,s.end)
+ const track=s.local?checkpoints(s,until):null
  const players=s.players.map((p,i)=>{
   const b={...p,i}
-  if(s.local&&i)for(let t=s.start+220+i*41;t<=Math.min(now,s.end);t+=212+(i*31%40))pushBoat(b,t)
-  glide(b,Math.min(now,s.end))
+  if(track&&i)paceBot(b,s,track,until)
+  else glide(b,until)
   return b
  })
  return players.filter(p=>!p.left).sort((a,b)=>b.d-a.d||a.finish-b.finish)

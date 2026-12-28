@@ -200,7 +200,7 @@ export function Boats({s,send}){
   let id,last=0,flying=false
   function loop(){
    const {s}=current.current,t=now()
-   const local={...s,players:s.players.map(p=>({...p}))}
+   const local={...s,players:s.players.map(p=>({...p,strokes:p.strokes?.slice()}))}
    for(const stamp of pending.current)pushBoat(local.players[s.seat],stamp)
    let rows=standings(local,t)
    if(s.local&&rows[0].finish)rows=standings(local,rows[0].finish+.001)

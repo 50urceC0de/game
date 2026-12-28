@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {practiceBoats,standings,race,launch} from './boats.js'
+import {practiceBoats,standings,race,launch,pushBoat} from './boats.js'
 
 test('each tap propels a boat and friction brings it to rest even during a long pause',()=>{
  const s=practiceBoats(2,'Me'),t=s.start
@@ -10,7 +10,7 @@ test('each tap propels a boat and friction brings it to rest even during a long 
  assert.ok(me(100).v>0)
  assert.equal(me(1000).v,0)
  assert.equal(me(10000).d,me(1000).d)
- assert.ok(Math.abs(me(1000).d-.32)<1e-6)
+ assert.ok(Math.abs(me(1000).d-4.1**2/18)<1e-6)
  assert.equal(standings(s,t+60000)[0].d,75)
 })
 test('online race ignores invalid strokes, finishes, and resets for rematch',()=>{
@@ -48,3 +48,20 @@ test('Kainchi cycling retains the race type through finish and rematch',()=>{
  assert.equal(s.game,'cycle')
  assert.equal(s.players[0].d,0)
 })
+for(const game of ['boat','cycle']){
+ test(game+' bots slow down for a trailing player without jumping back',()=>{
+  const s=practiceBoats(4,'Me',game)
+  s.seed=483
+  const cpu=(ms)=>standings(s,s.start+ms).find(p=>p.i===1)
+  const past=cpu(2400).d
+  const idle=cpu(10000).d
+  for(let t=s.start+2500;t<s.end;t+=333)pushBoat(s.players[0],t)
+  assert.equal(cpu(2400).d,past)
+  assert.ok(cpu(10000).d>idle)
+  assert.equal(standings(s,s.end)[0].i,0)
+  const first=cpu(9000).d
+  assert.equal(cpu(9000).d,first)
+  s.seed=123456789
+  assert.notEqual(cpu(9000).d,first)
+ })
+}
