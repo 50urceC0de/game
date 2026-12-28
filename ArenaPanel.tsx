@@ -8,7 +8,7 @@ export default function ArenaPanel({match:a,watch,setWatch,act}){
  const status=result||(now<start?'Starts in '+Math.ceil((start-now)/1000)+'s':humans?'LIVE':'CPU match')
  const send=op=>act({game,round:start,op})
  return <div className="arenaPanel">
- <div className="arenaTitle"><b>{venues[game][2]}</b><small>{humans}/10 online · {status}</small></div>
+ <div className="arenaTitle"><b>{venues[game][2]}</b><small>{humans} online{humans===1?' + 1 CPU':''} · {status}</small></div>
  <div className="versus">{seats.map((p,i)=><div key={i}>{p.name} <b>{scores[i]}</b></div>)}</div>
  <div className="matchButtons">
  <button onClick={()=>setWatch(!watch)}>{watch?'Free view':'Watch 360°'}</button>

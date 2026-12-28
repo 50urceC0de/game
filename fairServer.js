@@ -1,3 +1,4 @@
+import {dialogue} from './matchAudio.js'
 import {rides,inFair,canSeeFair} from './rides.js'
 const memory=new Map()
 export function seating(previous,id,p,cmd,now){
@@ -15,7 +16,9 @@ export function seating(previous,id,p,cmd,now){
    if(mine.ride!==ride||mine.seat!==seat)error='Leave your ride first.'
   }else if(seats.some(r=>r.ride===ride&&r.seat===seat))error='Seat just taken. Choose another.'
   else{
-   seats.push({id,name:p.name,look:p.look,ride,seat,seen:now})
+   const recent=seats.find(r=>r.ride===ride&&r.line?.at>now-4000)
+   const line=recent?.line||dialogue('ride',null,now+550)
+   seats.push({id,name:p.name,look:p.look,ride,seat,seen:now,line})
    changed=true
   }
  }

@@ -1,3 +1,5 @@
+import {listener} from './reactions.js'
+import {matchAudio} from './matchAudio.js'
 import {ReactionToggle} from './ReactionToggle'
 import {observer,stopReaction} from './reactions'
 import {Shell,Gear,useGear} from './Hub'
@@ -14,8 +16,8 @@ function point(e){
  return getComputedStyle(e.currentTarget).getPropertyValue('--rotated').trim()==='1'?[y,r.width-x]:[x,y]
 }
 export function Bout({size,exit,again,net,asset}){
- const canvas=useRef(null),g=useRef(match(size)).current
- const seat=net?.seat||0,team=Math.floor(seat/size)
+ const canvas=useRef(null),g=useRef(net?.world?structuredClone(net.latest):match(size)).current
+ const seat=net?.seat||0,team=g.people[seat].team
  const input=useRef({x:0,z:0,attack:'',block:false,orbit:0,drag:null}).current
  const [,render]=useState(0)
  const [results,showResults]=useState(false)
@@ -28,7 +30,9 @@ export function Bout({size,exit,again,net,asset}){
   }
   for(const p of g.people)p.asset=net?net.slots[p.i]?.asset:p.i===0?asset:undefined
   const scene=view(canvas.current,g,seat)
-  const sound=observer('fight')
+  const sound=observer('fight'),hear=listener()
+  const shared:any={game:'fight',bout:g}
+  if(net&&!net.world&&!seat)matchAudio(shared,Date.now(),false,180)
   let sent=0,ended=0
   let id,last=performance.now(),angle=(team?0:Math.PI)-.72,update=0
   const keys=new Set<string>()
@@ -63,12 +67,17 @@ export function Bout({size,exit,again,net,asset}){
     }
     for(let i=0;i<n;i++)step(g,{seats},dt/n)
     if(now-sent>40){
+     matchAudio(shared,Date.now(),false,180)
      const people=g.people.map(({plan,...p})=>p)
-     for(const id of net.players)net.send(id,{state:{people,winner:g.winner,impact:g.impact}})
+     for(const id of net.players)net.send(id,{state:{people,winner:g.winner,impact:g.impact,dialogue:shared.dialogue,sentAt:Date.now()}})
      sent=now
     }
    }
-   sound({hp:g.people[seat].hp,win:g.winner===team})
+   if(!net)sound({hp:g.people[seat].hp,win:g.winner===team})
+   else if(!net.world){
+    const packet=seat?net.latest:shared
+    hear(packet?.dialogue,seat?packet?.sentAt:Date.now())
+   }
    if(g.winner!==null){
     if(!ended)ended=now
     if(now-ended>1450)showResults(true)
@@ -96,7 +105,7 @@ export function Bout({size,exit,again,net,asset}){
   if(input.drag){const next=point(e);input.orbit+=(next[0]-input.drag[0])*.008;input.drag=next}
  }} onLostPointerCapture={()=>input.drag=null}/>
  <div className="duelMeters">{[watch,g.people[watch.target]].map(p=><div key={p.i} style={{order:p.team}}>
- <b>{p.i===seat?'YOU':(p.team!==team?'RIVAL ':'ALLY ')+(p.i%size+1)}　{p.hp} HP</b>
+ <b>{p.i===seat?'YOU':(p.team!==team?'RIVAL ':'ALLY ')+(net?.world?Math.floor(p.i/2)+1:p.i%size+1)}　{p.hp} HP</b>
  <div><i style={{width:p.hp+'%'}}/></div><div><i style={{width:p.energy+'%'}}/></div>
  </div>)}</div>
  <div className="duelCount">{[0,1].map(t=>g.people.filter(p=>p.team===t&&p.hp).length).join('  vs  ')}</div>

@@ -1,3 +1,4 @@
+import {listener} from './reactions.js'
 import {ReactionToggle} from './ReactionToggle'
 import {observer,stopReaction} from './reactions'
 import {Boats} from "./Boats"
@@ -249,9 +250,11 @@ function App() {
     window.addEventListener("resize", reset);
     return () => window.removeEventListener("resize", reset);
   }, []);
+ const hear=useRef(listener()).current
+ useEffect(()=>{if(s?.code&&!s.lobby)hear(s.dialogue,s.serverTime)},[s])
  const marbleSound=useRef(observer('kancha')).current
  useEffect(()=>{
-  if(s&&!s.lobby&&(!s.game||s.game==='kancha')&&s.players[s.seat])
+  if(s&&!s.code&&!s.lobby&&(!s.game||s.game==='kancha')&&s.players[s.seat])
    marbleSound({wallet:s.players[s.seat].wallet,until:s.until,mine:s.shooter===s.seat})
  },[s])
  useEffect(()=>stopReaction,[])

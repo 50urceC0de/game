@@ -54,7 +54,7 @@ function build(scene,a){
   }
   return {...actor,prop,line}
  })
- const balls=a.game==='kancha'?Array.from({length:a.s.n*20+1},(_,i)=>shape(root,0,.16,0,.31,.31,.31,[...colors,0xffbc18,0x00957b][i%4],'ball')):[]
+ const balls=a.game==='kancha'?Array.from({length:Math.max(a.s.n*20+1,a.s.balls.length+1,a.replay?.frames[0]?.length||0)},(_,i)=>shape(root,0,.16,0,.31,.31,.31,[...colors,0xffbc18,0x00957b][i%4],'ball')):[]
  const stick=shape(root,0,.3,0,.135,1,.135,0x9b461a)
  const gilli=shape(root,0,.1,0,.14,.14,.52,0xffce54)
  stick.visible=gilli.visible=a.game==='gilli'

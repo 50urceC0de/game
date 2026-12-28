@@ -241,7 +241,7 @@ function garden(canvas,model){
 
 export function Gilli({s,send,busy}){
  const sound=useRef(observer('gilli')).current
- useEffect(()=>{const p=s.players[s.seat];sound({wallet:p.wallet,catches:p.catches,missed:s.turn===s.seat&&s.note?.includes('missed')})},[s])
+ useEffect(()=>{if(s.code)return;const p=s.players[s.seat];sound({wallet:p.wallet,catches:p.catches,missed:s.turn===s.seat&&s.note?.includes('missed')})},[s])
  useEffect(()=>stopReaction,[])
  const canvas=useRef(null),view=useRef<any>(),model=useRef<any>({s})
  const [failed,fail]=useState(false)

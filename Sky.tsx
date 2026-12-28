@@ -51,7 +51,7 @@ export function Sky({s,busy,move,again}){
  }
  const me=live.players[s.seat]
  const sound=useRef(observer('kite')).current
- useEffect(()=>{sound({lives:me.lives,wallet:me.wallet,win:live.turn<0&&!me.out})},[me.lives,me.wallet,live.turn])
+ useEffect(()=>{if(practice)sound({lives:me.lives,wallet:me.wallet,win:live.turn<0&&!me.out})},[me.lives,me.wallet,live.turn])
  useEffect(()=>stopReaction,[])
  return <article className="sky">
  <canvas ref={canvas} style={{position:'absolute',inset:0,width:'100%',height:'100%',touchAction:'none'}}

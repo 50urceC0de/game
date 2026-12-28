@@ -1,3 +1,4 @@
+import {matchAudio} from './matchAudio.js'
 import {round,shoot} from './engine.js'
 import {placeStarters} from './positioning.js'
 import {startGilli,playGilli,resolveGilli} from './gilli.js'
@@ -9,33 +10,110 @@ import {controls,zoneAt} from './venues.js'
 import {resolveLook} from "./gear.js"
 const bot=i=>({name:'CPU '+(i+1),look:resolveLook(null,i),cpu:true})
 const capacity=10
-const order=game=>game==='fight'?[0,5,1,6,2,7,3,8,4,9]:[0,1,2,3,4,5,6,7,8,9]
-function available(a){
- return order(a.game).find(i=>a.seats[i]?.cpu&&!a.s.players[i].out&&
-  !a.s.players[i].finish&&(!a.s.bout||a.s.bout.people[i].hp>0))
-}
 function fresh(game,now,queue=[]){
- const n=queue.length?capacity:2
- const seats=Array.from({length:n},(_,i)=>bot(i))
- for(const i of order(game)){if(!queue.length)break;seats[i]=queue.shift()}
+ const seats=queue.splice(0,capacity)
+ while(seats.length<2)seats.push(bot(seats.length))
+ const n=seats.length
  const start=now+(seats[0].cpu?1000:4500)
  const s={game,n,turn:0,players:seats.map((p,i)=>({name:p.name,look:p.look,cpu:!!p.cpu,wallet:0,nextMove:30+i*5}))}
  if(game==='kancha'){Object.assign(s,{...round(n),players:s.players});placeStarters(s)}
  if(game==='kite'){launchKites(s);s.clock=start
-  const roofs=order(game)
+  const roofs=Array.from({length:capacity},(_,i)=>i)
   for(const p of s.players)p.roof=roofs.splice(Math.floor(Math.random()*roofs.length),1)[0]}
  if(game==='gilli')startGilli(s)
  if(game==='boat'||game==='cycle'){
   launch(s,start-3500,game)
   s.players.forEach(p=>{p.cadence=210+Math.floor(Math.random()*47);p.pushAt=start})
  }
- if(game==='fight')s.bout=match(n/2)
- return {game,s,seats,queue,start,last:start,deadline:start+(n===2?45000:game==='gilli'?300000:game==='kancha'?180000:60000),next:start+800}
+ if(game==='fight'){
+  const size=Math.ceil(n/2)
+  s.bout=match(size)
+  s.bout.people=seats.map((_,i)=>{
+   const team=i%2,p=s.bout.people[team*size+Math.floor(i/2)]
+   return {...p,i,target:team?0:1}
+  })
+ }
+ return {game,s,seats,queue,demo:!!seats[0].cpu,start,last:start,deadline:start+(seats[0].cpu?45000:game==='gilli'?300000:game==='kancha'?180000:60000),next:start+800}
 }
 function replace(a,i,p){
  a.seats[i]=p
  if(p.cpu&&a.s.players[i].pushAt)a.s.players[i].pushAt=Math.max(a.last,a.s.players[i].pushAt)
  Object.assign(a.s.players[i],{cpu:!!p.cpu,name:p.name,look:p.look})
+}
+// Grow or compact a live round without resetting the remaining players.
+function resize(a,indices,extra,now){
+ const {game,s}=a
+ const seats=indices.map(i=>a.seats[i]).concat(extra)
+ const n=seats.length
+ const seed=fresh(game,a.start-4500,seats.slice()).s
+ const kept=indices.map(i=>s.players[i])
+ const added=seed.players.slice(kept.length)
+ if(game==='kite'){
+  const free=Array.from({length:capacity},(_,i)=>i).filter(r=>!kept.some(p=>p.roof===r))
+  for(const p of added){
+   p.roof=free.splice(Math.floor(Math.random()*free.length),1)[0]
+   p.safe=s.tick+80
+  }
+  s.contacts={};s.cut=null
+ }
+ if(game==='cycle'||game==='boat'){
+  for(const p of added){p.t=Math.max(a.start,now);p.last=p.t-200}
+ }
+ const turn=indices.indexOf(s.turn)
+ if(game==='kancha'||game==='gilli'){
+  if(turn<0){
+   s.turn=indices.findIndex(i=>i>s.turn)
+   if(s.turn<0)s.turn=0
+   a.next=Math.max(a.start,now)+600
+   if(game==='gilli'){s.flight=null;s.toss=null;s.shots=0;s.serial++}
+  }else s.turn=turn
+ }
+ if(game==='gilli'&&s.flight){
+  const runs={}
+  indices.forEach((old,i)=>{if(s.flight.runs[old])runs[i]=s.flight.runs[old]})
+  s.flight.runs=runs
+ }
+ if(game==='kancha'){
+  if(now<a.start){s.r=seed.r;s.balls=seed.balls}
+  s.shooter=indices.indexOf(s.shooter)
+  if(s.shooter<0)delete a.replay
+ }
+ if(game==='fight'){
+  const old=s.bout.people
+  s.bout.people=seed.bout.people.map((base,i)=>{
+   const p=old[indices[i]]
+   return p?{...p,i,team:base.team,target:base.target,heldBy:-1,holding:-1,grip:0}:base
+  })
+ }
+ s.players=kept.concat(added);s.n=n;a.seats=seats
+ if(game==='kancha'&&s.players[s.turn]?.out){
+  s.turn=s.players.findIndex(p=>!p.out)
+  if(s.turn<0)finish(a,now)
+ }
+ if(game==='kancha'&&(now<a.start||added.length)){
+  const original=kept.map(p=>p.pos)
+  placeStarters(s)
+  if(now>=a.start)kept.forEach((p,i)=>{p.pos=original[i]})
+ }
+ delete s.audioMark
+}
+function reconcile(a,now){
+ if(a.end)return now>=a.end?fresh(a.game,now,a.queue):a
+ const humans=a.seats.filter(p=>!p.cpu).length
+ if(!humans){
+  if(a.queue.length||!a.demo)return fresh(a.game,now,a.queue)
+  return a
+ }
+ // Consume vacated seats first, including the solo player's CPU opponent.
+ for(let i=0;i<a.seats.length&&a.queue.length;i++){
+  if(a.seats[i].cpu&&!a.s.players[i].out&&!a.s.players[i].finish&&(!a.s.bout||a.s.bout.people[i].hp>0))
+   replace(a,i,a.queue.shift())
+ }
+ const keep=a.seats.flatMap((p,i)=>p.cpu?[]:[i])
+ const extra=a.queue.splice(0,capacity-keep.length)
+ if(keep.length===1&&!extra.length)keep.push(a.seats.findIndex(p=>p.cpu))
+ if(keep.length!==a.seats.length||extra.length)resize(a,keep,extra,now)
+ return a
 }
 function points(a){
  const {s,game}=a
@@ -146,20 +224,15 @@ export async function advanceArena(a,game,user,command,now){
   a.queue=a.queue.filter(p=>p.id!==id)
   seat=-1
  }
- if(command?.game===game&&command.op==='join'&&seat<0&&!waiting){
-  if(!a.end&&a.seats.every(p=>p.cpu)&&!a.queue.length)a=fresh(game,now,[entry])
-  else if(!a.end&&available(a)!==undefined&&!a.queue.length)replace(a,available(a),entry)
-  else a.queue.push(entry)
- }
- if(!a.end&&a.seats.some(p=>!p.cpu)){
-  while(a.queue.length&&available(a)!==undefined)replace(a,available(a),a.queue.shift())
- }else if(!a.end&&a.queue.length)a=fresh(game,now,a.queue)
- if(a.end&&now>=a.end)a=fresh(game,now,a.queue)
+ if(command?.game===game&&command.op==='join'&&seat<0&&!waiting)a.queue.push(entry)
+ a=reconcile(a,now)
+ seat=a.seats.findIndex(p=>p.id===id)
  if(!a.end&&now>=a.start){
   const valid=seat>=0&&cmd&&cmd.round===a.start&&(game!=='gilli'||cmd.serial==null||cmd.serial===a.s.serial)&&Object.hasOwn(controls[game],cmd.op)&&Number.isSafeInteger(cmd.seq)&&cmd.seq>(a.seats[seat].seq??-1)
   if(valid)a.seats[seat].seq=cmd.seq
   await play(a,now,seat,valid?cmd:null)
  }
+ matchAudio(a.s,now,!!a.end,420)
  a.updated=now
  return a
 }
@@ -173,7 +246,7 @@ function snapshot(a,id,now){
   glide(copy,Math.min(now,s.end))
   return copy
  })
- return {open:!a.end&&available(a)!==undefined&&!a.queue.length,game,s:state,start,now,result,next,deadline,seat,seats,scores:points({...a,s:state}),
+ return {open:!a.end&&a.seats.filter(p=>!p.cpu).length<capacity&&!a.queue.length,game,s:state,start,now,result,next,deadline,seat,seats,scores:points({...a,s:state}),
   replay:replay&&now<next?replay:null,queue:a.queue.findIndex(p=>p.id===id)+1}
 }
 const local=new Map()

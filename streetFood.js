@@ -38,7 +38,7 @@ export function advanceFood(meal,now,eat=false){
 export function foodPacket(meal,now){
  if(!meal)return undefined
  const {item,phase,stall}=meal
- return {item,phase,stall,age:phase==='hold'?0:Math.max(0,Math.round(now-meal.start))}
+ return {item,phase,stall,...(phase==='eat'?{bite:Math.round(meal.start)}:{}),age:phase==='hold'?0:Math.max(0,Math.round(now-meal.start))}
 }
 export function checkFood(m,x,z){
  if(!m)return undefined
@@ -47,5 +47,5 @@ export function checkFood(m,x,z){
     !['receive','eat','hold'].includes(phase)||!Number.isInteger(age)||age<0||
     age>(phase==='eat'?duration:phase==='receive'?handoff:0)||
     (phase==='receive'&&counterAt(x,z)!==stall))throw Error('Invalid food action')
- return {item,phase,age,stall}
+ return {item,phase,age,stall,...(phase==='eat'&&Number.isSafeInteger(m.bite)?{bite:m.bite}:{})}
 }

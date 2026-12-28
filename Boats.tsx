@@ -212,7 +212,7 @@ export function Boats({s,send}){
    if(t-last>65){
     const me=rows.find(p=>p.i===s.seat)
     const done=s.local?!!rows[0].finish||t>=s.end:s.turn<0
-    sound({rank:rows.indexOf(me),d:me.d,win:done&&rows[0]===me})
+    if(s.local)sound({rank:rows.indexOf(me),d:me.d,win:done&&rows[0]===me})
     setHud({rows,me,done,rank:rows.indexOf(me)+1,left:Math.ceil((s.start-t)/1000),seconds:Math.max(0,Math.ceil((s.end-Math.max(s.start,t))/1000))})
     last=t
    }

@@ -1,5 +1,5 @@
 import {ReactionToggle} from './ReactionToggle'
-import {observer,stopReaction} from './reactions'
+import {stopReaction} from './reactions'
 import React,{useEffect,useRef} from 'react'
 import {Boats} from './Boats'
 import {Gilli} from './Gilli'
@@ -9,11 +9,6 @@ import {field} from './field'
 import {games} from './gear'
 
 function Marbles({s,a,send}){
- const marbleSound=useRef(observer('kancha')).current
- useEffect(()=>{
-  if(s&&!s.lobby&&(!s.game||s.game==='kancha')&&s.players[s.seat])
-   marbleSound({wallet:s.players[s.seat].wallet,until:s.until,mine:s.shooter===s.seat})
- },[s])
  useEffect(()=>stopReaction,[])
  const board=useRef(null),guide=useRef(null),camera=useRef({zoom:1,target:null,redraw:null}),drag=useRef(null)
  useEffect(()=>{
@@ -53,19 +48,19 @@ export default function WorldMatch({a,act,retry}){
  const send=(op,props={})=>{
   if(op==='leave'||now>=start&&!result)act({...props,game,op,round:start})
  }
- const roster=seats.map(p=>p.look).join(',')
+ const roster=seat+":"+seats.map(p=>p.look).join(',')
  const exit=()=>send('leave')
  const net=useRef<any>({world:true,seat}).current
- net.latest=s.bout
+ net.seat=seat;net.latest=s.bout
  net.slots=seats.map(p=>({asset:p.look}))
  net.send=(_,data)=>send(data.attack||(data.block?'block':'move'),{x:data.x,z:data.z,block:data.block})
  const status=retry?'Reconnecting…':result|| (now<start?'Starts in '+Math.ceil((start-now)/1000)+'s':game==='kite'?'Roof '+(s.players[seat].roof+1):games[game])
  return <main className={'match worldMatch'+(game==='fight'?' duel':'')}>
- <header><b>{status}</b><span>{seats.filter(p=>!p.cpu).length}/10 online</span><ReactionToggle/><button onClick={exit}>Leave</button></header>
- {game==='fight'?<Bout key={roster} size={s.n/2} net={net} exit={exit} again={exit} asset={seats[seat].look}/>:
- game==='kancha'?<Marbles s={s} a={a} send={send}/>:
+ <header><b>{status}</b><span>{seats.filter(p=>!p.cpu).length} online{seats.some(p=>p.cpu)?' + 1 CPU':''}</span><ReactionToggle/><button onClick={exit}>Leave</button></header>
+ {game==='fight'?<Bout key={roster} size={Math.ceil(s.n/2)} net={net} exit={exit} again={exit} asset={seats[seat].look}/>:
+ game==='kancha'?<Marbles key={roster} s={s} a={a} send={send}/>:
  game==='kite'?<Sky key={roster} s={s} busy={false} move={(x,y,mode)=>send(mode,{x,y})} again={exit}/>:
  game==='gilli'?<Gilli key={roster} s={s} busy={now<a.next&&!s.flight&&!s.toss} send={(op,p)=>op==='again'?exit():send(p.mode,{...p,aim:p.x})}/>:
- <Boats s={s} send={(op,p)=>op==='again'?exit():send('push',{taps:p.x})}/>}
+ <Boats key={roster} s={s} send={(op,p)=>op==='again'?exit():send('push',{taps:p.x})}/>}
  </main>
 }

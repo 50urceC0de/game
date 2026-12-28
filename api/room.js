@@ -1,3 +1,4 @@
+import {matchAudio} from '../matchAudio.js'
 import {validateGear,modelIds,resolveLook} from "../gear.js"
 import {fightRoom} from "../fightRoom.js"
 import {launch,race} from "../boats.js"
@@ -30,6 +31,7 @@ async function load(code) {
   return data?.state;
 }
 async function save(code, state, create) {
+  if(Array.isArray(state.players)&&state.game!=='fight')matchAudio(state,Date.now())
   const rev = state.rev++;
   if (!db) {
     if (create ? local.has(code) : local.get(code)?.rev !== rev)
@@ -133,7 +135,7 @@ export async function action(body) {
       if(s.turn>=0&&!s.players[seat].out) fly(s,seat,x,y,mode)
       await save(code,s,false)
       op="resume"
-    } else if(op!=="leave"&&op!=="again"&&(!before||s.turn<0||s.clock-before>=3000)){
+    } else if(op!=="leave"&&op!=="again"&&(!before||s.turn<0||s.clock-before>=3000||s.audioMark?.values.some((v,i)=>v>s.players[i].lives))){
       await save(code,s,false)
     }
   }

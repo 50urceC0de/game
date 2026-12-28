@@ -29,8 +29,9 @@ for(const game of Object.keys(venues)){
   if(['boat','cycle'].includes(game))assert.ok(a.s.players[0].v>0)
   if(game==='fight')assert.ok(a.s.bout.people[0].action||a.s.bout.people[0].pending)
   await tick(0,100,'leave')
-  if(a.s.players[0].out){assert.ok(a.seats[0].cpu);assert.equal(a.queue[0].id,'id10')}
-  else {assert.equal(a.seats[0].id,'id10');assert.equal(a.queue.length,0)}
+  assert.ok(a.seats.some(p=>p.id==='id10'))
+  assert.ok(a.seats.every(p=>!p.cpu))
+  assert.equal(a.queue.length,0)
   await tick(11,13000)
   assert.ok(a.seats.every(p=>p.cpu))
  })
@@ -100,4 +101,47 @@ test('spectator polling does not discard batched race taps',async()=>{
  a=await advanceArena(a,'boat',user(0),{game:'boat',op:'push',seq:5,round:start,taps:[start+100,start+250,start+400]},start+600)
  assert.equal(a.s.players[0].last,start+400)
  assert.ok(a.s.players[0].d>0)
+})
+
+for(const game of Object.keys(venues)){
+ test(game+' solo uses one CPU, live join and leave resize without restarting',async()=>{
+  let a,t=Date.now()
+  async function send(i,op,ms=20){
+   t+=ms
+   a=await advanceArena(a,game,user(i),op?{game,op,round:a?.start}:null,t)
+   assert.equal(a.seats.length,a.s.n)
+   assert.equal(a.s.players.length,a.s.n)
+   if(game==='fight')assert.equal(a.s.bout.people.length,a.s.n)
+   if(game==='kite')assert.equal(new Set(a.s.players.map(p=>p.roof)).size,a.s.n)
+  }
+  await send(0,'join')
+  const start=a.start
+  assert.equal(a.seats.length,2)
+  assert.equal(a.seats.filter(p=>p.cpu).length,1)
+  await send(0,null,4800)
+  for(let i=1;i<10;i++){
+   await send(i,'join')
+   assert.equal(a.seats.length,i+1)
+   assert.ok(a.seats.every(p=>!p.cpu))
+   assert.equal(a.start,start)
+  }
+  for(let i=0;i<9;i++){
+   await send(i,'leave')
+   assert.equal(a.seats.filter(p=>p.cpu).length,i===8?1:0)
+   assert.equal(a.seats.length,Math.max(2,9-i))
+   assert.equal(a.start,start)
+  }
+  await send(10,'join')
+  assert.deepEqual(a.seats.map(p=>p.id).sort(),['id10','id9'])
+ })
+}
+test('expired visitors do not leave CPU fillers in multiplayer',async()=>{
+ let a
+ const join={game:'cycle',op:'join'}
+ for(let i=0;i<4;i++)a=await advanceArena(a,'cycle',user(i),join,1000+i)
+ a=await advanceArena(a,'cycle',user(2),null,9000)
+ a=await advanceArena(a,'cycle',user(3),null,14000)
+ assert.deepEqual(a.seats.map(p=>p.id),['id2','id3'])
+ a=await advanceArena(a,'cycle',user(3),null,23000)
+ assert.equal(a.seats.filter(p=>p.cpu).length,1)
 })

@@ -121,7 +121,8 @@ export function field(el, s, done) {
     depthWrite: false,
   });
   const mats = lenses.map(glass);
-  const pool = Array.from({ length: s.n * 20 + 1 + s.n }, (_, i) => {
+  const ballSlots = Math.max(s.n*20+1,s.balls.length+1,s.frames?.[0]?.length??0);
+  const pool = Array.from({ length: ballSlots + s.n }, (_, i) => {
     const m = new T.Mesh(geo, mats[i % 5]),
       d = new T.Mesh(disk, shade);
     m.rotation.set(i * 1.31, i * 2.47, i * .83);
@@ -287,7 +288,7 @@ export function field(el, s, done) {
   function draw(points) {
     current = points;
     pool.forEach(({ m, d }, i) => {
-      const seat=i-(s.n*20+1);
+      const seat=i-ballSlots;
       const player=s.players[seat];
       const active=replay?s.shooter:s.turn;
       m.visible=d.visible=seat<0?i<points.length:!!player&&!player.out&&!player.left&&seat!==active&&active>=0;

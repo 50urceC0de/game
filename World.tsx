@@ -1,3 +1,5 @@
+import {nearby} from './worldAudio.js'
+import {listener,stopReaction} from './reactions.js'
 import {neighbourhood} from './neighbourhood'
 import {magician,stage} from './magic'
 import {evening} from './melaEvening'
@@ -235,6 +237,16 @@ function Town({profile,audio}){
   return ()=>{window.removeEventListener('keydown',shortcut);world.current?.dispose()}
  },[])
  const joined=state.arena?.seat>=0?state.arena:null
+ const hear=useRef(listener()).current
+ const zone=useRef(null)
+ useEffect(()=>{
+  if(state.retry||state.arenaError)return
+  const local=nearby(state,{x,z,food},watch,magic)
+  if(zone.current!==local?.zone||muted)stopReaction()
+  zone.current=local?.zone
+  if(local&&!muted)hear(local.line,local.now)
+ },[state,x,z,food,watch,magic,muted])
+ useEffect(()=>stopReaction,[])
  useEffect(()=>{
   paused.current=!!joined||open
   if(joined){audio.volume(0);focus(false)}

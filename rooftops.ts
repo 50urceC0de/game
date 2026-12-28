@@ -259,7 +259,7 @@ export function arena(canvas,s,colors){
  Object.assign(sun.shadow.camera,{left:-19,right:19,top:19,bottom:-19,far:70})
  sun.shadow.mapSize.set(1024,1024);sun.shadow.normalBias=.026
  scene.add(sun)
- sky(scene);city(scene,s.n)
+ sky(scene);city(scene,s.players.some(p=>p.roof!=null)?10:s.n)
  const hands=[hand(camera,-1),hand(camera,1)],bridge=thread(scene,0xfff3df)
  const units=s.players.map((p,i)=>({
   pilot:i===s.seat?null:pilot(scene,terrace(p.roof??i),p,i),
