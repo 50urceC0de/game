@@ -8,7 +8,9 @@ import look8 from './look8.js'
 import look9 from './look9.js'
 import look10 from './look10.js'
 import look11 from './look11.js'
-const meshes={[arinId]:arinParts,[varsityId]:varsityParts,[vihaanId]:vihaanParts,7:look7,8:look8,9:look9,10:look10,11:look11}
+import look12 from './look12.js'
+import look13 from './look13.js'
+const meshes={[arinId]:arinParts,[varsityId]:varsityParts,[vihaanId]:vihaanParts,7:look7,8:look8,9:look9,10:look10,11:look11,12:look12,13:look13}
 const fabrics=new Map()
 function fabric(id){
  if(!fabrics.has(id)&&typeof document!=='undefined'){
@@ -95,7 +97,7 @@ export function fitFighter(chest,head,limbs,id=arinId){
    const [elbow,knee]={
     7:[[-.425,.323],[-.18,.15]],8:[[-.335,.16],[-.20,.04]],
     9:[[-.23,.26],[-.10,.13]],10:[[-.33,.27],[-.08,.17]],
-    11:[[-.23,.26],[-.12,.13]]
+    11:[[-.23,.26],[-.12,.13]],12:[[-.32,.32],[-.14,.14]],13:[[-.23,.26],[-.10,.14]]
    }[id]
    const i=side<0?0:1
    fore.position.x=elbow[i]-side*.19
@@ -103,7 +105,7 @@ export function fitFighter(chest,head,limbs,id=arinId){
    for(const joint of [fore,shin]){
     joint.children[0].geometry.translate(-joint.position.x,0,0)
     const cap=new T.Mesh(new T.SphereGeometry(joint===fore?.064:.078,10,8),
-     new T.MeshStandardMaterial({color:joint===fore&&id===8?(i?0xffc327:0x0756b9):id===8||id===9?0x34547c:id===7&&joint===shin?0x817057:0x25232a}))
+     new T.MeshStandardMaterial({color:id===13?(joint===fore?0xe29a72:0x30405a):joint===fore&&id===8?(i?0xffc327:0x0756b9):id===8||id===9?0x34547c:id===7&&joint===shin?0x817057:0x25232a}))
     joint.add(cap)
    }
    continue

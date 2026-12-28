@@ -3,16 +3,16 @@ import assert from 'node:assert/strict'
 import {Group,Box3} from 'three'
 import {randomUUID} from 'node:crypto'
 import {avatar,looks} from './residents.js'
-import {arinId,varsityId,vihaanId,characterOrder,fighters,validateGear} from './gear.js'
+import {arinId,varsityId,vihaanId,modelIds,characterOrder,fighters,validateGear} from './gear.js'
 import {packet} from './api/world.js'
 import {seatedAvatar} from './fairRiders.js'
 import {fitFighter} from './arin.js'
 
 test('Carry leads both rosters while existing selections keep their IDs',()=>{
- assert.deepEqual(characterOrder.map(i=>looks[i][0]),['Carry','Bhuvan','Mithpad','Mr Indian Hacker', 'Sourav Joshi', 'Ashish Chanchlani', 'Technical Guruji', 'Techno Gamerz','Veer','Meera','Arjun','Tara'])
+ assert.deepEqual(characterOrder.map(i=>looks[i][0]),['Carry','Bhuvan','Mithpad','Mr Indian Hacker', 'Sourav Joshi', 'Ashish Chanchlani', 'Technical Guruji', 'Techno Gamerz','Ajju Bhai','Samay Raina','Veer','Meera','Arjun','Tara'])
  assert.equal(fighters[characterOrder[0]],'Carry')
  validateGear(arinId,0,'fight')
- assert.throws(()=>validateGear(12,0,'fight'))
+ assert.throws(()=>validateGear(14,0,'fight'))
  assert.equal(packet({token:randomUUID(),name:'Test',look:arinId,x:0,z:0,a:0,j:0}).p.look,arinId)
 })
 test('Carry has a grounded mesh, walking limbs and a seated pose',()=>{
@@ -23,7 +23,7 @@ test('Carry has a grounded mesh, walking limbs and a seated pose',()=>{
  assert.ok(player.children[2].rotation.x>0&&player.children[4].rotation.x<0)
  assert.ok(seatedAvatar(arinId).children[2].rotation.x>1)
 })
-for(const id of characterOrder.slice(0,8))test(fighters[id]+' fight rig keeps separate hand, foot, knee and elbow geometry',()=>{
+for(const id of modelIds)test(fighters[id]+' fight rig keeps separate hand, foot, knee and elbow geometry',()=>{
  const chest=new Group(),head=new Group()
  const limbs=[-1,1].map(side=>({side,arm:new Group(),fore:new Group(),thigh:new Group(),shin:new Group()}))
  fitFighter(chest,head,limbs,id)
@@ -58,7 +58,7 @@ test('Mithpad is third, with texture coordinates, walking and ride poses',()=>{
  assert.ok(player.children[2].rotation.x>0&&player.children[4].rotation.x<0)
  assert.ok(seatedAvatar(vihaanId).children[2].rotation.x>1)
 })
-for(const id of characterOrder.slice(3,8))test(fighters[id]+' is free in both rosters and has a working rig',()=>{
+for(const id of modelIds.slice(3))test(fighters[id]+' is free in both rosters and has a working rig',()=>{
  assert.equal(looks[id][0],fighters[id])
  validateGear(id,0,'fight')
  assert.equal(packet({token:randomUUID(),name:'Test',look:id,x:0,z:0,a:0,j:0}).p.look,id)

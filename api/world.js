@@ -34,7 +34,7 @@ export function packet(b){
  const k=createHash('sha256').update(b.token).digest('hex')
  if(b.leave===true)return {k,p:{},leaving:true}
  const {name,look,x,z,a,j}=b
- if(typeof name!=='string'||!name.trim()||name.length>18||!Number.isInteger(look)||look<0||look>11||
+ if(typeof name!=='string'||!name.trim()||name.length>18||!Number.isInteger(look)||look<0||look>13||
   ![x,z,a,j].every(Number.isFinite)||Math.max(Math.abs(x),Math.abs(z))>50||Math.abs(a)>7||j<0||j>2)throw Error()
  const food=checkFood(b.food,x,z)
  return {k,p:{name:name.trim(),look,x,z,a,j,...(food?{food}:{})},leaving:false}
