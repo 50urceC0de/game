@@ -1,3 +1,4 @@
+import {fightRoom} from "../fightRoom.js"
 import {launch,race} from "../boats.js"
 import {startGilli,playGilli,resolveGilli,leaveGilli} from "../gilli.js";
 import { advance, fly, launchKites } from "../kite.js";
@@ -44,7 +45,8 @@ async function save(code, state, create) {
   ).select("revision");
   if (error || !data.length) throw Error("Could not save. Refresh room");
 }
-export async function action({
+export async function action(body) {
+  let {
   op,
   code,
   token,
@@ -55,10 +57,15 @@ export async function action({
   rev,
   angle,
   power,
-}) {
+  }=body
   if (typeof token !== "string" || token.length < 24)
     throw Error("Missing guest ID");
   const key = createHash("sha256").update(token).digest("hex");
+  if(typeof op==="string"&&op.startsWith("fight")){
+    if(op==="fightCreate")code=randomBytes(4).toString("hex").toUpperCase()
+    if(!/^[A-F0-9]{8}$/.test(code))throw Error("Invalid code")
+    return fightRoom(body,key,code,load,save)
+  }
   const create = op === "create";
   if (!db && process.env.VERCEL) throw Error("Database not configured");
   if (create) code = randomBytes(4).toString("hex").toUpperCase();
@@ -76,7 +83,7 @@ export async function action({
     if(game==="gilli") startGilli(s);
     if(game==="kite") launchKites(s);
   }
-  if (!s) throw Error("Room not found");
+  if (!s||s.game==="fight") throw Error("Room not found");
   // Older rooms put every unplayed shooter on the same starting point.
   if (!s.spread && !create) {
     const old = s.players.map((p) => p.pos);
@@ -207,7 +214,7 @@ export default async function handler(req, res) {
     for(let attempt=0;;attempt++){
       try {return res.json(await action(req.body))}
       catch(e){
-        if(attempt>=3||!["shoot","sync"].includes(req.body.op)||!e.message.includes("Refresh room"))throw e
+        if(attempt>=3||!["shoot","sync","fightJoin","fightSignal","fightLeave","fightStart"].includes(req.body.op)||!e.message.includes("Refresh room"))throw e
       }
     }
   } catch (e) {

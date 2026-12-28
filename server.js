@@ -7,7 +7,7 @@ createServer(async (req, res) => {
     let raw = "";
     for await (const c of req) {
       raw += c;
-      if (raw.length > 4096) return res.end();
+      if (raw.length > 24000) return res.end();
     }
     try {
       req.body = JSON.parse(raw);

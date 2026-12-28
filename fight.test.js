@@ -47,3 +47,29 @@ test('follow regroups allies and focus selects the captains rival',()=>{
  g.order='Focus';tick(g,1)
  assert.equal(g.people[1].target,g.people[0].target)
 })
+
+test('grab pins both players until three escape presses',()=>{
+ const g=duel(),[a,b]=g.people
+ const seats={0:{attack:'grab'},1:{}}
+ tick(g,16,{seats})
+ assert.equal(a.holding,1)
+ assert.equal(b.heldBy,0)
+ for(let k=0;k<3;k++){
+  seats[1].attack='escape'
+  tick(g,1,{seats})
+ }
+ assert.equal(a.holding,-1)
+ assert.equal(b.heldBy,-1)
+ assert.equal(b.hp,100)
+})
+test('grab timeout releases and applies one damage event',()=>{
+ const g=duel()
+ tick(g,140,{seats:{0:{attack:'grab'},1:{}}})
+ assert.equal(g.people[1].heldBy,-1)
+ assert.equal(g.people[1].hp,88)
+})
+test('remote human controls are independent of CPU and host movement',()=>{
+ const g=match(2)
+ tick(g,10,{seats:{0:{x:1},2:{x:-1}}})
+ assert.ok(g.people[0].x>0&&g.people[2].x<0)
+})
