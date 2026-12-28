@@ -326,9 +326,9 @@ article strong {
     padding: 12px;
   }
 }
-/* Keep the whole game in landscape even with device rotation locked. */
+/* Only rotate active gameplay. Keep selectors and waiting rooms upright. */
 @media (pointer: coarse) and (orientation: portrait) {
-  #root {
+  #root:has(.world:not(.arrival)), #root:has(.match):not(:has(.fightLobby)) {
     --rotated: 1;
     --height: 100dvw;
     --width: 100dvh;
