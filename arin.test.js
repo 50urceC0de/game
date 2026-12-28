@@ -3,16 +3,16 @@ import assert from 'node:assert/strict'
 import {Group,Box3} from 'three'
 import {randomUUID} from 'node:crypto'
 import {avatar,looks} from './residents.js'
-import {arinId,varsityId,characterOrder,fighters,validateGear} from './gear.js'
+import {arinId,varsityId,vihaanId,characterOrder,fighters,validateGear} from './gear.js'
 import {packet} from './api/world.js'
 import {seatedAvatar} from './fairRiders.js'
 import {fitFighter} from './arin.js'
 
 test('Arin leads both rosters while existing selections keep their IDs',()=>{
- assert.deepEqual(characterOrder.map(i=>looks[i][0]),['Arin','Varsity','Veer','Meera','Arjun','Tara'])
+ assert.deepEqual(characterOrder.map(i=>looks[i][0]),['Arin','Varsity','Vihaan','Veer','Meera','Arjun','Tara'])
  assert.equal(fighters[characterOrder[0]],'Arin')
  validateGear(arinId,0,'fight')
- assert.throws(()=>validateGear(6,0,'fight'))
+ assert.throws(()=>validateGear(7,0,'fight'))
  assert.equal(packet({token:randomUUID(),name:'Test',look:arinId,x:0,z:0,a:0,j:0}).p.look,arinId)
 })
 test('Arin has a grounded mesh, walking limbs and a seated pose',()=>{
@@ -23,7 +23,7 @@ test('Arin has a grounded mesh, walking limbs and a seated pose',()=>{
  assert.ok(player.children[2].rotation.x>0&&player.children[4].rotation.x<0)
  assert.ok(seatedAvatar(arinId).children[2].rotation.x>1)
 })
-for(const id of [arinId,varsityId])test(fighters[id]+' fight rig keeps separate hand, foot, knee and elbow geometry',()=>{
+for(const id of [arinId,varsityId,vihaanId])test(fighters[id]+' fight rig keeps separate hand, foot, knee and elbow geometry',()=>{
  const chest=new Group(),head=new Group()
  const limbs=[-1,1].map(side=>({side,arm:new Group(),fore:new Group(),thigh:new Group(),shin:new Group()}))
  fitFighter(chest,head,limbs,id)
@@ -44,4 +44,17 @@ test('Varsity uses its own mesh in the second slot, online and on rides',()=>{
  pose(Math.PI/2,4)
  assert.ok(player.children[2].rotation.x>0&&player.children[4].rotation.x<0)
  assert.ok(seatedAvatar(varsityId).children[2].rotation.x>1)
+})
+test('Vihaan is third, with texture coordinates, walking and ride poses',()=>{
+ assert.equal(fighters[characterOrder[2]],'Vihaan')
+ validateGear(vihaanId,0,'fight')
+ assert.equal(packet({token:randomUUID(),name:'Test',look:vihaanId,x:0,z:0,a:0,j:0}).p.look,vihaanId)
+ const {player,pose}=avatar(vihaanId)
+ for(const {geometry:g} of player.children){
+  assert.equal(g.attributes.uv.count,g.attributes.position.count)
+  assert.ok(g.attributes.uv.array.every(Number.isFinite))
+ }
+ pose(Math.PI/2,4)
+ assert.ok(player.children[2].rotation.x>0&&player.children[4].rotation.x<0)
+ assert.ok(seatedAvatar(vihaanId).children[2].rotation.x>1)
 })

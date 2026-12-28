@@ -1,18 +1,33 @@
 import * as T from 'three'
 import arinParts from './arinData.js'
 import varsityParts from './varsityData.js'
-import {arinId,varsityId} from './gear.js'
-const meshes={[arinId]:arinParts,[varsityId]:varsityParts}
+import vihaanParts from './vihaanData.js'
+import {arinId,varsityId,vihaanId} from './gear.js'
+const meshes={[arinId]:arinParts,[varsityId]:varsityParts,[vihaanId]:vihaanParts}
+let print
+function fabric(){
+ if(!print&&typeof document!=='undefined'){
+  print=new T.TextureLoader().load('/assets/vihaan.webp')
+  print.colorSpace=T.SRGBColorSpace
+ }
+ return print||null
+}
 
 // World faces -Z. Street fighters face +Z and have separate elbow/knee pivots.
 function buildPiece(parts,name,x,y,world=true,half=0){
- const xyz=[],colors=[],index=[],tone=new T.Color()
- for(const [hex,vertices,faces] of parts[name]){
+ const uv=[],fallback=[],xyz=[],colors=[],index=[],tone=new T.Color()
+ for(const [hex,vertices,faces,coords,baked] of parts[name]){
   const offset=xyz.length/3
   tone.setHex(hex)
   for(let j=0;j<vertices.length;j+=3){
    xyz.push(vertices[j]/1000-x,vertices[j+1]/1000-y,vertices[j+2]/1000)
    colors.push(tone.r,tone.g,tone.b)
+   if(parts===vihaanParts){
+    const i=j/3
+    if(coords)uv.push(coords[i*2]/1024,coords[i*2+1]/1024)
+    else uv.push(.01,.99)
+    fallback.push(baked?baked[i]:hex)
+   }
   }
   for(let j=0;j<faces.length;j+=3){
    const a=faces[j],b=faces[j+1],c=faces[j+2]
@@ -26,7 +41,11 @@ function buildPiece(parts,name,x,y,world=true,half=0){
  g.setAttribute('color',new T.Float32BufferAttribute(colors,3))
  g.setIndex(index);g.computeVertexNormals()
  if(world)g.rotateY(Math.PI)
- const mesh=new T.Mesh(g,new T.MeshStandardMaterial({vertexColors:true}))
+ if(uv.length){
+  g.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
+  g.userData.fallback=fallback
+ }
+ const mesh=new T.Mesh(g,new T.MeshStandardMaterial({vertexColors:true,map:uv.length?fabric():null}))
  mesh.castShadow=true
  return mesh
 }
@@ -63,7 +82,7 @@ export function fitFighter(chest,head,limbs,id=arinId){
   replace(fore,piece('arm'+side,side*.19,1.01,false,-1))
   replace(thigh,piece('leg'+side,side*.101,.82,false,1))
   replace(shin,piece('leg'+side,side*.101,.43,false,-1))
-  for(const [parent,r,color] of [[fore,.051,id===varsityId?0xffefd9:0xefa875],[shin,.076,id===varsityId?0x242327:0x355782]]){
+  for(const [parent,r,color] of [[fore,.051,id===vihaanId?0x25232a:id===varsityId?0xffefd9:0xefa875],[shin,.076,id===vihaanId?0x25232a:id===varsityId?0x242327:0x355782]]){
    parent.add(new T.Mesh(new T.SphereGeometry(r,10,8),new T.MeshStandardMaterial({color})))
   }
  }

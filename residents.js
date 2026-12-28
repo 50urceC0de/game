@@ -1,5 +1,5 @@
 import {character} from './arin.js'
-import {arinId,varsityId} from './gear.js'
+import {arinId,varsityId,vihaanId} from './gear.js'
 import {advanceFood,foodPacket} from './streetFood.js'
 import * as T from 'three'
 import {floorAt} from './mohalla.js'
@@ -9,10 +9,11 @@ export const looks=[
  ['Arjun','#008572','#85492e','#211d1a'],
  ['Tara','#90368c','#cf8550','#47241e'],
  ['Arin','#faf8f5','#efa875','#211b20'],
- ['Varsity','#262429','#efa875','#211b20']
+ ['Varsity','#262429','#efa875','#211b20'],
+ ['Vihaan','#781fe0','#e09772','#211b20']
 ]
 export function avatar(look){
- if(look===arinId||look===varsityId)return character(look)
+ if(look===arinId||look===varsityId||look===vihaanId)return character(look)
  const [,shirt,skin,hair]=looks[look]
  const player=new T.Group(),limbs=[]
  function part(color,x,y,z,w,h,d,round=false){
@@ -53,7 +54,7 @@ export function residents(scene,market){
   const m=new T.InstancedMesh(g,new T.MeshStandardMaterial(),1200)
   m.count=0;m.frustumCulled=false;scene.add(m);return m
  })
- const rigs=new Map([arinId,varsityId].map(id=>[id,templates[id].player.children.map(part=>{
+ const rigs=new Map([arinId,varsityId,vihaanId].map(id=>[id,templates[id].player.children.map(part=>{
   const batch=new T.InstancedMesh(part.geometry,part.material,100)
   batch.count=0;batch.frustumCulled=false;scene.add(batch);return batch
  })]))
