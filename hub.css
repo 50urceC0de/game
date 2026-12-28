@@ -1,7 +1,6 @@
-body:has(.hub) #root{transform:none;position:static;width:100%;height:auto;--rotated:0}
-.hub{min-height:100dvh;isolation:isolate;color:#163b42;position:relative;font-family:system-ui,sans-serif}
+.hub{min-height:100cqh;isolation:isolate;color:#163b42;position:relative;font-family:system-ui,sans-serif}
 .skyline{width:100%;height:100%;position:fixed;inset:0;z-index:-1}
-.shell{padding:64px 16px 24px;display:grid;place-items:center;min-height:100dvh}
+.shell{padding:64px 16px 24px;display:grid;place-items:center;min-height:100cqh}
 .hubbar{position:absolute;top:17px;left:5%;display:flex;align-items:center;gap:14px;color:#fff2cd;font-weight:900;font-size:12px;letter-spacing:2px}
 .hub button,.hub input,.hub select,.gear select,.gear button{cursor:pointer;border:0;border-radius:13px;font:700 15px system-ui;padding:12px 15px;width:auto;margin:0;letter-spacing:0;min-width:0}
 .hub button{color:#fff6dd;background:#18454b}
@@ -10,13 +9,13 @@ body:has(.hub) #root{transform:none;position:static;width:100%;height:auto;--rot
 .hub .primary,.hub .secondary,.welcome button{display:block;width:100%;padding:14px 20px;margin-top:12px;font-size:17px}
 .hub .primary{color:#37290e;background:#ffb534;box-shadow:0 4px #bf6120}
 .hub button:not(:disabled):active{transform:translateY(2px)}
-.welcome{text-align:center;color:#ffefd2;width:min(92vw,440px)}
-.welcome h1{font:1000 clamp(54px,10vw,93px)/.93 Georgia,serif;color:#fff2cd;letter-spacing:-.065em;margin:18px 0 44px;text-shadow:0 5px #103544,0 10px 25px #102e38aa}
+.welcome{text-align:center;color:#ffefd2;width:min(92cqw,440px)}
+.welcome h1{font:1000 clamp(54px,10cqw,93px)/.93 Georgia,serif;color:#fff2cd;letter-spacing:-.065em;margin:18px 0 44px;text-shadow:0 5px #103544,0 10px 25px #102e38aa}
 .welcome em{color:#ffc151}
 .kicker{font-size:11px;font-weight:800;letter-spacing:3px}
 .welcome button{max-width:315px;margin:13px auto;border:1px solid #fff1c940;box-shadow:0 5px #102c32}
 .welcome button:disabled{opacity:1;color:#c1cdbe;background:#193942}
-.sheet{background:#fff3d9;box-shadow:0 8px #e6bf85,0 22px 65px #10232d88;border-radius:26px;width:min(94vw,406px);padding:clamp(18px,4vw,30px);text-align:center}
+.sheet{background:#fff3d9;box-shadow:0 8px #e6bf85,0 22px 65px #10232d88;border-radius:26px;width:min(94cqw,406px);padding:clamp(18px,4cqw,30px);text-align:center}
 .sheet h2{font:900 34px/1.05 Georgia,serif;letter-spacing:-1px;margin:9px 0 16px;color:#17393e}
 .sheet small,.subtitle{font:800 11px system-ui;text-transform:uppercase;letter-spacing:1.3px;color:#88512c}
 .sheet p{font-size:14px;margin:14px 0 0;overflow-wrap:anywhere}
@@ -36,14 +35,14 @@ body:has(.hub) #root{transform:none;position:static;width:100%;height:auto;--rot
 .swatches span{width:100%;max-width:34px;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 30% 25%,white 0 6%,transparent 13%),var(--tone);box-shadow:inset -4px -6px 10px #1115}
 .swatches svg{width:49px}
 .gear .swatches button[aria-pressed=true]{background:#ffe0a0;border-color:#b85a18}
-.dial{position:relative;--row:clamp(53px,9dvh,74px);margin-bottom:12px}
+.dial{position:relative;--row:clamp(53px,9cqh,74px);margin-bottom:12px}
 .dial:before{content:'';position:absolute;inset:var(--row) 0;background:#ffd988;border:1px solid #e7a138;border-radius:17px}
 .wheel{position:relative;overflow-y:auto;overscroll-behavior:contain;scroll-snap-type:y mandatory;scrollbar-width:none;height:calc(3 * var(--row));padding-block:var(--row);mask-image:linear-gradient(transparent,#000 28% 72%,transparent)}
 .wheel::-webkit-scrollbar{display:none}
-.wheel button{scroll-snap-align:center;display:flex;align-items:center;gap:18px;padding:0 11%;background:transparent;color:#173940;height:var(--row);width:100%;font-size:clamp(18px,5vw,24px);transform:scale(.82);opacity:.64;transition:transform .15s,opacity .15s}
+.wheel button{scroll-snap-align:center;display:flex;align-items:center;gap:18px;padding:0 11%;background:transparent;color:#173940;height:var(--row);width:100%;font-size:clamp(18px,5cqw,24px);transform:scale(.82);opacity:.64;transition:transform .15s,opacity .15s}
 .wheel button[aria-selected=true]{transform:none;opacity:1}
 .wheel svg{width:46px}
-@media(max-height:540px) and (min-width:600px){.shell{padding:13px 0 21px}.sheet{padding:14px 23px}.sheet h2{font-size:26px;margin:5px 0}.welcome h1{font-size:60px;margin:9px 0 18px}.hubbar span{display:none}.hub .primary,.hub .secondary{padding:9px 13px}.sheet label{margin:8px 0}.gear select,.sheet select,.sheet input{padding:8px}.sheet p{margin-top:9px}.badge{width:72px}}
+@container game (max-height:540px) and (min-width:600px){.shell{padding:13px 0 21px}.sheet{padding:14px 23px}.sheet h2{font-size:26px;margin:5px 0}.welcome h1{font-size:60px;margin:9px 0 18px}.hubbar span{display:none}.hub .primary,.hub .secondary{padding:9px 13px}.sheet label{margin:8px 0}.gear select,.sheet select,.sheet input{padding:8px}.sheet p{margin-top:9px}.badge{width:72px}}
 .preview,.progress{display:flex;align-items:center;gap:12px}
 .sample{width:62px;height:62px;border-radius:18px;padding:3px;box-shadow:inset 0 2px 5px #52250023}
 .sample svg{filter:drop-shadow(0 3px 2px #41281133)}
@@ -51,11 +50,19 @@ body:has(.hub) #root{transform:none;position:static;width:100%;height:auto;--rot
 .progress progress{flex:1;height:10px;accent-color:#077966}
 .hubbar span{background:none;padding:0}
 .sheet input,.sheet select,.gear select{font-size:16px}
-.sheet{max-width:calc(100vw - 32px)}
+.sheet{max-width:calc(100cqw - 32px)}
 .gear .swatches span{padding:0}
 .gear .swatches button{min-height:44px;align-items:center}
 .swatches svg{max-width:100%}
 .roomcode button,.join button{flex:none}
 .wheel{touch-action:pan-y}
 .hub :focus-visible{outline:3px solid #00867f;outline-offset:2px}
-@media(max-width:370px){.sheet{padding:14px}.roomcode button{padding:10px 7px}.wheel button{padding:0 6%}.swatches{gap:1px}}
+@container game (max-width:370px){.sheet{padding:14px}.roomcode button{padding:10px 7px}.wheel button{padding:0 6%}.swatches{gap:1px}}
+@container game (max-height:350px){
+ .welcome h1{font-size:45px;margin:8px 0}
+ .welcome button,.welcome .primary{padding:9px;margin:8px auto}
+ .sheet{padding:8px 14px}
+ .dial{--row:42px;margin-bottom:3px}
+ .wheel svg{width:36px}
+ .sheet h2{font-size:22px}
+}

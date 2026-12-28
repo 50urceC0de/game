@@ -529,3 +529,14 @@ html:has(.match), body:has(.match), #root:has(.match) {
     padding: 12px;
   }
 }
+
+
+/* HUD and menu breakpoints use the actual game rectangle after rotation. */
+#root:has(.world),#root:has(.hub){
+  container:game / size;
+  width:var(--width,100%);
+  height:var(--height,100dvh);
+  overflow:auto;
+  overscroll-behavior:contain;
+}
+#root:has(.world){overflow:hidden}

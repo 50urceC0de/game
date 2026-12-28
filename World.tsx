@@ -2,6 +2,7 @@ import React,{useEffect,useRef,useState} from 'react'
 import * as T from 'three'
 import {buildTown,places,floorAt,canStep} from './mohalla'
 import './world.css'
+import {touchDelta} from './viewport.js'
 import ArenaPanel from './ArenaPanel'
 import {liveScene} from './liveScene'
 import {directions} from './directions'
@@ -51,6 +52,7 @@ function explore(canvas,stick,report,paused,profile,update,run,jump,orbit){
  const net=connectWorld(profile,state=>{crowd.sync(state.peers);games.sync(state.arena);update(state)})
  function resize(){
   const w=canvas.clientWidth,h=canvas.clientHeight
+  if(!w||!h)return
   camera.aspect=w/h;camera.updateProjectionMatrix();gl.setSize(w,h,false)
  }
  resize()
@@ -61,13 +63,18 @@ function explore(canvas,stick,report,paused,profile,update,run,jump,orbit){
  }
  const up=e=>keys.delete(e.code)
  const reset=()=>{keys.clear();stick.current=[0,0];drag=null}
- window.addEventListener('resize',resize);window.addEventListener('keydown',down)
+ const observer=new ResizeObserver(()=>{
+  if(canvas.clientWidth&&canvas.clientHeight)resize()
+ })
+ observer.observe(canvas)
+ window.addEventListener('resize',reset);window.addEventListener('keydown',down)
  window.addEventListener('keyup',up);window.addEventListener('blur',reset)
  canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);drag=e}
  canvas.onpointermove=e=>{
   if(drag?.pointerId!==e.pointerId)return
-  yaw-=(e.clientX-drag.clientX)*.007
-  pitch=T.MathUtils.clamp(pitch+(e.clientY-drag.clientY)*.005,.12,1.25);drag=e
+  const [dx,dy]=touchDelta(canvas,e.clientX-drag.clientX,e.clientY-drag.clientY)
+  yaw-=dx*.007
+  pitch=T.MathUtils.clamp(pitch+dy*.005,.12,1.25);drag=e
  }
  canvas.onlostpointercapture=()=>drag=null
  const key=(a,b)=>Number(keys.has(a)||keys.has(b))
@@ -119,7 +126,7 @@ function explore(canvas,stick,report,paused,profile,update,run,jump,orbit){
  })
  return {act:net.act,navigate:guide.select,dispose(){
   net.close();crowd.dispose();gl.setAnimationLoop(null)
-  window.removeEventListener('resize',resize);window.removeEventListener('keydown',down)
+  observer.disconnect();window.removeEventListener('resize',reset);window.removeEventListener('keydown',down)
   window.removeEventListener('keyup',up);window.removeEventListener('blur',reset)
   scene.traverse((m:any)=>{m.geometry?.dispose();m.material?.map?.dispose();m.material?.dispose();if(m.isInstancedMesh)m.dispose()})
   sun.shadow.dispose();gl.dispose()
@@ -170,7 +177,8 @@ function Town({profile}){
  function move(e){
   const el=e.currentTarget
   if(!el.hasPointerCapture(e.pointerId))return
-  const r=el.getBoundingClientRect(),dx=e.clientX-r.left-r.width/2,dy=e.clientY-r.top-r.height/2
+  const r=el.getBoundingClientRect()
+  const [dx,dy]=touchDelta(el,e.clientX-r.left-r.width/2,e.clientY-r.top-r.height/2)
   const n=Math.max(32,Math.hypot(dx,dy))
   stick.current=[dx/n,dy/n];el.firstChild.style.transform='translate('+dx/n*32+'px,'+dy/n*32+'px)'
  }
