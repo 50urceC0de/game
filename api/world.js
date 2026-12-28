@@ -44,6 +44,17 @@ export function packet(b){
  const food=checkFood(b.food,x,z)
  return {k,p:{name:name.trim(),look,x,z,a,j,...(food?{food}:{})},leaving:false}
 }
+// Presence is idempotent per token. Only retry a transient failure here,
+// before any input is processed by a game or ride.
+async function presenceSync(params){
+ if(!db){
+  if(VERCEL)throw Error('Database unavailable')
+  return {data:memory(params)}
+ }
+ const first=await db.rpc('mohalla_sync',params)
+ if(!first.error||first.status>0&&first.status<500)return first
+ return db.rpc('mohalla_sync',params)
+}
 export default async function handler(req,res){
  res.setHeader('Cache-Control','no-store')
  if(req.method!=='POST')return res.status(405).json({})
@@ -56,7 +67,7 @@ export default async function handler(req,res){
   const reuse=!params.leaving&&saved&&saved.expires>now&&p.x===saved.x&&p.z===saved.z&&
     body.command?.op!=='leave'&&body.command?.op!=='join'
   const {data,error}=reuse?{data:{...saved.identity,peers:[]}}:
-    !db&&!VERCEL?{data:memory(params)}:await db.rpc('mohalla_sync',params)
+    await presenceSync(params)
   if(error||!data)throw Error()
   const presence=performance.now()
   if(!params.leaving){
