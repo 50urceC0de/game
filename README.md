@@ -1,6 +1,6 @@
 # Nostalgia Game
 
-Open World loads Apna Mohalla, a local 3D map. Walk with WASD, arrows or the thumbstick. Drag to rotate the camera. Open Map (M) to travel to the six game sites, Mela, Bagh or Mohalla Chowk. Reach the Patang roof via its south ramp. The fair rides and stalls are scenery. Shared sessions, spectators and in-world matches are future work.
+Open World loads Apna Mohalla, a shared 3D map. Walk with WASD, arrows or the thumbstick. Drag to rotate the camera. Open Map (M) to travel to the six game sites, Mela, Bagh or Mohalla Chowk. Reach the Patang roof via its south ramp. The fair rides and stalls are scenery. Spectators and in-world matches are future work.
 
 Choose Play Individual and scroll to Kanche, Patang, Gilli Danda, Boat Race, Cycle Race or Street Fight. For CPU games, choose your gear and press Play.
 
@@ -28,3 +28,9 @@ Each seat contributes 20. Captures go to the shooter, including on a foul. A suc
 Server computes planar Rapier physics and clients poll every 900 ms for recorded frames. Room revisions reject conflicting writes. Guest identity is browser-local. Refresh the room URL in the same browser to restore your seat. Exit Game releases a lobby seat or forfeits the current round. Host duties transfer to the first remaining participant. Closing the tab alone keeps the seat reserved. There is no abandoned-seat timeout yet. Clear stale rows manually. The aiming hand flexes and flicks on release. Sound is not implemented yet. Add rate limits and automatic room expiry before large public use.
 
 Touch devices default to a fixed overhead view. Drag opposite your intended shot anywhere on the field, then release. Open Soil to change the ground locally for this room or toggle the fixed camera. The host’s initial ground is the default for all participants.
+
+## Open World multiplayer
+
+Apply world.sql once after schema.sql. The server uses the same Supabase environment as individual rooms. The client sends movement snapshots via POST /api/world every 200 ms while active, less often while idle. Service-only PostgreSQL sessions expire after 18 seconds of silence. Each tab has its own guest identity. A new arrival gets the lowest world with a vacancy, up to 100 seats. The server returns nearby players within 35 metres on each axis and a world-wide count. Shift runs, Space jumps. Mobile has Run and Jump controls. Without WebGL 2 a lower-resolution software renderer draws the same map.
+
+These are casual guest sessions, with client-reported positions. Capacity is a seat limit, not a production throughput guarantee. Monitor request rates and database load before a crowd event.

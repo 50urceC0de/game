@@ -2,12 +2,18 @@ import React,{useEffect,useRef,useState} from 'react'
 import * as T from 'three'
 import {buildTown,places,floorAt,canStep} from './mohalla'
 import './world.css'
+import {software} from './software'
+import {avatar,residents,looks} from './residents'
+import {connectWorld} from './worldNet'
 
-function explore(canvas,stick,report,paused){
- const gl=new T.WebGLRenderer({canvas,antialias:true})
+function explore(canvas,stick,report,paused,profile,update,run,jump){
+ const context=canvas.getContext('webgl2',{antialias:true})
+ const gl=context?new T.WebGLRenderer({canvas,context,antialias:true}):software(canvas)
+ if(context){
  gl.setPixelRatio(Math.min(devicePixelRatio,1.5))
  gl.shadowMap.enabled=true
  gl.shadowMap.type=T.PCFShadowMap
+ }
  const scene=new T.Scene(),camera=new T.PerspectiveCamera(59,1,.12,240)
  scene.background=new T.Color(0xffe2b4)
  scene.fog=new T.FogExp2(0xffdeb1,.014)
@@ -28,36 +34,31 @@ function explore(canvas,stick,report,paused){
   const sprite=new T.Sprite(new T.SpriteMaterial({map,transparent:true,depthWrite:false}))
   sprite.position.set(x,y,z);sprite.scale.set(width,width*.227,1);scene.add(sprite);markers.push(sprite)
  }
- const player=new T.Group();scene.add(player)
- function part(color,x,y,z,w,h,d,round=false){
-  const mesh=new T.Mesh(round?new T.SphereGeometry(.5,14,10):new T.BoxGeometry(),new T.MeshStandardMaterial({color}))
-  mesh.scale.set(w,h,d);mesh.position.set(x,y,z);mesh.castShadow=true;player.add(mesh);return mesh
- }
- part(0xe35328,0,1.06,0,.58,.72,.36)
- part(0xbc6e43,0,1.66,0,.51,.56,.5,true)
- part(0x352428,0,1.82,.025,.55,.34,.54,true)
- part(0xffd45d,0,1.22,.19,.58,.09,.02)
- const limbs=[]
- for(const s of [-1,1]){
-  part(0x312225,s*.1,1.65,-.224,.045,.065,.05,true)
-  limbs.push(part(0x234967,s*.16,.39,0,.245,.77,.31),part(0xc27a4e,s*.38,1,0,.16,.66,.26))
- }
- let yaw=0,pitch=.44,step=0,last=performance.now(),next=0,drag=null
+ const {player,pose}=avatar(profile.look);scene.add(player)
+ const crowd=residents(scene)
+ let height=0,velocity=0
+ let yaw=0,pitch=.24,step=0,last=performance.now(),next=0,drag=null
  const keys=new Set<string>()
  const pos=player.position,target=new T.Vector3(),dir=new T.Vector3(),ray=new T.Ray(),hit=new T.Vector3()
  const blockers=[...walls,{x:34,z:-35,w:20,d:18,h:4}].map(b=>new T.Box3(
   new T.Vector3(b.x-b.w/2-.18,0,b.z-b.d/2-.18),new T.Vector3(b.x+b.w/2+.18,b.h+.2,b.z+b.d/2+.18)))
  function travel(i){
   const [,,cx,cz,x,z]=places[i]
-  pos.set(x,floorAt(x,z),z);player.rotation.y=yaw=Math.atan2(x-cx,z-cz);pitch=.44;next=0
+  height=velocity=0;pos.set(x,floorAt(x,z),z);player.rotation.y=yaw=Math.atan2(x-cx,z-cz);pitch=.24;next=0
  }
  travel(0)
+ pos.x=Math.random()*5-2.5;pos.z=8+Math.random()*2
+ const net=connectWorld(profile,state=>{crowd.sync(state.peers);update(state)})
  function resize(){
   const w=canvas.clientWidth,h=canvas.clientHeight
   camera.aspect=w/h;camera.updateProjectionMatrix();gl.setSize(w,h,false)
  }
  resize()
- const down=e=>{if(!paused.current)keys.add(e.code)}
+ const down=e=>{
+  if(paused.current)return
+  if(e.code==='Space'){e.preventDefault();if(!e.repeat)jump.current=true}
+  keys.add(e.code)
+ }
  const up=e=>keys.delete(e.code)
  const reset=()=>{keys.clear();stick.current=[0,0];drag=null}
  window.addEventListener('resize',resize);window.addEventListener('keydown',down)
@@ -71,21 +72,27 @@ function explore(canvas,stick,report,paused){
  canvas.onlostpointercapture=()=>drag=null
  const key=(a,b)=>Number(keys.has(a)||keys.has(b))
  gl.setAnimationLoop(now=>{
-  const dt=Math.min(.05,(now-last)/1000);last=now
+  const dt=Math.min(.075,(now-last)/1000);last=now
   if(paused.current){reset();return}
   const sx=stick.current[0]+key('KeyD','ArrowRight')-key('KeyA','ArrowLeft')
   const sz=stick.current[1]+key('KeyS','ArrowDown')-key('KeyW','ArrowUp')
-  const speed=Math.min(Math.hypot(sx,sz),1)*6.8
+  const speed=Math.min(Math.hypot(sx,sz),1)*(run.current||keys.has('ShiftLeft')||keys.has('ShiftRight')?7.6:4.3)
   if(speed>.2){
    const a=yaw+Math.atan2(sx,sz)
    const x=pos.x+Math.sin(a)*dt*speed,z=pos.z+Math.cos(a)*dt*speed
-   if(canStep(walls,x,pos.z,pos.y))pos.x=x
+   if(canStep(walls,x,pos.z,floorAt(pos.x,pos.z)))pos.x=x
    if(canStep(walls,pos.x,z,floorAt(pos.x,pos.z)))pos.z=z
-   pos.y=floorAt(pos.x,pos.z)
+
    player.rotation.y=a+Math.PI;step+=dt*11
   }
-  limbs.forEach((m,i)=>{const v=(i===0||i===3?1:-1)*Math.sin(step)*speed*.098
-   m.rotation.x=v;m.position.z=-Math.sin(v)*.32;m.position.y=(i%2?1:.39)+.32*(1-Math.cos(v))})
+  if(jump.current&&height===0)velocity=6.15
+  jump.current=false
+  velocity-=15*dt;height=Math.max(0,height+velocity*dt)
+  if(!height)velocity=0
+  pos.y=floorAt(pos.x,pos.z)+height
+  pose(step,speed)
+  crowd.draw(dt,pos)
+  net.move(pos.x,pos.z,player.rotation.y,height)
   target.copy(pos);target.y+=1.38
   dir.set(Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),Math.cos(yaw)*Math.cos(pitch))
   ray.set(target,dir)
@@ -101,7 +108,7 @@ function explore(canvas,stick,report,paused){
   if(now>=next){next=now+100;report({x:pos.x,z:pos.z,yaw})}
  })
  return {travel,dispose(){
-  gl.setAnimationLoop(null)
+  net.close();crowd.dispose();gl.setAnimationLoop(null)
   window.removeEventListener('resize',resize);window.removeEventListener('keydown',down)
   window.removeEventListener('keyup',up);window.removeEventListener('blur',reset)
   scene.traverse((m:any)=>{m.geometry?.dispose();m.material?.map?.dispose();m.material?.dispose();if(m.isInstancedMesh)m.dispose()})
@@ -109,12 +116,38 @@ function explore(canvas,stick,report,paused){
  }}
 }
 export default function World(){
+ const [profile,enter]=useState(null)
+ const [name,N]=useState(localStorage.nickname?.slice(0,18)||'')
+ const [look,pick]=useState(0)
+ if(profile)return <Town profile={profile}/>
+ return <div className="world arrival"><a href="/">Exit</a><form className="atlas" onSubmit={e=>{
+  e.preventDefault();if(name.trim()){localStorage.nickname=name.trim();enter({name:name.trim(),look})}
+ }}>
+ <small>OPEN WORLD　/　APNA MOHALLA</small><h2>Choose your character</h2>
+ <input aria-label="Player name" placeholder="Your nickname" value={name} maxLength={18} onChange={e=>N(e.target.value)}/>
+ <div className="portraits">{looks.map(([title,shirt,skin,hair],i)=><button type="button" key={title} aria-pressed={look===i} onClick={()=>pick(i)}>
+ <svg viewBox="0 0 80 90" aria-hidden="true">
+ <path d="M8 90Q8 56 40 56T72 90Z" fill={shirt}/><path d="M14 76H66" stroke="#ffcf64" strokeWidth="6"/>
+ {i%2===1&&<ellipse cx="58" cy="44" rx="13" ry="22" fill={hair}/>}
+ <rect x="20" y="14" width="40" height="50" rx="18" fill={skin}/>
+ <path d="M18 32Q15 4 40 5Q65 4 62 32L54 22L24 26Z" fill={i===2?shirt:hair}/>
+ {i===2&&<rect x="12" y="21" width="51" height="6" fill={shirt}/>}
+ <circle cx="32" cy="36" r="2.4"/><circle cx="48" cy="36" r="2.4"/>
+ <path d="M34 48Q40 53 46 48" stroke="#52251e" strokeWidth="2.5" fill="none"/></svg>{title}</button>)}</div>
+ <button className="enter" disabled={!name.trim()}>Enter world →</button>
+ <p>Your nickname and avatar will be visible to other players.</p>
+ </form></div>
+}
+function Town({profile}){
+ const [state,update]=useState<any>({peers:[]})
+ const run=useRef(false),jump=useRef(false)
+ const [fast,change]=useState(false)
  const view=useRef(null),world=useRef(null),stick=useRef([0,0]),paused=useRef(false)
  const [open,show]=useState(false),[failed,fail]=useState(false)
  const [{x,z,yaw},report]=useState({x:0,z:9,yaw:0})
  function toggle(v){paused.current=v;show(v)}
  useEffect(()=>{
-  try{world.current=explore(view.current,stick,report,paused)}catch(e){console.error(e);fail(true)}
+  try{world.current=explore(view.current,stick,report,paused,profile,update,run,jump)}catch(e){console.error(e);fail(true)}
   const shortcut=e=>{if(e.code==='Escape')toggle(false);if(e.code==='KeyM'&&!e.repeat)toggle(!paused.current)}
   window.addEventListener('keydown',shortcut)
   return ()=>{window.removeEventListener('keydown',shortcut);world.current?.dispose()}
@@ -129,15 +162,17 @@ export default function World(){
  }
  return <div className="world">
  <canvas ref={view} aria-label="Apna Mohalla 3D world"/>
- <div className="district"><small>APNA MOHALLA</small><strong>{area?.[0]||'Colony Road'}</strong></div>
+ <div className="district"><small>APNA MOHALLA</small><strong>{area?.[0]||'Colony Road'}</strong><div className="onlineCount">{state.retry?'Reconnecting…':state.world?'World '+state.world+' · '+state.count+'/100 online':'Joining…'}</div></div>
  <a href="/">Exit</a>
  {failed?<div className="atlas">3D view unavailable. Enable WebGL 2 and reload.</div>:<>
  <button className="atlasBtn" onClick={()=>toggle(true)}>
  <svg viewBox="-51 -51 102 102">{places.map(([name,,cx,cz],i)=><rect key={name} x={cx-14} y={cz-14} width="28" height="28" rx="4" fill={['#eab768','#ff8657','#d29562','#ffdbaa','#ddb97a','#cf8972','#92ad62','#55adb7','#76a676'][i]}/>)}
+ {state.peers.map(p=><circle key={p.id} cx={p.x} cy={p.z} r="2.7" stroke="#143d44" fill="#fff"/>)}
  <path transform={'translate('+x+' '+z+') rotate('+(-yaw*180/Math.PI)+')'} d="M0-8L6 6 0 3-6 6Z" fill="#122b37" stroke="white" strokeWidth="2"/></svg>Map</button>
  <button className="stick" aria-label="Drag to walk" onPointerDown={e=>{e.currentTarget.setPointerCapture(e.pointerId);move(e)}} onPointerMove={move}
  onLostPointerCapture={e=>{stick.current=[0,0];e.currentTarget.firstChild.style.transform='none'}}><i/></button>
- <div className="hint">Drag to look · WASD or joystick to walk</div>
+ <div className="actions"><button aria-pressed={fast} onClick={()=>{run.current=!run.current;change(run.current)}}>{fast?'Running':'Run'}</button><button onClick={()=>jump.current=true}>Jump</button></div>
+ <div className="hint">Drag to look · WASD to walk · Shift to run · Space to jump</div>
  {open&&<div className="veil"><div className="atlas" role="dialog" aria-label="Town map">
  <button className="closeMap" onClick={()=>toggle(false)}>Close</button>
  <small>APNA MOHALLA　↑ N</small><h2>Where to?</h2>

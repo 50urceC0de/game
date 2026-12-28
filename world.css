@@ -27,3 +27,17 @@ body:has(.world) #root{transform:none;position:static;width:auto;height:auto}
 .atlas p{text-align:center;margin:12px 0 0}
 @media(max-width:590px){.world .hint{bottom:164px;font-size:11px}.atlas{padding:12px}}
 @media(max-height:400px){.atlas{padding:10px}.atlas h2{font-size:24px;margin:3px 0 6px}.atlas p{margin-top:4px}}
+.world.arrival{display:grid;place-items:center;background:radial-gradient(ellipse at 70% 85%,#ffd893,#61998e 49%,#163f4f);overflow:auto;touch-action:pan-y;padding:68px 0 14px}
+.arrival input{font-size:16px}
+.arrival .enter{width:100%;background:#ffbb42;box-shadow:0 4px #c56a24;color:#392b1b;font-size:17px}
+.arrival .enter:disabled{opacity:.6}
+.portraits{display:flex;gap:6px;margin:15px 0}
+.portraits button{background:#f4dfb8;border:2px solid transparent;padding:6px 2px}
+.portraits button[aria-pressed=true]{border-color:#c55b1c;background:#ffd272}
+.portraits svg{display:block;width:100%;max-height:106px;margin-bottom:6px}
+.onlineCount{color:#abeed1;font-size:12px;margin-top:4px}
+.actions{position:absolute;right:var(--edge);bottom:max(22px,env(safe-area-inset-bottom));display:flex;gap:6px}
+.actions button{min-height:50px;padding:8px 13px}
+.actions button[aria-pressed=true]{background:#ffbe4b;color:#122e36}
+.world .atlasBtn{bottom:auto;top:calc(max(16px,env(safe-area-inset-top)) + 48px)}
+@media(max-width:760px),(max-height:490px){.world .hint{display:none}.world .atlasBtn svg{width:70px}.district strong{font-size:17px}}

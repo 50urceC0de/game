@@ -1,0 +1,86 @@
+// Low-resolution, depth-tested fallback for browsers without a WebGL context.
+import * as T from 'three'
+export function software(canvas){
+ const ctx=canvas.getContext('2d')
+ let w,h,frame,pixels,depth,id
+ const pv=new T.Matrix4(),model=new T.Matrix4(),clip=new T.Matrix4(),color=new T.Color(),point=new T.Vector3()
+ function setSize(width,height){
+  const scale=Math.min(1,640/Math.max(width,height))
+  w=canvas.width=Math.max(1,Math.round(width*scale));h=canvas.height=Math.max(1,Math.round(height*scale))
+  frame=ctx.createImageData(w,h);pixels=new Uint32Array(frame.data.buffer);depth=new Float32Array(w*h)
+ }
+ function triangle(a,b,c,rgb){
+  const [x,y,z]=a,dx=b[0]-x,dy=b[1]-y,ex=c[0]-x,ey=c[1]-y
+  const det=dx*ey-dy*ex
+  if(det>=-.01)return
+  const l=Math.max(0,Math.ceil(Math.min(x,b[0],c[0]))),r=Math.min(w-1,Math.max(x,b[0],c[0]))
+  const top=Math.max(0,Math.ceil(Math.min(y,b[1],c[1]))),bottom=Math.min(h-1,Math.max(y,b[1],c[1]))
+  for(let j=top;j<=bottom;j++)for(let i=l;i<=r;i++){
+   const u=((i-x)*ey-(j-y)*ex)/det,v=((j-y)*dx-(i-x)*dy)/det
+   if(u<0||v<0||u+v>1)continue
+   const d=z+u*(b[2]-z)+v*(c[2]-z),k=j*w+i
+   if(d>depth[k]){depth[k]=d;pixels[k]=rgb}
+  }
+ }
+ function render(scene,camera){
+  scene.updateMatrixWorld();camera.updateMatrixWorld()
+  pv.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse)
+  depth.fill(0);pixels.fill(0xffb4e2ff)
+  const labels=[]
+  scene.traverseVisible(m=>{
+   if(m.isSprite){labels.push(m);return}
+   if(!m.isMesh)return
+   const geo=m.geometry,p=geo.attributes.position,idx=geo.index.array
+   const vertices=Array.from({length:p.count},()=>[0,0,0])
+   for(let i=0;i<(m.isInstancedMesh?m.count:1);i++){
+    if(m.isInstancedMesh){m.getMatrixAt(i,model);model.premultiply(m.matrixWorld);m.getColorAt(i,color)}
+    else{model.copy(m.matrixWorld);color.copy(m.material.color)}
+    clip.multiplyMatrices(pv,model)
+    const a=clip.elements
+    const radius=Math.abs(a[3])+Math.abs(a[7])+Math.abs(a[11])
+    if(a[15]+radius<.12||a[15]-radius>65)continue
+    const shade=[1,.84,.7].map(k=>{
+     const hex=color.clone().multiplyScalar(k).lerp(scene.background,Math.min(.72,Math.max(0,a[15]/80))).getHex()
+     return 0xff000000|((hex&255)<<16)|(hex&65280)|(hex>>16)
+    })
+    for(let j=0;j<p.count;j++){
+     const v=vertices[j],x=p.getX(j),y=p.getY(j),z=p.getZ(j)
+     const d=a[3]*x+a[7]*y+a[11]*z+a[15]
+     v[2]=1/(d||.000001)
+     v[0]=(1+(a[0]*x+a[4]*y+a[8]*z+a[12])*v[2])*w/2
+     v[1]=(1-(a[1]*x+a[5]*y+a[9]*z+a[13])*v[2])*h/2
+     v[3]=d
+    }
+    const project=v=>[(v[0]-w/2)*v[3],(v[1]-h/2)*v[3],v[3]]
+    for(let k=0;k<idx.length;k+=3){
+     const A=vertices[idx[k]],B=vertices[idx[k+1]],C=vertices[idx[k+2]],rgb=shade[geo.type==='BoxGeometry'?[1,2,0,2,1,2][Math.floor(k/6)]:0]
+     if(A[3]>=.12&&B[3]>=.12&&C[3]>=.12){triangle(A,B,C,rgb);continue}
+     if(Math.max(A[3],B[3],C[3])<.12)continue
+     const poly=[]
+     for(const [v,u] of [[A,B],[B,C],[C,A]]){
+      if(v[3]>=.12)poly.push(v)
+      if((v[3]<.12)!==(u[3]<.12)){
+       const t=(.12-v[3])/(u[3]-v[3]),s=project(v),e=project(u)
+       poly.push([w/2+(s[0]+(e[0]-s[0])*t)/.12,h/2+(s[1]+(e[1]-s[1])*t)/.12,1/.12])
+      }
+     }
+     for(let n=2;n<poly.length;n++)triangle(poly[0],poly[n-1],poly[n],rgb)
+    }
+   }
+  })
+  ctx.putImageData(frame,0,0)
+  for(const m of labels){
+   point.setFromMatrixPosition(m.matrixWorld).applyMatrix4(camera.matrixWorldInverse)
+   const d=-point.z
+   if(d<1)continue
+   point.applyMatrix4(camera.projectionMatrix)
+   const x=(1+point.x)*w/2,y=(1-point.y)*h/2,size=m.scale.x*h*camera.projectionMatrix.elements[5]/(2*d)
+   if(depth[Math.floor(y)*w+Math.floor(x)]>1/d+.005)continue
+   ctx.drawImage(m.material.map.image,x-size/2,y-size*.113,size,size*.226)
+  }
+ }
+ return {setSize,render,dispose(){},setAnimationLoop(fn){
+  cancelAnimationFrame(id)
+  if(fn){const tick=time=>{fn(time);id=requestAnimationFrame(tick)};id=requestAnimationFrame(tick)}
+ }}
+}

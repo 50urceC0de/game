@@ -3,7 +3,7 @@ import * as T from 'three'
 // World units are metres. North is negative Z. Last two values are arrival points.
 export const places=[
  ['Mohalla Chowk','Town square',0,0,0,9],
- ['Mela','Fairground',0,-34,0,-23],
+ ['Mela','Fairground',0,-34,0,-25],
  ['Kanche','Mitti Maidan',-34,-34,-34,-25],
  ['Patang','Rooftop',34,-34,34,-29],
  ['Gilli Danda','School ground',-34,0,-34,10],
@@ -64,7 +64,7 @@ export function buildTown(){
  for(let i=-48;i<=48;i+=8)for(const s of [-1,1]){
   house(i,s*55,7.8,8,4+Math.floor(rand()*3)*3,plaster[Math.floor(rand()*6)])
   house(s*55,i,8,7.8,4+Math.floor(rand()*3)*3,plaster[Math.floor(rand()*6)])
-  if(i%16===0){tree(i,s*49);tree(s*49,i)}
+  if(i%16===0){if(s<0||i>0)tree(i,s*49);tree(s*49,i)}
   ball(0x78a083,i*2,0,s*93,55,19+rand()*28,35)
   ball(0x78a083,s*93,0,i*2,35,25,55)
  }
@@ -104,7 +104,7 @@ export function buildTown(){
  for(const x of [-44,-24]){tree(x,-43);bench(x,-39)}
  // Rooftop with a continuous sloped approach from the south
  box(0xef996e,34,2,-35,20,4,18)
- box(cream,34,3.95,-35,20.2,.1,18.2)
+ box(cream,34,3.97,-35,20.2,.1,18.2)
  box(0xd89457,34,1.9,-22,4,.2,Math.sqrt(80),0,0,Math.atan(.5))
  for(const s of [-1,1]){
   box(red,34+s*9.8,4.34,-35,.4,.68,18)

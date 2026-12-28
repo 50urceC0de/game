@@ -1,9 +1,10 @@
+import world from "./api/world.js";
 import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
 import handler from "./api/room.js";
 createServer(async (req, res) => {
   const path = req.url.split("?")[0];
-  if (path === "/api/room") {
+  if (path === "/api/room" || path === "/api/world") {
     let raw = "";
     for await (const c of req) {
       raw += c;
@@ -22,7 +23,7 @@ createServer(async (req, res) => {
       res.setHeader("Content-Type", "application/json");
       res.end(JSON.stringify(o));
     };
-    return handler(req, res);
+    return (path === "/api/world" ? world : handler)(req, res);
   }
   try {
     if (path !== "/" && !/^\/assets\/[\w.-]+$/.test(path)) throw Error();
