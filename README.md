@@ -1,6 +1,8 @@
 # Nostalgia Game
 
-Choose Play Individual and scroll to Kanche, Patang, Gilli Danda, Boat Race, Cycle Race or Street Fight. Open World is inactive. For CPU games, choose your gear and press Play.
+Open World loads Apna Mohalla, a local 3D map. Walk with WASD, arrows or the thumbstick. Drag to rotate the camera. Open Map (M) to travel to the six game sites, Mela, Bagh or Mohalla Chowk. Reach the Patang roof via its south ramp. The fair rides and stalls are scenery. Shared sessions, spectators and in-world matches are future work.
+
+Choose Play Individual and scroll to Kanche, Patang, Gilli Danda, Boat Race, Cycle Race or Street Fight. For CPU games, choose your gear and press Play.
 
 For online games, create a room and share the invite link or room code. Street Fight uses private team links. Everyone selects their gear and taps Ready to play. Only the host can press Play once every seat is ready. Changing a selection clears readiness. Kanche soil is personal to each player.
 

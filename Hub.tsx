@@ -56,7 +56,7 @@ export function Home(){
  if(!ids.includes(game)&&!query.has('pick'))return <Shell back={null}><div className="welcome">
  <div className="kicker">★　 THE GULLY COLLECTION　 ★</div>
  <h1>Nostalgia<br/><em>Game</em></h1>
- <button disabled>Open World</button><button className="primary" onClick={()=>location.assign('/?pick=1')}>Play Individual　→</button>
+ <button onClick={()=>location.assign("/?world=1")}>Open World</button><button className="primary" onClick={()=>location.assign('/?pick=1')}>Play Individual　→</button>
  </div></Shell>
  return <Shell back={()=>location.assign(game?'/?pick=1':'/')}>
  {ids.includes(game)?<div className="sheet"><div className="badge"><Icon id={game}/></div><h2>{games[game]}</h2><p>Choose how to play</p>

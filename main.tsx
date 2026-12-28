@@ -527,7 +527,8 @@ function App() {
   );
 }
 const Fight=React.lazy(()=>import("./Fight"))
-const page=invite?<App/>:query.has('fight')||selected==='fight'&&query.has('mode')?
+const World=React.lazy(()=>import('./World'))
+const page=invite?<App/>:query.has('world')?<React.Suspense fallback={<main>Entering Apna Mohalla…</main>}><World/></React.Suspense>:query.has('fight')||selected==='fight'&&query.has('mode')?
  <React.Suspense fallback={<main>Loading…</main>}><Fight FullScreen={FullScreen}/></React.Suspense>:
  query.has('mode')&&Object.hasOwn(games,selected)?<App/>:<Home/>
 createRoot(document.getElementById('root')!).render(page)

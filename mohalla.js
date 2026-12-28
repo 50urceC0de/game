@@ -1,0 +1,220 @@
+import * as T from 'three'
+
+// World units are metres. North is negative Z. Last two values are arrival points.
+export const places=[
+ ['Mohalla Chowk','Town square',0,0,0,9],
+ ['Mela','Fairground',0,-34,0,-23],
+ ['Kanche','Mitti Maidan',-34,-34,-34,-25],
+ ['Patang','Rooftop',34,-34,34,-29],
+ ['Gilli Danda','School ground',-34,0,-34,10],
+ ['Street Fight','Purani Gali',34,0,34,10],
+ ['Cycle Race','Colony circuit',0,34,0,44],
+ ['Boat Race','Monsoon canal',34,34,28,43],
+ ['Bagh','Neighbourhood park',-34,34,-34,44]
+]
+export function buildTown(){
+ const town=new T.Group(),walls=[],batches=new Map()
+ let seed=486
+ const rand=()=>((seed=seed*16807%2147483647)/2147483647)
+ const shapes={box:new T.BoxGeometry(),round:new T.SphereGeometry(.5,10,7),disc:new T.CylinderGeometry(.5,.5,1,16),cone:new T.ConeGeometry(.5,1,16),ring:new T.TorusGeometry(1,.035,6,48)}
+ const material=new T.MeshStandardMaterial({roughness:.87})
+ const tmp=new T.Object3D()
+ function put(parent,type,color,x,y,z,w,h,d,rz=0,ry=0,rx=0){
+  if(!batches.has(parent))batches.set(parent,{})
+  const batch=batches.get(parent)
+  tmp.position.set(x,y,z);tmp.rotation.set(rx,ry,rz);tmp.scale.set(w,h,d);tmp.updateMatrix()
+  ;(batch[type]??=[]).push([tmp.matrix.clone(),new T.Color(color)])
+ }
+ const box=(...a)=>put(town,'box',...a),ball=(...a)=>put(town,'round',...a),disc=(...a)=>put(town,'disc',...a)
+ const wall=(x,z,w,d,h)=>walls.push({x,z,w,d,h})
+ const cream=0xffebbc,red=0xdf4930,blue=0x206887,ink=0x27383e,gold=0xffb828,wood=0x85462c,green=0x188976
+ const flags=[red,gold,green,cream,blue,0xe96891]
+ const plaster=[0xe09059,0xf8bf59,0x76b6ad,0xd77964,0xffd89b,0x7aa2bc]
+ function tree(x,z){
+  const h=3+rand()*1.7
+  disc(wood,x,h/2,z,.54,h,.54);wall(x,z,.55,.55,h)
+  for(let i=0;i<5;i++)ball([0x477d46,0x68a342,0x8db347,0x39785a,0x87ac46][i],x+Math.sin(i*5)*1.2,h+i*.39,z+Math.cos(i*5),3.6,3.4,3.7)
+ }
+ function house(x,z,w,d,h,c){
+  box(c,x,h/2,z,w,h,d);wall(x,z,w,d,h)
+  box(cream,x,h,z,w+.35,.29,d+.35)
+  box(ink,x+1,h+.85,z,1.1,1.5,1.1)
+  for(const s of [-1,1]){
+   const f=z+s*(d/2+.04)
+   box(wood,x,1.22,f,1.48,2.44,.13)
+   for(let j=0;j<h-1;j+=3.3)for(const side of [-1,1]){
+    const a=x+side*w*.31
+    box(blue,a,j+1.82,f,1.34,1.57,.14)
+    box(cream,a,j+2.66,f,1.7,.15,.62)
+    box(ink,a,j+1.82,f,.1,1.57,.2)
+   }
+   for(let j=1;j<h-1;j+=3.3)for(const side of [-1,1])
+    box(ink,x+s*(w/2+.03),j+.64,z+side*d*.25,.12,1.46,1.3)
+  }
+ }
+ box(0xb0ba66,0,-.45,0,240,.8,240)
+ box(0xb19270,0,-.18,0,104,.36,104)
+ for(const [, ,x,z] of places)box(0xe2b779,x,.008,z,28,.016,28)
+ for(const i of [-17,17]){
+  box(0x796b61,i,.013,0,6,.02,103);box(0x796b61,0,.014,i,103,.02,6)
+  for(let j=-48;j<50;j+=4){
+   box(cream,i,.03,j,.12,.02,1.8);box(cream,j,.03,i,1.8,.02,.12)
+  }
+ }
+ for(let i=-48;i<=48;i+=8)for(const s of [-1,1]){
+  house(i,s*55,7.8,8,4+Math.floor(rand()*3)*3,plaster[Math.floor(rand()*6)])
+  house(s*55,i,8,7.8,4+Math.floor(rand()*3)*3,plaster[Math.floor(rand()*6)])
+  if(i%16===0){tree(i,s*49);tree(s*49,i)}
+  ball(0x78a083,i*2,0,s*93,55,19+rand()*28,35)
+  ball(0x78a083,s*93,0,i*2,35,25,55)
+ }
+ for(const x of [-13,13])for(const z of [-46,-23,-11,11,23,46])tree(x,z)
+ for(const z of [-13,13])for(const x of [-45,-24,24,45])tree(x,z)
+ // Courtyard, fountain and radial paving
+ disc(0xbb6250,0,.035,0,20,.035,20);disc(cream,0,.06,0,18,.025,18)
+ disc(blue,0,.36,0,6,.67,6);disc(0x5dd0d6,0,.71,0,5.6,.05,5.6)
+ disc(cream,0,1.3,0,.7,2,.7);disc(blue,0,2.1,0,2.6,.36,2.6);ball(gold,0,2.6,0,.85,.85,.85)
+ wall(0,0,6,6,2.9)
+ function bench(x,z){
+  box(wood,x,.55,z,3,.18,.9);box(wood,x,1,z-.38,3,.64,.16)
+  for(const s of [-1,1])box(ink,x+s,.28,z,.2,.56,.72)
+  wall(x,z,3,.9,1.4)
+ }
+ for(const x of [-7,7])for(const z of [-6,6])bench(x,z)
+ function bunting(z,x=0,w=20){
+  for(const s of [-1,1])disc(wood,x+s*w/2,2.7,z,.15,5.4,.15)
+  for(let i=0;i<24;i++){
+   const u=(i+.5)/24,y=5.3-Math.sin(u*Math.PI),a=x+w*(u-.5)
+   box(wood,a,y,z,w/24+.05,.046,.045,-Math.cos(u*Math.PI)*Math.PI/w)
+   put(town,'cone',flags[i%6],a,y-.32,z,.56,.65,.08,Math.PI)
+  }
+ }
+ bunting(-9);bunting(11);bunting(-22);bunting(-30);bunting(6,34,11)
+ // School and earthen marble court
+ house(-34,-10,22,5,4.1,0xe69b47)
+ for(let i=-43;i<=-25;i+=3)disc(cream,i,1.72,-6,.36,3.44,.36)
+ box(red,-34,3.6,-6.5,22,.33,3.6)
+ box(0xbd8050,-34,.035,1,17,.035,11)
+ box(cream,-34,.06,4,5,.025,.12)
+ box(wood,-34,.18,2,.23,.23,2.7,0,.44)
+ box(cream,-33,.16,2,.15,.15,.62,0,-.31)
+ disc(0xbd8050,-34,.04,-34,22,.04,22)
+ for(const r of [5,9])put(town,'ring',cream,-34,.09,-34,r,r,.9,0,0,Math.PI/2)
+ for(let i=0;i<45;i++)ball(flags[i%6],-34+rand()*6-3,.24,-34+rand()*6-3,.35,.35,.35)
+ for(const x of [-44,-24]){tree(x,-43);bench(x,-39)}
+ // Rooftop with a continuous sloped approach from the south
+ box(0xef996e,34,2,-35,20,4,18)
+ box(cream,34,3.95,-35,20.2,.1,18.2)
+ box(0xd89457,34,1.9,-22,4,.2,Math.sqrt(80),0,0,Math.atan(.5))
+ for(const s of [-1,1]){
+  box(red,34+s*9.8,4.34,-35,.4,.68,18)
+  box(red,34+s*5.95,4.34,-26,7.9,.68,.4)
+  box(blue,34+s*6,1.6,-25.95,2,2,.16)
+ }
+ box(red,34,4.34,-44,20,.68,.4)
+ for(let i=0;i<8;i++){
+  const x=23+rand()*22,y=9+rand()*11,z=-36-rand()*10
+  box(flags[i%6],x,y,z,1.9,1.9,.055,.785)
+  box(cream,x,y,z+.05,.06,2.65,.05)
+  box(cream,x,y,z+.05,2.65,.06,.05)
+  for(let j=0;j<6;j++)box(flags[i%6],x+Math.sin(j)*.2,y-1.6-j*.36,z,.13,.46,.06,Math.cos(j)*.5)
+ }
+ // Old lane with shop shutters, awnings and fight markings
+ for(const s of [-1,1])for(let i=-1;i<=1;i++){
+  const x=34+s*9,z=i*8
+  house(x,z,7,7.9,5+(i+1)*1.6,plaster[i+2+s])
+  box(blue,x-s*3.56,1.5,z,.2,3,4.7)
+  for(let k=0;k<9;k++)box(k%2?red:cream,x-s*4.15,3.24,z+(k-4)*.57,1.6,.15,.58,s*.18)
+ }
+ put(town,'ring',cream,34,.07,0,4,4,.8,0,0,Math.PI/2)
+ // Cycle circuit and starting grid
+ disc(ink,0,.04,34,25,.04,24);disc(0x84a948,0,.08,34,16,.045,15)
+ for(let i=0;i<48;i++){
+  const a=i*Math.PI/24
+  box(i%2?red:cream,Math.sin(a)*12.5,.15,34+Math.cos(a)*12,1.62,.24,.32,0,a)
+ }
+ for(let i=0;i<8;i++)for(let j=0;j<2;j++)box((i+j)%2?cream:ink,j*.52,.09,41.9+i*.52,.52,.03,.52)
+ for(const x of [-3,3]){
+  for(const s of [-1,1])put(town,'ring',ink,x+s*.89,.6,39,.55,.55,1.8)
+  box(red,x,1.1,39,1.5,.15,.14)
+  for(const s of [-1,1])box(red,x+s*.74,.93,39,.12,1,.12,s*.4)
+  box(ink,x-.66,1.36,39,.52,.14,.23)
+ }
+ // Canal, bridge, paper boats
+ box(0x359eb0,34,.04,34,8,.05,28)
+ for(const s of [-1,1])box(0xa77559,34+4.2*s,.19,34,.4,.35,28)
+ for(let i=0;i<60;i++)box(0x94dccd,31+rand()*6,.077,21+rand()*26,rand()+.3,.02,.075)
+ for(let i=0;i<18;i++)box(wood,29.32+i*.55,.17,34,.51,.3,3.2)
+ for(const s of [-1,1]){
+  box(wood,34,1.14,34+s*1.56,10,.15,.16)
+  for(let i=-4;i<=4;i+=2)box(wood,34+i,.65,34+s*1.56,.14,1,.14)
+ }
+ for(let i=0;i<6;i++){
+  const x=32+i%3*2,z=24+Math.floor(i/3)*16
+  box(flags[i],x,.24,z,1.34,.3,.76)
+  put(town,'cone',cream,x,.65,z,.92,.64,.52)
+ }
+ // Mela gate and striped food carts
+ for(const x of [-4,4]){box(red,x,2.7,-23,.75,5.4,.75);wall(x,-23,.75,.75,5.4)}
+ box(red,0,5.2,-23,9,1.3,.8)
+ for(let i=-8;i<=8;i++)ball(gold,i*.49,5.84,-22.55,.24,.24,.24)
+ const signs=[]
+ for(let i=0;i<4;i++){
+  const x=[-10,-5,5,10][i],z=-28
+  box(flags[i],x,.68,z,3.8,1.36,2);wall(x,z,3.8,2,3.2)
+  for(const s of [-1,1])box(wood,x+s*1.72,2,z,.11,2,.12)
+  for(let j=0;j<10;j++){
+   box(j%2?cream:flags[i],x-1.98+j*.44,3,z,.45,.28,2.8,0,0,.16)
+   ball(j%2?cream:flags[i],x-1.98+j*.44,2.69,z+1.38,.45,.52,.19)
+   ball(i%2?gold:0xe67920,x-1.4+j*.31,1.48,z+.4,.32,.31,.34)
+  }
+  signs.push([['Jalebi','Pani Puri','Kulfi','Chaat'][i],x,2.12,z+1,2.9])
+ }
+ const wheel=new T.Group(),carousel=new T.Group(),gondolas=[]
+ town.add(wheel,carousel);wheel.position.set(-6,8.8,-41);carousel.position.set(7,0,-39)
+ wall(-6,-41,10,4,16);wall(7,-39,9,9,6)
+ for(const s of [-1,1])box(blue,-6+s*2,4.4,-41, .44,9.8,.65,s*.43)
+ for(const r of [5.8,6.6])put(wheel,'ring',cream,0,0,0,r,r,4)
+ for(let i=0;i<12;i++){
+  const a=i*Math.PI/6,x=Math.cos(a)*6.6,y=Math.sin(a)*6.6
+  put(wheel,'box',gold,x/2,y/2,0,6.6,.11,.12,a)
+  const cab=new T.Group();wheel.add(cab);gondolas.push(cab);cab.position.set(x,y,.56)
+  put(cab,'box',flags[i%6],0,-.67,0,1.65,.88,1.26)
+  put(cab,'box',cream,0,.5,0,1.75,.15,1.36)
+  for(const s of [-1,1])put(cab,'box',ink,s*.71,0,0,.08,1,.1)
+ }
+ disc(gold,-6,8.8,-40.6,2,.5,2,0,0,Math.PI/2)
+ disc(red,7,.32,-39,9,.6,9);disc(gold,7,3,-39,.68,6,.68)
+ put(town,'cone',red,7,5.2,-39,10,2.6,10)
+ for(let i=0;i<10;i++){
+  const a=i*Math.PI/5,x=Math.sin(a)*3,z=Math.cos(a)*3
+  put(carousel,'disc',gold,x,2.3,z,.13,3.6,.13)
+  put(carousel,'round',flags[i%6],x,1.48,z,1.78,.78,.72,0,a)
+  put(carousel,'round',cream,x+.74*Math.cos(a),1.99,z-.74*Math.sin(a),.59,.92,.52,0,a)
+  ball(cream,7+x*1.6,3.92,-39+z*1.6,.5,.5,.5)
+ }
+ box(0x91b857,-34,.033,34,27,.04,27)
+ for(const x of [-44,-38,-30,-24])for(const z of [25,39]){tree(x,z);bench(x,z+2)}
+ for(const [name,,x,z] of places)signs.push([name,x,name==='Patang'?6.5:name==='Mela'?5.2:3.6,name==='Mela'?-22.5:z+7,5.6])
+ for(const [parent,batch] of batches)for(const [kind,items] of Object.entries(batch)){
+  const mesh=new T.InstancedMesh(shapes[kind],material,items.length)
+  items.forEach(([m,c],i)=>{mesh.setMatrixAt(i,m);mesh.setColorAt(i,c)})
+  mesh.castShadow=mesh.receiveShadow=true;parent.add(mesh)
+ }
+ return {town,walls,signs,animate(t){
+  wheel.rotation.z=t*.13;for(const g of gondolas)g.rotation.z=-wheel.rotation.z
+  carousel.rotation.y=t*.44
+ }}
+}
+export function floorAt(x,z){
+ if(Math.abs(x-34)<9.5&&z>-43.5&&z<-26)return 4
+ if(Math.abs(x-34)<1.75&&z>=-26&&z<-18)return (-18-z)*.5
+ if(Math.abs(x-34)<5&&Math.abs(z-34)<1.4)return .32
+ return .08
+}
+export function canStep(walls,x,z,y){
+ if(Math.max(Math.abs(x),Math.abs(z))>50||Math.abs(floorAt(x,z)-y)>.46)return false
+ if(Math.abs(x-34)<10.3&&z>-44.3&&z<-25.75&&floorAt(x,z)<3.5)return false
+ if(Math.abs(x-34)<4.55&&z>19.9&&z<48.1&&Math.abs(z-34)>=1.4)return false
+ return !walls.some(b=>Math.abs(x-b.x)<b.w/2+.32&&Math.abs(z-b.z)<b.d/2+.32)
+}
