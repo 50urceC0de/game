@@ -14,3 +14,37 @@ test('automatic reaction files are present, with no playback from identical snap
   assert.equal(cue(game,after,after),undefined)
  }
 })
+
+import {readdirSync} from 'node:fs'
+import {shufflePicker,excerpt} from './reactions.js'
+test('all 65 MP3s are reachable, including explicit reactions in each game',()=>{
+ const files=readdirSync('public/assets/reactions').filter(n=>n.endsWith('.mp3'))
+ assert.equal(files.length,65)
+ assert.deepEqual(new Set(Object.values(clips).flat().map(n=>n+'.mp3')),new Set(files))
+ for(const event of ['miss','cut','overtaken','hit','out'])
+  assert.ok(clips[event].includes('non-stop-gali-in-hindi-south-indian'))
+ for(const game of ['cycle','boat'])
+  assert.equal(cue(game,{rank:1},{d:15,rank:2}),'overtaken')
+})
+test('shuffle covers each pool and avoids consecutive repeats',()=>{
+ const pick=shufflePicker(()=>.3)
+ let previous
+ for(const [event,list] of Object.entries(clips)){
+  for(let i=0;i<2;i++){
+   const round=list.map(()=>{
+    const name=pick(event)
+    assert.notEqual(name,previous)
+    previous=name
+    return name
+   })
+   assert.deepEqual(new Set(round),new Set(list))
+  }
+ }
+})
+test('loud dialogue is attenuated, skips silence and ends within the playback limit',()=>{
+ const samples=new Float32Array(6000).fill(1,1000)
+ const clip=excerpt({sampleRate:1000,getChannelData:()=>samples})
+ assert.equal(clip.start,.96)
+ assert.equal(clip.duration,3.5)
+ assert.ok(clip.level>0&&clip.level<.07)
+})
