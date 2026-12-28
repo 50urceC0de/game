@@ -44,3 +44,17 @@ body:has(.world) #root{transform:none;position:static;width:auto;height:auto}
 .world .district strong{position:static;text-shadow:none;color:inherit;line-height:1.25}
 .world .stick i{filter:none;margin:0}
 @media(max-width:375px){.world .district{padding:8px 10px}.world .actions button{padding:8px 10px}}
+.streetMap{background:#25434b;border-radius:9px}
+.waypoint{position:absolute;top:max(16px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:12px;background:#0b303aed;padding:8px 10px 8px 16px;border-radius:18px;color:#fff2ca;font-weight:800;white-space:nowrap}
+.waypoint>div>div{font-size:12px;color:#62ffdb}
+.waypoint b{font:900 32px/1 system-ui;color:#39ffd8}
+.waypoint button{border:0;background:#ffffff1a;font-size:20px;padding:4px 10px}
+.guideMap .districts{position:relative;aspect-ratio:1;grid-template-rows:repeat(3,1fr);gap:0;border:0;background:none}
+.guideMap .streetMap{position:absolute;inset:0;width:100%}
+.guideMap .districts button{position:relative;background:transparent;height:auto;color:white;text-shadow:0 1px 4px #00151f,0 0 3px #00151f;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.guideMap .districts button:hover{background:#092e3b44;outline:2px solid white}
+.guideMap .districts em{font-weight:bold}
+.guideMap{width:min(94vw,510px,calc(100dvh - 125px))}
+.guideMap .districts button[aria-current=true]{box-shadow:inset 0 0 0 2px white}
+@media(max-width:760px){.waypoint{left:var(--edge);transform:none;top:calc(max(16px,env(safe-area-inset-top)) + 88px);gap:6px;font-size:14px;padding:7px}.waypoint>div>div{font-size:11px}}
+@media(max-height:510px) and (orientation:landscape){.guideMap{width:min(94vw,580px);display:grid;grid-template-columns:1fr min(53vw,84dvh);gap:5px;align-items:center}.guideMap .districts{grid-column:2;grid-row:1/5}.guideMap .districts em{display:none}.guideMap h2{margin:0}.guideMap .closeMap{grid-row:4}.guideMap p{margin:0}.guideMap .districts button{font-size:12px}}

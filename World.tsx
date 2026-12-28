@@ -2,6 +2,7 @@ import React,{useEffect,useRef,useState} from 'react'
 import * as T from 'three'
 import {buildTown,places,floorAt,canStep} from './mohalla'
 import './world.css'
+import {directions} from './directions'
 import {software} from './software'
 import {avatar,residents,looks} from './residents'
 import {connectWorld} from './worldNet'
@@ -42,12 +43,8 @@ function explore(canvas,stick,report,paused,profile,update,run,jump){
  const pos=player.position,target=new T.Vector3(),dir=new T.Vector3(),ray=new T.Ray(),hit=new T.Vector3()
  const blockers=[...walls,{x:34,z:-35,w:20,d:18,h:4}].map(b=>new T.Box3(
   new T.Vector3(b.x-b.w/2-.18,0,b.z-b.d/2-.18),new T.Vector3(b.x+b.w/2+.18,b.h+.2,b.z+b.d/2+.18)))
- function travel(i){
-  const [,,cx,cz,x,z]=places[i]
-  height=velocity=0;pos.set(x,floorAt(x,z),z);player.rotation.y=yaw=Math.atan2(x-cx,z-cz);pitch=.24;next=0
- }
- travel(0)
- pos.x=Math.random()*5-2.5;pos.z=8+Math.random()*2
+ const guide=directions(scene,walls)
+ pos.set(Math.random()*5-2.5,.08,8+Math.random()*2)
  const net=connectWorld(profile,state=>{crowd.sync(state.peers);update(state)})
  function resize(){
   const w=canvas.clientWidth,h=canvas.clientHeight
@@ -104,10 +101,10 @@ function explore(canvas,stick,report,paused,profile,update,run,jump){
    const d=Math.hypot(m.position.x-pos.x,m.position.z-pos.z)
    m.visible=d<42 && (m.position.y<3 || d>4)
   }
+  if(now>=next){next=now+100;report({x:pos.x,z:pos.z,yaw,nav:guide.update(pos.x,pos.z,now)})}
   animate(now/1000);gl.render(scene,camera)
-  if(now>=next){next=now+100;report({x:pos.x,z:pos.z,yaw})}
  })
- return {travel,dispose(){
+ return {navigate:guide.select,dispose(){
   net.close();crowd.dispose();gl.setAnimationLoop(null)
   window.removeEventListener('resize',resize);window.removeEventListener('keydown',down)
   window.removeEventListener('keyup',up);window.removeEventListener('blur',reset)
@@ -144,7 +141,7 @@ function Town({profile}){
  const [fast,change]=useState(false)
  const view=useRef(null),world=useRef(null),stick=useRef([0,0]),paused=useRef(false)
  const [open,show]=useState(false),[failed,fail]=useState(false)
- const [{x,z,yaw},report]=useState({x:0,z:9,yaw:0})
+ const [{x,z,yaw,nav},report]=useState<any>({x:0,z:9,yaw:0,nav:null})
  function toggle(v){paused.current=v;show(v)}
  useEffect(()=>{
   try{world.current=explore(view.current,stick,report,paused,profile,update,run,jump)}catch(e){console.error(e);fail(true)}
@@ -160,24 +157,40 @@ function Town({profile}){
   const n=Math.max(32,Math.hypot(dx,dy))
   stick.current=[dx/n,dy/n];el.firstChild.style.transform='translate('+dx/n*32+'px,'+dy/n*32+'px)'
  }
+ const chart=<svg viewBox="-51 -51 102 102" className="streetMap">{places.map(([name,,cx,cz],i)=><rect key={name} x={cx-14} y={cz-14} width="28" height="28" rx="4" fill={['#eab768','#ff8657','#d29562','#ffdbaa','#ddb97a','#cf8972','#92ad62','#55adb7','#76a676'][i]}/>)}
+ <g fill="none" stroke="#fff3d7" strokeWidth=".6" strokeDasharray="2 2"><path d="M-17 -51V51M17 -51V51M-51 -17H51M-51 17H51"/></g>
+ <g fill="#183b43" opacity=".46">
+ <circle r="4"/><circle cx="-34" cy="-34" r="7"/>
+ <rect x="24" y="-44" width="20" height="18"/><rect x="32" y="-26" width="4" height="8"/>
+ <rect x="-45" y="-12" width="22" height="5"/><rect x="22" y="-12" width="7" height="24"/><rect x="39" y="-12" width="7" height="24"/>
+ <circle cy="34" r="10" stroke="#183b43" fill="none" strokeWidth="4"/>
+ <circle cx="-6" cy="-41" r="5"/><circle cx="7" cy="-39" r="4"/>
+ </g>
+ <path d="M34 20V48" stroke="#18678e" strokeWidth="8"/><path d="M29 34H39" stroke="#ffe2ae" strokeWidth="3"/>
+ {nav?.path.length>0&&<>
+ {[['#092e3b',4],['#00ffcf',2.2]].map(([color,width])=><polyline key={color} points={nav.path.map(p=>p.join(',')).join(' ')} fill="none" stroke={color} strokeWidth={width} strokeLinejoin="round"/>)}
+ <circle cx={nav.path.at(-1)[0]} cy={nav.path.at(-1)[1]} r="3.4" fill="#ffbf32" stroke="#102e39" strokeWidth="1.3"/></>}
+ {state.peers.map(p=><circle key={p.id} cx={p.x} cy={p.z} r="2.7" stroke="#143d44" fill="#fff"/>)}
+ <path transform={'translate('+x+' '+z+') rotate('+(-yaw*180/Math.PI)+')'} d="M0-8L6 6 0 3-6 6Z" fill="#122b37" stroke="white" strokeWidth="2"/></svg>
  return <div className="world">
  <canvas ref={view} aria-label="Apna Mohalla 3D world"/>
  <div className="district"><small>APNA MOHALLA</small><strong>{area?.[0]||'Colony Road'}</strong><div className="onlineCount">{state.retry?'Reconnecting…':state.world?'World '+state.world+' · '+state.count+'/100 online':'Joining…'}</div></div>
  <a href="/">Exit</a>
  {failed?<div className="atlas">3D view unavailable. Enable WebGL 2 and reload.</div>:<>
- <button className="atlasBtn" onClick={()=>toggle(true)}>
- <svg viewBox="-51 -51 102 102">{places.map(([name,,cx,cz],i)=><rect key={name} x={cx-14} y={cz-14} width="28" height="28" rx="4" fill={['#eab768','#ff8657','#d29562','#ffdbaa','#ddb97a','#cf8972','#92ad62','#55adb7','#76a676'][i]}/>)}
- {state.peers.map(p=><circle key={p.id} cx={p.x} cy={p.z} r="2.7" stroke="#143d44" fill="#fff"/>)}
- <path transform={'translate('+x+' '+z+') rotate('+(-yaw*180/Math.PI)+')'} d="M0-8L6 6 0 3-6 6Z" fill="#122b37" stroke="white" strokeWidth="2"/></svg>Map</button>
+ <button className="atlasBtn" onClick={()=>toggle(true)}>{chart}Map</button>
+ {nav&&<div className="waypoint" role="status">
+ {nav.metres&&<b style={{transform:'rotate('+(nav.bearing+yaw)+'rad)'}}>↑</b>}
+ <div>{nav.name}<div>{nav.arrived?'You have arrived':nav.metres?nav.metres+' m · Follow the trail':'Move to an open path'}</div></div>
+ <button aria-label="Clear route" onClick={()=>world.current.navigate(-1)}>×</button></div>}
  <button className="stick" aria-label="Drag to walk" onPointerDown={e=>{e.currentTarget.setPointerCapture(e.pointerId);move(e)}} onPointerMove={move}
  onLostPointerCapture={e=>{stick.current=[0,0];e.currentTarget.firstChild.style.transform='none'}}><i/></button>
  <div className="actions"><button aria-pressed={fast} onClick={()=>{run.current=!run.current;change(run.current)}}>{fast?'Running':'Run'}</button><button onClick={()=>jump.current=true}>Jump</button></div>
  <div className="hint">Drag to look · WASD to walk · Shift to run · Space to jump</div>
- {open&&<div className="veil"><div className="atlas" role="dialog" aria-label="Town map">
+ {open&&<div className="veil"><div className="atlas guideMap" role="dialog" aria-label="Town map">
  <button className="closeMap" onClick={()=>toggle(false)}>Close</button>
  <small>APNA MOHALLA　↑ N</small><h2>Where to?</h2>
- <div className="districts">{places.map(([name,desc,cx,cz],i)=><button key={name} style={{gridColumn:cx/34+2,gridRow:cz/34+2}} aria-current={area?.[0]===name} onClick={()=>{world.current.travel(i);toggle(false)}}>{name}<em>{desc}</em></button>)}</div>
- <p>Tap any location to travel there.</p></div></div>}
+ <div className="districts">{chart}{places.map(([name,desc,cx,cz],i)=><button key={name} style={{gridColumn:cx/34+2,gridRow:cz/34+2}} aria-current={area?.[0]===name} onClick={()=>{world.current.navigate(i);toggle(false)}}>{name}<em>{desc}</em></button>)}</div>
+ <p>Choose a destination, then walk along the highlighted route.</p></div></div>}
  </>}
  </div>
 }
