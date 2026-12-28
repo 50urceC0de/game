@@ -1,5 +1,5 @@
 import * as T from 'three'
-import {floorAt} from './mohalla'
+import {floorAt} from './mohalla.js'
 export const looks=[
  ['Veer','#ec5129','#bc6e43','#352428'],
  ['Meera','#176cba','#aa633e','#221c24'],

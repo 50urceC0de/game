@@ -1,3 +1,4 @@
+import {syncArena} from '../arena.js'
 import {createClient} from '@supabase/supabase-js'
 import {createHash,randomUUID} from 'node:crypto'
 const {SUPABASE_URL,SUPABASE_SERVICE_ROLE_KEY,VERCEL}=process.env
@@ -37,13 +38,16 @@ export function packet(b){
 export default async function handler(req,res){
  res.setHeader('Cache-Control','no-store')
  if(req.method!=='POST')return res.status(405).json({})
- let params
- try{params=packet(typeof req.body==='string'?JSON.parse(req.body):req.body)}
+ let params,body
+ try{body=typeof req.body==='string'?JSON.parse(req.body):req.body;params=packet(body)}
  catch{return res.status(400).json({error:'Invalid player'})}
  try{
-  if(!db&&!VERCEL)return res.json(memory(params))
-  const {data,error}=await db.rpc('mohalla_sync',params)
+  const {data,error}=!db&&!VERCEL?{data:memory(params)}:await db.rpc('mohalla_sync',params)
   if(error||!data)throw Error()
+  if(!params.leaving){
+   try{data.arena=await syncArena(db,data,params.p,body.command)}
+   catch(e){console.error('Arena',e.message);data.arenaError=true}
+  }
   return res.json(data)
  }catch{return res.status(503).json({error:'World temporarily unavailable'})}
 }

@@ -96,11 +96,8 @@ export function buildTown(){
  box(red,-34,3.6,-6.5,22,.33,3.6)
  box(0xbd8050,-34,.035,1,17,.035,11)
  box(cream,-34,.06,4,5,.025,.12)
- box(wood,-34,.18,2,.23,.23,2.7,0,.44)
- box(cream,-33,.16,2,.15,.15,.62,0,-.31)
  disc(0xbd8050,-34,.04,-34,22,.04,22)
  for(const r of [5,9])put(town,'ring',cream,-34,.09,-34,r,r,.9,0,0,Math.PI/2)
- for(let i=0;i<45;i++)ball(flags[i%6],-34+rand()*6-3,.24,-34+rand()*6-3,.35,.35,.35)
  for(const x of [-44,-24]){tree(x,-43);bench(x,-39)}
  // Rooftop with a continuous sloped approach from the south
  box(0xef996e,34,2,-35,20,4,18)
@@ -112,7 +109,7 @@ export function buildTown(){
   box(blue,34+s*6,1.6,-25.95,2,2,.16)
  }
  box(red,34,4.34,-44,20,.68,.4)
- for(let i=0;i<8;i++){
+ for(let i=0;i<2;i++){
   const x=23+rand()*22,y=9+rand()*11,z=-36-rand()*10
   box(flags[i%6],x,y,z,1.9,1.9,.055,.785)
   box(cream,x,y,z+.05,.06,2.65,.05)
@@ -134,12 +131,6 @@ export function buildTown(){
   box(i%2?red:cream,Math.sin(a)*12.5,.15,34+Math.cos(a)*12,1.62,.24,.32,0,a)
  }
  for(let i=0;i<8;i++)for(let j=0;j<2;j++)box((i+j)%2?cream:ink,j*.52,.09,41.9+i*.52,.52,.03,.52)
- for(const x of [-3,3]){
-  for(const s of [-1,1])put(town,'ring',ink,x+s*.89,.6,39,.55,.55,1.8)
-  box(red,x,1.1,39,1.5,.15,.14)
-  for(const s of [-1,1])box(red,x+s*.74,.93,39,.12,1,.12,s*.4)
-  box(ink,x-.66,1.36,39,.52,.14,.23)
- }
  // Canal, bridge, paper boats
  box(0x359eb0,34,.04,34,8,.05,28)
  for(const s of [-1,1])box(0xa77559,34+4.2*s,.19,34,.4,.35,28)
@@ -148,11 +139,6 @@ export function buildTown(){
  for(const s of [-1,1]){
   box(wood,34,1.14,34+s*1.56,10,.15,.16)
   for(let i=-4;i<=4;i+=2)box(wood,34+i,.65,34+s*1.56,.14,1,.14)
- }
- for(let i=0;i<6;i++){
-  const x=32+i%3*2,z=24+Math.floor(i/3)*16
-  box(flags[i],x,.24,z,1.34,.3,.76)
-  put(town,'cone',cream,x,.65,z,.92,.64,.52)
  }
  // Mela gate and striped food carts
  for(const x of [-4,4]){box(red,x,2.7,-23,.75,5.4,.75);wall(x,-23,.75,.75,5.4)}

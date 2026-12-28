@@ -1,0 +1,18 @@
+.arenaPanel{position:absolute;bottom:18px;left:50%;transform:translateX(-50%);background:#102f39f2;color:#fff1cf;border:1px solid #ffe9bf66;border-radius:18px;width:min(380px,calc(100vw - 320px));padding:12px;font-size:13px;box-shadow:0 5px 18px #1113;text-align:center}
+.arenaTitle,.versus,.matchButtons,.arenaPanel label{display:flex;gap:6px;align-items:center;justify-content:space-between}
+.arenaTitle b{font:700 19px Georgia}
+.arenaTitle small{font-size:10px;letter-spacing:.25px;overflow-wrap:anywhere}
+.versus{margin:8px 0}
+.versus div{flex:1;padding:5px 3px;background:#145786;border-radius:7px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.versus div+div{background:#a64121}
+.versus b{float:right;padding:0 6px}
+.world .arenaPanel button{padding:8px 5px;border-radius:10px;font-size:13px;min-height:39px}
+.world .matchButtons{flex-wrap:wrap}
+.world .matchButtons button{flex:1 0 auto}
+.world .matchButtons:not(:empty)+.matchButtons{margin-top:5px}
+.world .arenaPanel .playNow,.world .playing .matchButtons:not(:last-child) button{background:#ffbd47;color:#162b33}
+.arenaPanel input{flex:1;padding:3px;accent-color:#ffbf54}
+.arenaPanel progress{width:100%;accent-color:#57e5b8}
+@media(max-width:710px) and (orientation:portrait){.arenaPanel{bottom:156px;width:min(96vw,380px);padding:8px}.world.orbit .arenaPanel{bottom:max(15px,env(safe-area-inset-bottom))}}
+@media(orientation:landscape) and (max-height:510px){.arenaPanel{bottom:5px;padding:6px;width:min(340px,calc(100vw - 285px));max-height:64dvh;overflow:auto;touch-action:pan-y}.orbit .arenaPanel{width:min(330px,55vw)}.arenaTitle b{font-size:15px}.world .arenaPanel button{font-size:12px;padding:5px;min-height:33px}.versus{margin:4px 0}}
+.world.orbit .stick,.world.orbit .actions{display:none}

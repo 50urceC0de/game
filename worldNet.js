@@ -1,24 +1,28 @@
 export function connectWorld(profile,onUpdate){
  const token=crypto.randomUUID()
- let sleeping=false
+ let sleeping=false,active=false,seq=0,inFlight=false
+ const actions=[]
  let position={x:0,z:9,a:0,j:0},closed=false,timer,errors=0,last='',idle=0
- const payload=()=>JSON.stringify({...profile,...position,token})
+ const payload=()=>JSON.stringify({...profile,...position,token,command:actions[0]})
  async function tick(){
-  if(closed)return
-  sleeping=false
+  if(closed||inFlight)return
+  inFlight=true; sleeping=false
   const start=performance.now(),body=payload()
   try{
    const r=await fetch('/api/world',{method:'POST',headers:{'Content-Type':'application/json'},body,signal:AbortSignal.timeout(6000)})
    if(!r.ok)throw Error()
    const state=await r.json()
-   if(closed)return
+   if(closed){inFlight=false;return}
+   if(!state.arenaError&&actions[0]?.seq===JSON.parse(body).command?.seq)actions.shift()
+   active=!!state.arena
    onUpdate(state);errors=0
    idle=last===body?idle+1:0;last=body
   }catch{
-   if(closed)return
+   if(closed){inFlight=false;return}
    errors++;onUpdate({peers:[],retry:true})
   }
-  const delay=errors?Math.min(5000,500*2**errors):document.hidden?4000:idle>6?550:200
+  inFlight=false
+  const delay=errors?Math.min(5000,500*2**errors):document.hidden?4000:actions.length?0:active?200:idle>6?550:200
   sleeping=!errors&&idle>6&&!document.hidden
   timer=setTimeout(tick,Math.max(15,delay-(performance.now()-start)))
  }
@@ -30,7 +34,11 @@ export function connectWorld(profile,onUpdate){
  function resume(){if(closed){closed=false;tick()}}
  window.addEventListener('pagehide',leave);window.addEventListener('pageshow',resume)
  tick()
- return {move(x,z,a,j){
+ return {act(cmd){
+  if(closed||actions.length>=5)return
+  actions.push({...cmd,seq:++seq})
+  if(!inFlight){clearTimeout(timer);tick()}
+ },move(x,z,a,j){
   const round=n=>Math.round(n*100)/100
   const previous=position
   position={x:round(x),z:round(z),a:round(a),j:round(j)}

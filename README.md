@@ -1,6 +1,6 @@
 # Nostalgia Game
 
-Open World loads Apna Mohalla, a shared 3D map. Walk with WASD, arrows or the thumbstick. Drag to rotate the camera. Open Map (M) to set a walking waypoint for the six game sites, Mela, Bagh or Mohalla Chowk. Reach the Patang roof via its south ramp. The fair rides and stalls are scenery. Spectators and in-world matches are future work.
+Open World loads Apna Mohalla, a shared 3D map. Walk with WASD, arrows or the thumbstick. Drag to rotate the camera. Open Map (M) to set a walking waypoint for the six game sites, Mela, Bagh or Mohalla Chowk. Reach the Patang roof via its south ramp. The fair rides and stalls are scenery. Walk near a venue to watch its live match. Use Watch 360° to orbit, then Free view to walk again.
 
 Choose Play Individual and scroll to Kanche, Patang, Gilli Danda, Boat Race, Cycle Race or Street Fight. For CPU games, choose your gear and press Play.
 
@@ -34,3 +34,15 @@ Touch devices default to a fixed overhead view. Drag opposite your intended shot
 Apply world.sql once after schema.sql. The server uses the same Supabase environment as individual rooms. The client sends movement snapshots via POST /api/world every 200 ms while active, less often while idle. Service-only PostgreSQL sessions expire after 18 seconds of silence. Each tab has its own guest identity. A new arrival gets the lowest world with a vacancy, up to 100 seats. The server returns nearby players within 35 metres on each axis and a world-wide count. Shift runs, Space jumps. Mobile has Run and Jump controls. Without WebGL 2 a lower-resolution software renderer draws the same map.
 
 These are casual guest sessions, with client-reported positions. Capacity is a seat limit, not a production throughput guarantee. Monitor request rates and database load before a crowd event.
+
+## World games
+
+Every world has six independent two-seat arenas. The closest venue within 21 metres is streamed. The server advances the shared round on nearby player requests, using the existing nostalgia_rooms table. Empty venues consume no polling traffic. After a minute without updates, a fresh CPU match starts on approach.
+
+Join a CPU match to start a new 4.5-second countdown. A second guest can take the other seat before play. Join next reserves a seat for the following round. Stay nearby to keep a reservation. Leave match releases the seat immediately. After 12 seconds without arena updates, missing players are replaced by CPU. Rounds last up to 45 seconds.
+
+- Kanche uses aim, shot power and the marble physics engine. A stalled turn is taken automatically.
+- Patang uses Turn, Pull, Release and Jerk. The score shows lives.
+- Gilli Danda uses Lift followed by a timed Strike. The fielder taps Catch early to chase the landing.
+- Street Fight uses automatic approach. Punch, Kick, Guard, Grab or Escape. The score shows HP.
+- Cycle and Boat use repeated Pedal or Paddle taps. The score is metres out of 75.
