@@ -1,3 +1,4 @@
+import {launch,race} from "../boats.js"
 import {startGilli,playGilli,resolveGilli,leaveGilli} from "../gilli.js";
 import { advance, fly, launchKites } from "../kite.js";
 import { placeStarters } from "../positioning.js";
@@ -71,6 +72,7 @@ export async function action({
     if (!Number.isInteger(ground) || ground < 0 || ground >= grounds.length)
       throw Error("Choose a ground");
     s.ground = ground;
+    if(game==="boat") launch(s,Date.now());
     if(game==="gilli") startGilli(s);
     if(game==="kite") launchKites(s);
   }
@@ -86,6 +88,12 @@ export async function action({
   let seat = s.players.findIndex((p) => p.key === key);
   if (op === "resume" && seat < 0) return { joined: false };
   if (s.players[seat]?.left) throw Error("You left this round");
+  if(seat>=0 && s.game==="boat" && ["resume","sync","shoot"].includes(op)){
+    const turn=s.turn
+    race(s,seat,op==="shoot"?x:null,serial,Date.now())
+    if(turn!==s.turn||op==="shoot")await save(code,s,false)
+    if(op==="shoot")op="resume"
+  }
   if(seat>=0 && s.game==="gilli" && (op==="sync"||op==="resume"||op==="shoot")){
     const now=Date.now()
     const ended=resolveGilli(s,now)
@@ -119,12 +127,15 @@ export async function action({
       out: false,
     });
     placeStarters(s);
-    if(s.game==="kite") launchKites(s);
+    if(s.game==="boat") launch(s,Date.now()); if(s.game==="kite") launchKites(s);
     await save(code, s, create);
   } else if (op === "leave") {
     if (s.players.length < s.n) {
       s.players.splice(seat, 1);
       placeStarters(s);
+    } else if(s.game==="boat"){
+      s.players[seat].left=true
+      race(s,seat,null,null,Date.now())
     } else if(s.game==="gilli"){
       leaveGilli(s,seat)
     } else {
@@ -177,7 +188,7 @@ export async function action({
         },
       );
     }
-    if (op === "again") { placeStarters(s); if(s.game==="gilli") startGilli(s); if(s.game==="kite") launchKites(s); }
+    if (op === "again") { placeStarters(s); if(s.game==="gilli") startGilli(s); if(s.game==="boat") launch(s,Date.now()); if(s.game==="kite") launchKites(s); }
     await save(code, s, false);
   } else if (op === "sync" && rev === s.rev) return { same: true };
   return {

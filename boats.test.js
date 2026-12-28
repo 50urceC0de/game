@@ -1,0 +1,39 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {practiceBoats,standings,race,launch} from './boats.js'
+
+test('each tap propels a boat and friction brings it to rest even during a long pause',()=>{
+ const s=practiceBoats(2,'Me'),t=s.start
+ assert.equal(standings(s,t+100)[0].d,0)
+ race(s,0,[t,t,t+80],t,t+100)
+ const me=at=>standings(s,t+at).find(p=>p.i===0)
+ assert.ok(me(100).v>0)
+ assert.equal(me(1000).v,0)
+ assert.equal(me(10000).d,me(1000).d)
+ assert.ok(Math.abs(me(1000).d-.32)<1e-6)
+ assert.equal(standings(s,t+60000)[0].d,75)
+})
+test('online race ignores invalid strokes, finishes, and resets for rematch',()=>{
+ const s=practiceBoats(2,'Me'),t=s.start
+ s.local=false
+ race(s,0,[t-1,t+10000,NaN],t,t)
+ assert.equal(s.players[0].v,0)
+ for(let i=0;i<120&&s.turn>=0;i++){
+  const now=t+i*160
+  race(s,1,[now],t,now)
+ }
+ assert.equal(s.turn,-1)
+ assert.equal(standings(s,s.end)[0].i,1)
+ assert.equal(standings(s,s.end)[0].d,75)
+ launch(s,t+25000)
+ race(s,1,[s.start],t,s.start)
+ assert.equal(s.players[1].v,0)
+ assert.equal(s.turn,0)
+})
+test('ten seats can race and an abandoned room times out',()=>{
+ const s=practiceBoats(10,'Me')
+ assert.equal(standings(s,s.start+1000).length,10)
+ s.local=false
+ race(s,0,null,null,s.end)
+ assert.equal(s.turn,-1)
+})
