@@ -78,3 +78,4 @@
  .world .atlasBtn svg{width:52px}
  .world .atlasBtn{font-size:11px}
 }
+.world .melaAudio{position:absolute;right:calc(var(--edge) + 70px);top:max(16px,env(safe-area-inset-top));padding:9px 11px}

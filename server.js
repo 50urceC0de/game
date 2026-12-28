@@ -31,6 +31,7 @@ createServer(async (req, res) => {
       "Content-Type",
       path === "/"
         ? "text/html; charset=utf-8"
+        : path.endsWith(".mp3") ? "audio/mpeg"
         : path.endsWith(".webp")
           ? "image/webp"
           : path.endsWith(".css")

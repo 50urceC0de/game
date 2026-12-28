@@ -25,7 +25,18 @@ export function software(canvas){
  function render(scene,camera){
   scene.updateMatrixWorld();camera.updateMatrixWorld()
   pv.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse)
-  depth.fill(0);pixels.fill(0xffb4e2ff)
+  depth.fill(0)
+  const dusk=scene.userData.dusk||0
+  if(!dusk)pixels.fill(0xffb4e2ff)
+  else{
+   const sky=new T.Color(),sunset=new T.Color(0xff985d),night=new T.Color(0x382859)
+   const e=camera.matrixWorld.elements
+   for(let y=0;y<h;y++){
+    const elevation=(1-2*y/h)*e[5]/camera.projectionMatrix.elements[5]-e[9]
+    const hex=sky.copy(sunset).lerp(night,T.MathUtils.smoothstep(elevation,0,.46)).lerp(color.set(0xffe2b4),1-dusk).getHex()
+    pixels.fill(0xff000000|((hex&255)<<16)|(hex&65280)|(hex>>16),y*w,(y+1)*w)
+   }
+  }
   const labels=[]
   scene.traverseVisible(m=>{
    if(m.isSprite){labels.push(m);return}
@@ -41,8 +52,14 @@ export function software(canvas){
     if(a[15]+radius<.12||a[15]-radius>65)continue
     if(Math.abs(a[12])>a[15]+radius+Math.abs(a[0])+Math.abs(a[4])+Math.abs(a[8])||
        Math.abs(a[13])>a[15]+radius+Math.abs(a[1])+Math.abs(a[5])+Math.abs(a[9]))continue
+    const lit=m.material.isMeshBasicMaterial
+    if(dusk&&!lit){
+     const [x,z]=[model.elements[12],model.elements[14]]
+     const warmth=Math.max(0,1-Math.hypot(Math.abs(x)-7,z+26)/8)
+     color.r*=1+dusk*(warmth-.54);color.g*=1+dusk*(warmth*.46-.56);color.b*=1-.28*dusk
+    }
     const shade=[1,.84,.7].map(k=>{
-     const hex=color.clone().multiplyScalar(k).lerp(scene.background,Math.min(.72,Math.max(0,a[15]/80))).getHex()
+     const hex=color.clone().multiplyScalar(k).lerp(dusk?scene.fog.color:scene.background,lit&&dusk?0:Math.min(.72,Math.max(0,a[15]/80))).getHex()
      return 0xff000000|((hex&255)<<16)|(hex&65280)|(hex>>16)
     })
     for(let j=0;j<p.count;j++){

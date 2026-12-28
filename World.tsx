@@ -1,3 +1,5 @@
+import {evening} from './melaEvening'
+import {ambience} from './melaAudio'
 import React,{useEffect,useRef,useState} from 'react'
 import * as T from 'three'
 import {buildTown,places,floorAt,canStep} from './mohalla'
@@ -16,7 +18,7 @@ import {software} from './software'
 import {avatar,residents,looks} from './residents'
 import {connectWorld} from './worldNet'
 
-function explore(canvas,stick,report,paused,profile,update,run,jump,orbit){
+function explore(canvas,stick,report,paused,profile,update,run,jump,orbit,audio){
  const context=canvas.getContext('webgl2',{antialias:true})
  const gl=context?new T.WebGLRenderer({canvas,context,antialias:true}):software(canvas)
  if(context){
@@ -33,7 +35,9 @@ function explore(canvas,stick,report,paused,profile,update,run,jump,orbit){
  sun.shadow.mapSize.set(2048,2048);sun.shadow.normalBias=.055
  const {town,signs,walls,animate,anchors}=buildTown()
  const riders=fairRiders(anchors)
- scene.add(town,sun,new T.HemisphereLight(0xfff6e1,0xffdbc0,1.64))
+ const sky=new T.HemisphereLight(0xfff6e1,0xffdbc0,1.64)
+ scene.add(town,sun,sky)
+ const festival=evening(scene,sun,sky,!!context)
  const markers=[]
  for(const [label,x,y,z,width] of signs){
   const c=document.createElement('canvas');c.width=512;c.height=116
@@ -152,7 +156,7 @@ function explore(canvas,stick,report,paused,profile,update,run,jump,orbit){
    markers.forEach(m=>m.visible=false)
   }
   if(now>=next){next=now+100;report({x:pos.x,z:pos.z,yaw,food,nav:guide.update(pos.x,pos.z,now)})}
-  animate(riders.clock(now))
+  const time=riders.clock(now);animate(time);audio.volume(festival.draw(time,pos))
   if(riders.seated){
    player.visible=false
    markers.forEach(m=>m.visible=false)
@@ -168,7 +172,7 @@ function explore(canvas,stick,report,paused,profile,update,run,jump,orbit){
   },
   eat(){if(meal?.phase==='hold'){meal=advanceFood(meal,performance.now(),true);reset();player.rotation.y=Math.PI;height=velocity=0;next=0}},
   dispose(){
-  net.close();crowd.dispose();gl.setAnimationLoop(null)
+  festival.dispose();net.close();crowd.dispose();gl.setAnimationLoop(null)
   observer.disconnect();window.removeEventListener('resize',reset);window.removeEventListener('keydown',down)
   window.removeEventListener('keyup',up);window.removeEventListener('blur',reset)
   scene.traverse((m:any)=>{m.geometry?.dispose();m.material?.map?.dispose();m.material?.dispose();if(m.isInstancedMesh)m.dispose()})
@@ -179,9 +183,11 @@ export default function World(){
  const [profile,enter]=useState(null)
  const [name,N]=useState(localStorage.nickname?.slice(0,18)||'')
  const [look,pick]=useState(0)
- if(profile)return <Town profile={profile}/>
+ const sound=useRef(null)
+ useEffect(()=>()=>sound.current?.close(),[])
+ if(profile)return <Town profile={profile} audio={sound.current}/>
  return <div className="world arrival"><a href="/">Exit</a><form className="atlas" onSubmit={e=>{
-  e.preventDefault();if(name.trim()){localStorage.nickname=name.trim();enter({name:name.trim(),look})}
+  e.preventDefault();if(name.trim()){localStorage.nickname=name.trim();sound.current=ambience();enter({name:name.trim(),look})}
  }}>
  <small>OPEN WORLD　/　APNA MOHALLA</small><h2>Choose your character</h2>
  <input aria-label="Player name" placeholder="Your nickname" value={name} maxLength={18} onChange={e=>N(e.target.value)}/>
@@ -198,7 +204,8 @@ export default function World(){
  <p>Your nickname and avatar will be visible to other players.</p>
  </form></div>
 }
-function Town({profile}){
+function Town({profile,audio}){
+ const [muted,setMuted]=useState(audio.muted)
  const [state,update]=useState<any>({peers:[]})
  const orbit=useRef(false)
  const [watch,setWatch]=useState(false)
@@ -211,7 +218,7 @@ function Town({profile}){
  const [{x,z,yaw,nav,food},report]=useState<any>({x:0,z:9,yaw:0,nav:null})
  function toggle(v){paused.current=v;show(v)}
  useEffect(()=>{
-  try{world.current=explore(view.current,stick,report,paused,profile,update,run,jump,orbit)}catch(e){console.error(e);fail(true)}
+  try{world.current=explore(view.current,stick,report,paused,profile,update,run,jump,orbit,audio)}catch(e){console.error(e);fail(true)}
   const shortcut=e=>{if(e.code==='Escape')toggle(false);if(e.code==='KeyM'&&!e.repeat)toggle(!paused.current)}
   window.addEventListener('keydown',shortcut)
   return ()=>{window.removeEventListener('keydown',shortcut);world.current?.dispose()}
@@ -246,6 +253,7 @@ function Town({profile}){
  <canvas ref={view} aria-label="Apna Mohalla 3D world"/>
  <div className="district"><small>APNA MOHALLA</small><strong>{area?.[0]||'Colony Road'}</strong><div className="onlineCount">{state.retry?'Reconnecting…':state.world?'World '+state.world+' · '+state.count+'/100 online':'Joining…'}</div></div>
  <a href="/">Exit</a>
+ <button className="melaAudio" aria-label="Mute Mela ambience" aria-pressed={muted} onClick={()=>setMuted(audio.toggle())}>{muted?'🔇':'🔊'}</button>
  {failed?<div className="atlas">3D view unavailable. Enable WebGL 2 and reload.</div>:<>
  {!riding&&<button className="atlasBtn" onClick={()=>toggle(true)}>{chart}Map</button>}
  {nav&&<div className="waypoint" role="status">
