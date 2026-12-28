@@ -1,3 +1,4 @@
+import {stage} from './magic.js'
 import {stalls} from './streetFood.js'
 import {buildFair} from './fairModel.js'
 import * as T from 'three'
@@ -12,7 +13,8 @@ export const places=[
  ['Street Fight','Purani Gali',34,0,34,10],
  ['Cycle Race','Colony circuit',0,34,0,44],
  ['Boat Race','Monsoon canal',34,34,28,43],
- ['Bagh','Neighbourhood park',-34,34,-34,44]
+ ['Bagh','Neighbourhood park',-34,34,-34,44],
+ ['Jaadu Show','Mela gate',...stage,9,-19]
 ]
 export function buildTown(){
  const town=new T.Group(),walls=[],batches=new Map()
@@ -56,7 +58,7 @@ export function buildTown(){
  }
  box(0xb0ba66,0,-.45,0,240,.8,240)
  box(0xb19270,0,-.18,0,104,.36,104)
- for(const [, ,x,z] of places)box(0xe2b779,x,.008,z,28,.016,28)
+ for(const [, ,x,z] of places.slice(0,9))box(0xe2b779,x,.008,z,28,.016,28)
  for(const i of [-17,17]){
   box(0x796b61,i,.013,0,6,.02,103);box(0x796b61,0,.014,i,103,.02,6)
   for(let j=-48;j<50;j+=4){
@@ -147,6 +149,7 @@ export function buildTown(){
  box(red,0,5.2,-23,9,1.3,.8)
  for(let i=-8;i<=8;i++)ball(gold,i*.49,5.84,-22.55,.24,.24,.24)
  const signs=[]
+ wall(...stage,4.12,1.68,2.8)
  for(let i=0;i<4;i++){
   const x=stalls[i].x,z=-28
   box(flags[i],x,.68,z,3.8,1.36,2);wall(x,z,3.8,2,3.2)
@@ -183,7 +186,7 @@ export function buildTown(){
  }
  box(0x91b857,-34,.033,34,27,.04,27)
  for(const x of [-44,-38,-30,-24])for(const z of [25,39]){tree(x,z);bench(x,z+2)}
- for(const [name,,x,z] of places)signs.push([name,x,name==='Patang'?6.5:name==='Mela'?5.2:3.6,name==='Mela'?-22.5:z+7,5.6])
+ for(const [name,,x,z] of places.slice(0,9))signs.push([name,x,name==='Patang'?6.5:name==='Mela'?5.2:3.6,name==='Mela'?-22.5:z+7,5.6])
  const fair=buildFair({town,put,wall,signs,wheel,carousel,gondolas})
  for(const [parent,batch] of batches)for(const [kind,items] of Object.entries(batch)){
   const mesh=new T.InstancedMesh(shapes[kind],material,items.length)

@@ -1,3 +1,4 @@
+import {magician,stage} from './magic'
 import {evening} from './melaEvening'
 import {ambience} from './melaAudio'
 import React,{useEffect,useRef,useState} from 'react'
@@ -39,6 +40,8 @@ function explore(canvas,stick,report,paused,profile,update,run,jump,orbit,audio)
  const sky=new T.HemisphereLight(0xfff6e1,0xffdbc0,1.64)
  scene.add(town,sun,sky)
  const festival=evening(scene,sun,sky,!!context)
+ const perform=magician(scene)
+ signs.push(['Jaadu Show',stage[0],3.52,stage[1],4])
  const markers=[]
  for(const [label,x,y,z,width] of signs){
   const c=document.createElement('canvas');c.width=512;c.height=116
@@ -128,6 +131,7 @@ function explore(canvas,stick,report,paused,profile,update,run,jump,orbit,audio)
   player.children.at(-1).visible=!food
   market.draw('local',player,food)
   net.move(pos.x,pos.z,player.rotation.y,height,food)
+  const magic=perform(now,pos,!riders.seated&&!orbit.current&&!meal)
   target.copy(pos);target.y+=1.38
   dir.set(Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),Math.cos(yaw)*Math.cos(pitch))
   ray.set(target,dir)
@@ -138,6 +142,15 @@ function explore(canvas,stick,report,paused,profile,update,run,jump,orbit,audio)
   for(const m of markers){
    const d=Math.hypot(m.position.x-pos.x,m.position.z-pos.z)
    m.visible=d<42 && (m.position.y<3 || d>4)
+  }
+  if(magic){
+   // Leave movement and camera rotation available while watching.
+   if(pos.z>stage[1]&&Math.abs(Math.sin(yaw))<.6&&Math.cos(yaw)>0){
+    camera.position.lerp(target,.58)
+    camera.position.x+=1.55
+    camera.lookAt(target.x-.55,target.y,target.z-2.6)
+   }
+   markers.forEach(m=>m.visible=false)
   }
   const current=games.draw(now,dt)
   if(current&&orbit.current){
@@ -156,8 +169,8 @@ function explore(canvas,stick,report,paused,profile,update,run,jump,orbit,audio)
    camera.lookAt(target);player.visible=true
    markers.forEach(m=>m.visible=false)
   }
-  if(now>=next){next=now+100;report({x:pos.x,z:pos.z,yaw,food,nav:guide.update(pos.x,pos.z,now)})}
-  const time=riders.clock(now);animate(time);audio.volume(festival.draw(time,pos))
+  if(now>=next){next=now+100;report({magic,x:pos.x,z:pos.z,yaw,food,nav:guide.update(pos.x,pos.z,now)})}
+  const time=riders.clock(now);animate(time);audio.volume(festival.draw(time,pos)*(magic ? .17 : 1))
   if(riders.seated){
    player.visible=false
    markers.forEach(m=>m.visible=false)
@@ -209,7 +222,7 @@ function Town({profile,audio}){
  const [fast,change]=useState(false)
  const view=useRef(null),world=useRef(null),stick=useRef([0,0]),paused=useRef(false)
  const [open,show]=useState(false),[failed,fail]=useState(false)
- const [{x,z,yaw,nav,food},report]=useState<any>({x:0,z:9,yaw:0,nav:null})
+ const [{x,z,yaw,nav,food,magic},report]=useState<any>({x:0,z:9,yaw:0,nav:null})
  function toggle(v){paused.current=v;show(v)}
  useEffect(()=>{
   try{world.current=explore(view.current,stick,report,paused,profile,update,run,jump,orbit,audio)}catch(e){console.error(e);fail(true)}
@@ -219,7 +232,7 @@ function Town({profile,audio}){
  },[])
  const riding=state.fair?.seats.some(p=>p.id===state.id)
  const fair=state.fair&&(riding||inFair({x,z}))
- const area=places.find(p=>Math.abs(x-p[2])<14&&Math.abs(z-p[3])<14)
+ const area=places.slice(0,9).find(p=>Math.abs(x-p[2])<14&&Math.abs(z-p[3])<14)
  function move(e){
   const el=e.currentTarget
   if(!el.hasPointerCapture(e.pointerId))return
@@ -228,9 +241,10 @@ function Town({profile,audio}){
   const n=Math.max(32,Math.hypot(dx,dy))
   stick.current=[dx/n,dy/n];el.firstChild.style.transform='translate('+dx/n*32+'px,'+dy/n*32+'px)'
  }
- const chart=<svg viewBox="-51 -51 102 102" className="streetMap">{places.map(([name,,cx,cz],i)=><rect key={name} x={cx-14} y={cz-14} width="28" height="28" rx="4" fill={['#eab768','#ff8657','#d29562','#ffdbaa','#ddb97a','#cf8972','#92ad62','#55adb7','#76a676'][i]}/>)}
+ const chart=<svg viewBox="-51 -51 102 102" className="streetMap">{places.slice(0,9).map(([name,,cx,cz],i)=><rect key={name} x={cx-14} y={cz-14} width="28" height="28" rx="4" fill={['#eab768','#ff8657','#d29562','#ffdbaa','#ddb97a','#cf8972','#92ad62','#55adb7','#76a676'][i]}/>)}
  <g fill="none" stroke="#fff3d7" strokeWidth=".6" strokeDasharray="2 2"><path d="M-17 -51V51M17 -51V51M-51 -17H51M-51 17H51"/></g>
  <g fill="#183b43" opacity=".46">
+ <circle cx="9" cy="-22" r="2.8" fill="#fff"/>
  <circle r="4"/><circle cx="-34" cy="-34" r="7"/>
  <rect x="24" y="-44" width="20" height="18"/><rect x="32" y="-26" width="4" height="8"/>
  <rect x="-45" y="-12" width="22" height="5"/><rect x="22" y="-12" width="7" height="24"/><rect x="39" y="-12" width="7" height="24"/>
@@ -245,7 +259,9 @@ function Town({profile,audio}){
  <path transform={'translate('+x+' '+z+') rotate('+(-yaw*180/Math.PI)+')'} d="M0-8L6 6 0 3-6 6Z" fill="#122b37" stroke="white" strokeWidth="2"/></svg>
  return <div className={watch||riding||(food&&food.phase!=='hold')?"world orbit":"world"}>
  <canvas ref={view} aria-label="Apna Mohalla 3D world"/>
- <div className="district"><small>APNA MOHALLA</small><strong>{area?.[0]||'Colony Road'}</strong><div className="onlineCount">{state.retry?'Reconnecting…':state.world?'World '+state.world+' · '+state.count+'/100 online':'Joining…'}</div></div>
+ {magic&&!muted&&!open?<iframe className="magicFilm" title="Jaadugar Sikandar · Tap play for original sound"
+ src="https://www.youtube-nocookie.com/embed/M0Ocl_iMK1s?autoplay=1&playsinline=1&rel=0"
+ allow="autoplay; encrypted-media; picture-in-picture" referrerPolicy="strict-origin-when-cross-origin" allowFullScreen/>:<div className="district"><small>APNA MOHALLA</small><strong>{magic?'Jaadu Show':area?.[0]||'Colony Road'}</strong><div className="onlineCount">{state.retry?'Reconnecting…':state.world?'World '+state.world+' · '+state.count+'/100 online':'Joining…'}</div></div>}
  <a href="/">Exit</a>
  <button className="melaAudio" aria-label="Mute Mela ambience" aria-pressed={muted} onClick={()=>setMuted(audio.toggle())}>{muted?'🔇':'🔊'}</button>
  {failed?<div className="atlas">3D view unavailable. Enable WebGL 2 and reload.</div>:<>
@@ -258,12 +274,12 @@ function Town({profile,audio}){
  onLostPointerCapture={e=>{stick.current=[0,0];e.currentTarget.firstChild.style.transform='none'}}><i/></button>
  <div className="actions"><button aria-pressed={fast} onClick={()=>{run.current=!run.current;change(run.current)}}>{fast?'Running':'Run'}</button><button onClick={()=>jump.current=true}>Jump</button></div>
  {(food||(fair&&!riding))&&<FoodPanel stall={counterAt(x,z)} meal={food} order={item=>world.current.order(item)} eat={()=>world.current.eat()}/>}
- {food?null:fair?<RidePanel state={state} act={cmd=>world.current?.act(cmd)}/>:state.arena?<ArenaPanel key={state.arena.game} match={state.arena} watch={watch} setWatch={focus} act={cmd=>world.current?.act(cmd)}/>:<div className="hint">{state.arenaError?'Match reconnecting…':'Walk to a game zone to watch or play'}</div>}
+ {magic?<div className="hint">Jaadu Show · {muted?"Sound off":"Tap ▶ if silent"}</div>:food?null:fair?<RidePanel state={state} act={cmd=>world.current?.act(cmd)}/>:state.arena?<ArenaPanel key={state.arena.game} match={state.arena} watch={watch} setWatch={focus} act={cmd=>world.current?.act(cmd)}/>:<div className="hint">{state.arenaError?'Match reconnecting…':'Walk to a game zone to watch or play'}</div>}
  {open&&<div className="veil"><div className="atlas guideMap" role="dialog" aria-label="Town map">
  <button className="closeMap" onClick={()=>toggle(false)}>Close</button>
  <small>APNA MOHALLA　↑ N</small><h2>Where to?</h2>
- <div className="districts">{chart}{places.map(([name,desc,cx,cz],i)=><button key={name} style={{gridColumn:cx/34+2,gridRow:cz/34+2}} aria-current={area?.[0]===name} onClick={()=>{focus(false);world.current.navigate(i);toggle(false)}}>{name}<em>{desc}</em></button>)}</div>
- <p>Choose a destination, then walk along the highlighted route.</p></div></div>}
+ <div className="districts">{chart}{places.slice(0,9).map(([name,desc,cx,cz],i)=><button key={name} style={{gridColumn:cx/34+2,gridRow:cz/34+2}} aria-current={area?.[0]===name} onClick={()=>{focus(false);world.current.navigate(i);toggle(false)}}>{name}<em>{desc}</em></button>)}</div>
+ <button className="magicRoute" onClick={()=>{focus(false);world.current.navigate(9);toggle(false)}}>✦ Jaadu Show · Mela gate</button></div></div>}
  </>}
  </div>
 }
