@@ -1,3 +1,4 @@
+import {startGilli,playGilli,resolveGilli,leaveGilli} from "../gilli.js";
 import { advance, fly, launchKites } from "../kite.js";
 import { placeStarters } from "../positioning.js";
 import { grounds } from "../grounds.js";
@@ -48,7 +49,7 @@ export async function action({
   token,
   name,
   n,
-  game, x, y, mode,
+  game, x, y, mode, serial,
   ground = 0,
   rev,
   angle,
@@ -70,6 +71,7 @@ export async function action({
     if (!Number.isInteger(ground) || ground < 0 || ground >= grounds.length)
       throw Error("Choose a ground");
     s.ground = ground;
+    if(game==="gilli") startGilli(s);
     if(game==="kite") launchKites(s);
   }
   if (!s) throw Error("Room not found");
@@ -84,6 +86,13 @@ export async function action({
   let seat = s.players.findIndex((p) => p.key === key);
   if (op === "resume" && seat < 0) return { joined: false };
   if (s.players[seat]?.left) throw Error("You left this round");
+  if(seat>=0 && s.game==="gilli" && (op==="sync"||op==="resume"||op==="shoot")){
+    const now=Date.now()
+    const ended=resolveGilli(s,now)
+    if(!ended&&op==="shoot")playGilli(s,seat,{mode,x,y,serial},now)
+    if(ended||op==="shoot")await save(code,s,false)
+    if(op==="shoot")op="resume"
+  }
   if(seat>=0 && s.game==="kite" && s.players.length===s.n && s.turn>=0){
     const before=s.clock
     advance(s,Date.now())
@@ -103,6 +112,7 @@ export async function action({
     seat = s.players.length;
     s.players.push({
       name: name.trim(),
+      ...(s.game==="gilli"?{catches:0}:{}),
       key,
       wallet: 0,
       pos: [0, s.r + 0.45],
@@ -115,6 +125,8 @@ export async function action({
     if (s.players.length < s.n) {
       s.players.splice(seat, 1);
       placeStarters(s);
+    } else if(s.game==="gilli"){
+      leaveGilli(s,seat)
     } else {
       const player = s.players[seat];
       player.left = true;
@@ -165,11 +177,12 @@ export async function action({
         },
       );
     }
-    if (op === "again") { placeStarters(s); if(s.game==="kite") launchKites(s); }
+    if (op === "again") { placeStarters(s); if(s.game==="gilli") startGilli(s); if(s.game==="kite") launchKites(s); }
     await save(code, s, false);
   } else if (op === "sync" && rev === s.rev) return { same: true };
   return {
     ...s,
+    serverTime:Date.now(),
     frames: op === "resume" ? null : s.frames,
     code,
     seat,

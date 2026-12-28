@@ -1,3 +1,5 @@
+import {Gilli} from "./Gilli"
+import {gilliPractice,practiceStep,practiceHit} from "./gilli.js"
 import { Sky, Practice } from "./Sky";
 import { grounds } from "./grounds.js";
 import React, { useState as state, useEffect, useRef } from "react";
@@ -74,6 +76,7 @@ function FullScreen() {
 }
 function App() {
   const [kite,pick]=state(new URLSearchParams(location.search).get("game")==="kite");
+  const [gilli,selectGilli]=state(new URLSearchParams(location.search).get("game")==="gilli")
   const [practice,train]=state(false);
   const [resume, resuming] = state(!!invite);
   const [options, toggle] = state(false);
@@ -159,6 +162,11 @@ function App() {
           touches.current.clear(); pinch.current=null
           return
         }
+        if(s.game==="gilli"){
+          if(op==="again")set(gilliPractice(n,name))
+          if(op==="shoot")set(practiceHit(s,shot,Date.now()))
+          E("");return
+        }
         const cpu=await import("./kanchaCPU.js")
         if(op==="again"){
           F(false);set(cpu.practiceRound(s.n,soil??s.ground,name))
@@ -173,7 +181,7 @@ function App() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          op, game:kite?"kite":"kancha",
+          op, game:gilli?"gilli":kite?"kite":"kancha",
           name,
           token,
           n,
@@ -206,9 +214,10 @@ function App() {
           const stored = localStorage.getItem("soil:" + v.code);
           if (stored !== null && grounds[+stored]) choose(+stored);
         }
+        if(v.game==="gilli")v.offset=v.serverTime-Date.now()
         set(v);
         F(!!v.frames);
-        history.replaceState(null, "", "?room=" + v.code + (v.game==="kite"?"&game=kite":""));
+        history.replaceState(null, "", "?room=" + v.code + (v.game==="gilli"?"&game=gilli":v.game==="kite"?"&game=kite":""));
       }
       if (op !== "sync") E("");
     } catch (e) {
@@ -248,11 +257,16 @@ function App() {
     if (!s || s.local) return;
     const id = setInterval(() => {
       if (!moving && !busy) send("sync");
-    }, s.game==="kite" && full && s.turn>=0 ? 450 : 900);
+    }, s.game==="gilli" && full && s.turn>=0 ? 420 : s.game==="kite" && full && s.turn>=0 ? 450 : 900);
     return () => clearInterval(id);
   }, [s, moving, busy]);
   useEffect(() => {
-    if (full && s.game!=="kite" && (s.turn >= 0 || moving))
+    if(!s?.local||s.game!=="gilli"||busy||s.turn<0||(!s.flight&&s.turn===0))return
+    const timer=setTimeout(()=>set(practiceStep(s,Date.now())),s.flight?Math.max(0,s.flight.end-Date.now()+25):1700)
+    return ()=>clearTimeout(timer)
+  },[s,busy])
+  useEffect(() => {
+    if (full && s.game!=="gilli" && s.game!=="kite" && (s.turn >= 0 || moving))
       return field(
         el.current,
         {
@@ -267,7 +281,7 @@ function App() {
       );
   }, [s, soil, fixed]);
   useEffect(()=>{
-    if(!s?.local||moving||busy||options||!s.players[s.turn]?.cpu)return
+    if(!s?.local||s.game==="gilli"||moving||busy||options||!s.players[s.turn]?.cpu)return
     const timer=setTimeout(()=>send("shoot"),850)
     return ()=>clearTimeout(timer)
   },[s,moving,busy,options])
@@ -307,7 +321,7 @@ function App() {
         <FullScreen />
         {s && (
           <>
-            {s.game!=="kite" && <button
+            {s.game!=="gilli" && s.game!=="kite" && <button
               disabled={moving || busy}
               aria-expanded={options}
               onClick={() => {
@@ -364,9 +378,9 @@ function App() {
             <i />
             <i />
           </aside>}
-          {s ? <small>{s.game==="kite"?"PATANG":"KANCHE"}</small> :
-          <div className="gamepick"><button className={!kite?"on":""} onClick={()=>pick(false)}>Kanche</button><button className={kite?"on":""} onClick={()=>pick(true)}>🪁 Patang</button></div>}
-          <h1>{s ? "Gather the gang." : kite?"पेच लड़ाएँ?":"चल, खेलें?"}</h1>
+          {s ? <small>{s.game==="gilli"?"GILLI DANDA":s.game==="kite"?"PATANG":"KANCHE"}</small> :
+          <div className="gamepick"><button className={!kite&&!gilli?"on":""} onClick={()=>{pick(false);selectGilli(false)}}>Kanche</button><button className={kite?"on":""} onClick={()=>{pick(true);selectGilli(false)}}>🪁 Patang</button><button className={gilli?"on":""} onClick={()=>{pick(false);selectGilli(true)}}>Gilli Danda</button></div>}
+          <h1>{s ? "Gather the gang." : gilli?"गिल्ली डंडा":kite?"पेच लड़ाएँ?":"चल, खेलें?"}</h1>
           {!s ? (
             <>
               <label>
@@ -378,7 +392,7 @@ function App() {
                   onChange={(e) => N(e.target.value)}
                 />
               </label>
-              <label>Players · {kite?"3 kites each":"20 marbles each"}</label>
+              <label>Players · {gilli?"3 hits or caught out":kite?"3 kites each":"20 marbles each"}</label>
               <nav>
                 {[2, 3, 4].map((i) => (
                   <button
@@ -400,10 +414,10 @@ function App() {
                 />
               </nav>
               <div className="grounds intro">
-                {kite?<p>Tap to turn · Double tap to pull · Hold and release for a jerk · ↓ Pull · ↑ Give line · 3 pulls then ↑ for a rush.</p>
+                {gilli?<p>Swipe up to hit. Everyone else taps the blue ring to catch. A catch ends the innings. Distance earns runs.</p>:kite?<p>Tap to turn · Double tap to pull · Hold and release for a jerk · ↓ Pull · ↑ Give line · 3 pulls then ↑ for a rush.</p>
                   :<GroundPicker ground={ground} selectGround={selectGround} />}
                 <button className="practice" disabled={busy||!Number.isInteger(n)||n<2||n>10}
-                  onClick={()=>kite?train(true):startCPU()}>
+                  onClick={()=>gilli?set(gilliPractice(n,name)):kite?train(true):startCPU()}>
                   {Number.isInteger(n)&&n>=2&&n<=10?`Practice vs CPU · You + ${n-1} bot${n===2?"":"s"}`:"Select 2–10 players"}
                 </button>
               </div>
@@ -428,7 +442,7 @@ function App() {
           ) : (
             <>
               <h2>{s.code}</h2>
-              <p>{s.game==="kite"?"Patang · 3 kites each":"Ground · "+grounds[soil ?? s.ground ?? 0][0]}</p>
+              <p>{s.game==="gilli"?"Gilli Danda · Everyone fields":s.game==="kite"?"Patang · 3 kites each":"Ground · "+grounds[soil ?? s.ground ?? 0][0]}</p>
               <button
                 className="go"
                 onClick={async () => {
@@ -450,7 +464,7 @@ function App() {
             </>
           )}
         </section>
-      ) : s.game==="kite" ? <Sky s={s} busy={busy} move={(x,y,mode)=>send("shoot",{x,y,mode})} again={()=>send("again")}/> : (
+      ) : s.game==="gilli" ? <Gilli s={s} send={send} busy={busy}/> : s.game==="kite" ? <Sky s={s} busy={busy} move={(x,y,mode)=>send("shoot",{x,y,mode})} again={()=>send("again")}/> : (
         <>
           <nav className="scores">
             {s.players.map((p, i) => (

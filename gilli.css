@@ -1,0 +1,13 @@
+.gilli>canvas{width:100%;height:100%;touch-action:none}
+.gilli::after{display:none}
+.gscore,.ghint{position:absolute;pointer-events:none;color:white;font:700 12px system-ui}
+.gscore{top:9px;left:9px;display:grid;gap:3px}
+.gscore div{padding:4px 8px;border-radius:6px}
+.ghint{bottom:8px;left:50%;transform:translateX(-50%);background:#172e31e8;border-radius:12px;text-align:center;padding:7px 14px;width:max-content;max-width:70%}
+.ghint small{display:block;color:#ffda89;margin-top:3px}
+.gilli section{position:relative;overflow:auto;max-height:95%;touch-action:pan-y}
+.gamepick{width:100%;position:relative}
+.gamepick button{flex:1;white-space:nowrap}
+main section:has(.gamepick) aside{display:none}
+@media(max-height:450px),(pointer:coarse){.gscore{font-size:10px}.gscore div{padding:3px 6px}}
+.gtime{height:3px;background:#77ffec;transform-origin:left;margin-top:5px;border-radius:3px}
