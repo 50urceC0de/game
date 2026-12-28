@@ -93,7 +93,7 @@ export function buildFoodMarket(scene){
  function draw(id,body,m){
   if(!m){clear(id);return}
   let o=guests.get(id)
-  const skin=body.children.at(-1).material.color
+  const skin=body.userData.arin?new T.Color(0xefa875):body.children.at(-1).material.color
   if(!o||o.item!==m.item){
    clear(id)
    const group=new T.Group(),food=dish(m.item)
@@ -108,7 +108,7 @@ export function buildFoodMarket(scene){
   const t=clamp(m.age/handoff),progress=eating?clamp(m.age/duration):0
   const cycle=progress*3%1,lift=eating?ease(cycle/.39)*(1-ease((cycle-.59)/.38)):0
   const reach=receiving?Math.sin(Math.PI*t):0
-  const shoulder=vec(.35,1.32,0)
+  const shoulder=body.userData.arin?vec(.19,1.25,0):vec(.35,1.32,0)
   const hand=vec(.36,1.1,-.51).lerp(vec(.1,1.48,-.357),lift)
   hand.lerp(vec(.23,1.44,-.64),reach)
   const elbow=vec(.46,.98,-.18).lerp(vec(.4,1.13,-.39),lift).lerp(vec(.39,1.24,-.33),reach)

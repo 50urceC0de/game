@@ -1,3 +1,5 @@
+import {fitFighter} from './arin'
+import {arinId} from './gear'
 import {ragdoll} from './ragdoll'
 import * as T from 'three'
 import {mergeGeometries} from 'three/examples/jsm/utils/BufferGeometryUtils.js'
@@ -101,6 +103,7 @@ function model(scene,p){
   return {side,arm,fore,thigh,shin}
  })
  bake(head);bake(chest)
+ if(p.asset===arinId)fitFighter(chest,head,limbs)
  const height=[1.03,.99,1.06,1][look%4]
  root.scale.set(1+(look%3)*.055,height,1)
  let fall=null

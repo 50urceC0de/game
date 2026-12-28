@@ -15,6 +15,7 @@ import ArenaPanel from './ArenaPanel'
 import {liveScene} from './liveScene'
 import {directions} from './directions'
 import {software} from './software'
+import {arinId,characterOrder} from './gear'
 import {avatar,residents,looks} from './residents'
 import {connectWorld} from './worldNet'
 
@@ -182,7 +183,7 @@ function explore(canvas,stick,report,paused,profile,update,run,jump,orbit,audio)
 export default function World(){
  const [profile,enter]=useState(null)
  const [name,N]=useState(localStorage.nickname?.slice(0,18)||'')
- const [look,pick]=useState(0)
+ const [look,pick]=useState(arinId)
  const sound=useRef(null)
  useEffect(()=>()=>sound.current?.close(),[])
  if(profile)return <Town profile={profile} audio={sound.current}/>
@@ -191,15 +192,15 @@ export default function World(){
  }}>
  <small>OPEN WORLD　/　APNA MOHALLA</small><h2>Choose your character</h2>
  <input aria-label="Player name" placeholder="Your nickname" value={name} maxLength={18} onChange={e=>N(e.target.value)}/>
- <div className="portraits">{looks.map(([title,shirt,skin,hair],i)=><button type="button" key={title} aria-pressed={look===i} onClick={()=>pick(i)}>
- <svg viewBox="0 0 80 90" aria-hidden="true">
+ <div className="portraits">{characterOrder.map(i=>{const [title,shirt,skin,hair]=looks[i];return <button type="button" key={title} aria-pressed={look===i} onClick={()=>pick(i)}>
+ {i===arinId?<svg viewBox="0 0 80 90"><image href="/assets/arin.png" width="80" height="90"/></svg>:<svg viewBox="0 0 80 90" aria-hidden="true">
  <path d="M8 90Q8 56 40 56T72 90Z" fill={shirt}/><path d="M14 76H66" stroke="#ffcf64" strokeWidth="6"/>
  {i%2===1&&<ellipse cx="58" cy="44" rx="13" ry="22" fill={hair}/>}
  <rect x="20" y="14" width="40" height="50" rx="18" fill={skin}/>
  <path d="M18 32Q15 4 40 5Q65 4 62 32L54 22L24 26Z" fill={i===2?shirt:hair}/>
  {i===2&&<rect x="12" y="21" width="51" height="6" fill={shirt}/>}
  <circle cx="32" cy="36" r="2.4"/><circle cx="48" cy="36" r="2.4"/>
- <path d="M34 48Q40 53 46 48" stroke="#52251e" strokeWidth="2.5" fill="none"/></svg>{title}</button>)}</div>
+ <path d="M34 48Q40 53 46 48" stroke="#52251e" strokeWidth="2.5" fill="none"/></svg>}{title}</button>})}</div>
  <button className="enter" disabled={!name.trim()}>Enter world →</button>
  <p>Your nickname and avatar will be visible to other players.</p>
  </form></div>

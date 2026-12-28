@@ -1,11 +1,11 @@
 import React,{useState,useRef,useEffect} from 'react'
-import {games,paints,shades,fighters} from './gear'
+import {games,paints,shades,fighters,arinId,characterOrder} from './gear'
 import {grounds} from './grounds'
 import './hub.css'
 const ids=Object.keys(games)
 const captions=['Glass marbles','Rooftop duels','Lift & strike','Monsoon sprint','Kainchi sprint','Team battle']
 export function useGear(game){
- const [asset,select]=useState(()=>Number(localStorage.getItem('kit:'+game))||0)
+ const [asset,select]=useState(()=>Number(localStorage.getItem('kit:'+game)??(game==='fight'?arinId:0))||0)
  return [asset,(i)=>{localStorage.setItem('kit:'+game,String(i));select(i)}] as const
 }
 function Icon({id,color='#fc7038',index=0}){
@@ -73,7 +73,7 @@ export function Gear({game,asset,select,soil=0,ground=null,locked=false}){
  {game==='gilli'?<svg viewBox="0 0 100 100"><path fill={paints[asset]} d="M33 12Q50 30 67 12L94 31 82 50 72 44V90H28V44L18 50 6 31Z"/></svg>:<Icon id={game} color={paints[asset]}/>}
  </div>}
  <b>{({kancha:'Kancha color',kite:'Patang',boat:'Paper boat',cycle:'Cycle & jersey',gilli:'Jersey',fight:'Fighter'})[game]} · {fight?fighters[asset]:shades[asset]}</b></div>
- <div className="swatches">{(fight?fighters:shades).map((n,i)=><button key={n} title={n} aria-label={n} disabled={locked} aria-pressed={asset===i} onClick={()=>select(i)} style={{'--tone':paints[i]} as any}>{fight?<><Icon id="fight" index={i}/>{n}</>:<span/>}</button>)}</div>
+ <div className="swatches">{(fight?characterOrder:shades.map((_,i)=>i)).map(i=>{const n=(fight?fighters:shades)[i];return <button key={n} title={n} aria-label={n} disabled={locked} aria-pressed={asset===i} onClick={()=>select(i)} style={{'--tone':paints[i]} as any}>{fight?<>{i===arinId?<svg viewBox="0 0 100 100"><image href="/assets/arin.png" width="100" height="100"/></svg>:<Icon id="fight" index={i}/>}{n}</>:<span/>}</button>})}</div>
  </div>
 }
 export function Setup({game,online,name,N,n,M,asset,select,soil,ground,play,join,code,C,busy,err}){

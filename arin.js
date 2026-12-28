@@ -1,0 +1,65 @@
+import * as T from 'three'
+import parts from './arinData.js'
+
+// World faces -Z. Street fighters face +Z and have separate elbow/knee pivots.
+function piece(name,x,y,world=true,half=0){
+ const xyz=[],colors=[],index=[],tone=new T.Color()
+ for(const [hex,vertices,faces] of parts[name]){
+  const offset=xyz.length/3
+  tone.setHex(hex)
+  for(let j=0;j<vertices.length;j+=3){
+   xyz.push(vertices[j]/1000-x,vertices[j+1]/1000-y,vertices[j+2]/1000)
+   colors.push(tone.r,tone.g,tone.b)
+  }
+  for(let j=0;j<faces.length;j+=3){
+   const a=faces[j],b=faces[j+1],c=faces[j+2]
+   const mid=vertices[a*3+1]+vertices[b*3+1]+vertices[c*3+1]
+   if(half&&half!==(mid>=(name.startsWith('arm')?3030:1290)?1:-1))continue
+   index.push(offset+a,offset+b,offset+c)
+  }
+ }
+ const g=new T.BufferGeometry()
+ g.setAttribute('position',new T.Float32BufferAttribute(xyz,3))
+ g.setAttribute('color',new T.Float32BufferAttribute(colors,3))
+ g.setIndex(index);g.computeVertexNormals()
+ if(world)g.rotateY(Math.PI)
+ const mesh=new T.Mesh(g,new T.MeshStandardMaterial({vertexColors:true}))
+ mesh.castShadow=true
+ return mesh
+}
+export function arin(){
+ const player=new T.Group(),arms=[],legs=[]
+ player.userData.arin=true
+ player.add(piece('body',0,0),piece('head',0,0))
+ for(const side of [-1,1]){
+  const leg=piece('leg'+(-side),-side*.1,.82),arm=piece('arm'+(-side),-side*.19,1.25)
+  leg.position.set(side*.1,.82,0);arm.position.set(side*.19,1.25,0)
+  player.add(leg,arm);legs.push(leg);arms.push(arm)
+ }
+ return {player,pose(step,speed){
+  const swing=Math.sin(step)*speed*.085
+  legs[0].rotation.x=arms[1].rotation.x=swing
+  legs[1].rotation.x=arms[0].rotation.x=-swing
+ }}
+}
+export function fitFighter(chest,head,limbs){
+ function replace(parent,mesh){
+  for(const m of [...parent.children])if(m.isMesh){
+   parent.remove(m);m.geometry.dispose();m.material.dispose()
+  }
+  parent.add(mesh)
+ }
+ replace(chest,piece('body',0,.855,false))
+ replace(head,piece('head',0,1.585,false))
+ for(const {side,arm,fore,thigh,shin} of limbs){
+  arm.position.set(side*.19,.395,0);fore.position.y=-.24
+  thigh.position.y=-.035;shin.position.y=-.39
+  replace(arm,piece('arm'+side,side*.19,1.25,false,1))
+  replace(fore,piece('arm'+side,side*.19,1.01,false,-1))
+  replace(thigh,piece('leg'+side,side*.101,.82,false,1))
+  replace(shin,piece('leg'+side,side*.101,.43,false,-1))
+  for(const [parent,r,color] of [[fore,.051,0xefa875],[shin,.076,0x355782]]){
+   parent.add(new T.Mesh(new T.SphereGeometry(r,10,8),new T.MeshStandardMaterial({color})))
+  }
+ }
+}

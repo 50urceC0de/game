@@ -5,6 +5,10 @@ export function seatedAvatar(look){
  const {player}=avatar(look)
  player.scale.setScalar(.86)
  player.position.y=-.60
+ if(player.userData.arin){
+  for(const m of player.children.slice(2))m.rotation.x=m.position.y<1?1.44:.89
+  return player
+ }
  for(const m of player.children){
   if(m.position.y===.39){
    m.position.y=.76;m.position.z=-.30;m.rotation.x=1.44

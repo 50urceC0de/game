@@ -1,3 +1,5 @@
+import {arin} from './arin.js'
+import {arinId} from './gear.js'
 import {advanceFood,foodPacket} from './streetFood.js'
 import * as T from 'three'
 import {floorAt} from './mohalla.js'
@@ -5,9 +7,11 @@ export const looks=[
  ['Veer','#ec5129','#bc6e43','#352428'],
  ['Meera','#176cba','#aa633e','#221c24'],
  ['Arjun','#008572','#85492e','#211d1a'],
- ['Tara','#90368c','#cf8550','#47241e']
+ ['Tara','#90368c','#cf8550','#47241e'],
+ ['Arin','#faf8f5','#efa875','#211b20']
 ]
 export function avatar(look){
+ if(look===arinId)return arin()
  const [,shirt,skin,hair]=looks[look]
  const player=new T.Group(),limbs=[]
  function part(color,x,y,z,w,h,d,round=false){
@@ -48,6 +52,11 @@ export function residents(scene,market){
   const m=new T.InstancedMesh(g,new T.MeshStandardMaterial(),1200)
   m.count=0;m.frustumCulled=false;scene.add(m);return m
  })
+ const arinGroups=templates[arinId].player.children.map(part=>{
+  const batch=new T.InstancedMesh(part.geometry,part.material,100)
+  batch.count=0;batch.frustumCulled=false;scene.add(batch);return batch
+ })
+ const batches=groups.concat(arinGroups)
  const active=new Map()
  function drop(p){market.clear(p.goal.id);scene.remove(p.tag);p.tag.material.map.dispose();p.tag.material.dispose()}
  return {sync(peers){
@@ -63,7 +72,7 @@ export function residents(scene,market){
    row.meal=p.food?{...p.food,start:performance.now()-p.food.age}:null
   }
  },draw(dt,pos){
-  for(const g of groups)g.count=0
+  for(const g of batches)g.count=0
   const now=performance.now()
   for(const row of active.values()){
    const p=row.goal,dist=Math.hypot(p.x-row.x,p.z-row.z)
@@ -81,14 +90,19 @@ export function residents(scene,market){
    row.meal=advanceFood(row.meal,now)
    market.draw(p.id,player,foodPacket(row.meal,now))
    player.updateMatrixWorld()
-   for(const m of player.children){
+   for(const [i,m] of player.children.entries()){
     if(row.meal&&m===player.children.at(-1))continue
+    if(p.look===arinId){
+     const batch=arinGroups[i]
+     batch.setMatrixAt(batch.count++,m.matrixWorld)
+     continue
+    }
     const batch=groups[Number(m.geometry.type==='SphereGeometry')]
     batch.setMatrixAt(batch.count,m.matrixWorld)
     batch.setColorAt(batch.count++,m.material.color)
    }
   }
-  for(const g of groups){g.instanceMatrix.needsUpdate=true;if(g.instanceColor)g.instanceColor.needsUpdate=true}
+  for(const g of batches){g.instanceMatrix.needsUpdate=true;if(g.instanceColor)g.instanceColor.needsUpdate=true}
  },dispose(){
   active.forEach(drop)
   templates.forEach(t=>t.player.children.forEach(m=>{m.geometry.dispose();m.material.dispose()}))
