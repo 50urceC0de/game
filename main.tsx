@@ -385,7 +385,7 @@ function App() {
             <i />
           </aside>}
           {s ? <small>{s.game==="cycle"?"CYCLE RACE":s.game==="boat"?"BOAT RACE":s.game==="gilli"?"GILLI DANDA":s.game==="kite"?"PATANG":"KANCHE"}</small> :
-          <div className="gamepick"><button className={!cycle&&!boat&&!kite&&!gilli?"on":""} onClick={()=>{selectCycle(false);selectBoat(false);pick(false);selectGilli(false)}}>Kanche</button><button className={kite?"on":""} onClick={()=>{selectCycle(false);selectBoat(false);pick(true);selectGilli(false)}}>🪁 Patang</button><button className={gilli?"on":""} onClick={()=>{selectCycle(false);selectBoat(false);pick(false);selectGilli(true)}}>Gilli Danda</button><button className={boat?"on":""} onClick={()=>{selectCycle(false);selectBoat(true);pick(false);selectGilli(false)}}>Boat Race</button><button className={cycle?"on":""} onClick={()=>{selectCycle(true);selectBoat(false);pick(false);selectGilli(false)}}>Cycle Race</button></div>}
+          <div className="gamepick"><button className={!cycle&&!boat&&!kite&&!gilli?"on":""} onClick={()=>{selectCycle(false);selectBoat(false);pick(false);selectGilli(false)}}>Kanche</button><button className={kite?"on":""} onClick={()=>{selectCycle(false);selectBoat(false);pick(true);selectGilli(false)}}>🪁 Patang</button><button className={gilli?"on":""} onClick={()=>{selectCycle(false);selectBoat(false);pick(false);selectGilli(true)}}>Gilli Danda</button><button className={boat?"on":""} onClick={()=>{selectCycle(false);selectBoat(true);pick(false);selectGilli(false)}}>Boat Race</button><button className={cycle?"on":""} onClick={()=>{selectCycle(true);selectBoat(false);pick(false);selectGilli(false)}}>Cycle Race</button><button onClick={()=>location.assign("/?game=fight")}>Gully Fight</button></div>}
           <h1>{s ? "Gather the gang." : cycle?"कैंची रेस":boat?"कागज़ की नाव":gilli?"गिल्ली डंडा":kite?"पेच लड़ाएँ?":"चल, खेलें?"}</h1>
           {!s ? (
             <>
@@ -602,7 +602,8 @@ function App() {
     </main>
   );
 }
-createRoot(document.getElementById("root")!).render(<App />);
+const Fight=React.lazy(()=>import("./Fight"))
+createRoot(document.getElementById("root")!).render(new URLSearchParams(location.search).get("game")==="fight"?<React.Suspense fallback={<main>Loading…</main>}><Fight FullScreen={FullScreen}/></React.Suspense>:<App />);
 
 
 

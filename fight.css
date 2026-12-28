@@ -1,0 +1,29 @@
+main.match.duel{position:relative;display:grid;place-items:center;overflow:hidden;padding:0;background:radial-gradient(ellipse at bottom,#82422c,#18262e 78%);touch-action:none;user-select:none}
+.duel canvas{width:100%;height:100%}
+.duel section{margin:0;z-index:4;max-height:95%;padding:20px;overflow:auto}
+.duel section h1{font-size:29px;margin:8px 0}
+.duel section p{font-size:14px}
+.duel section nav button{padding:9px}
+.duel section button{margin:4px 0}
+.match.duel header{position:absolute;top:10px;right:10px;width:auto;z-index:5}
+.duel header button,.duelKeys button,.duelOrders button:not(.on){background:#17242ee6;color:white}
+.duelMeters,.duelCount,.duelStick,.duelKeys,.duelOrders{position:absolute;display:flex;gap:6px;align-items:center;color:white;font:700 12px system-ui}
+.duelMeters{top:10px;left:12px;gap:4px}
+.duelMeters>div{width:min(22vw,195px);padding:7px 9px;background:#121922de;border-radius:9px}
+.duelMeters div div{background:#ffffff39;height:7px;margin-top:4px}
+.duelMeters i{display:block;height:100%;background:#35acff}
+.duelMeters>div+div i{background:#ff6746}
+.duelMeters div div+div{height:3px}
+.duelMeters div div+div i{background:#ffda65}
+.duelCount{top:10px;background:#141e29dd;padding:8px 13px;border-radius:20px;left:50%;transform:translateX(-50%)}
+.duelStick{left:5%;bottom:8%;border-radius:50%;width:112px;height:112px;justify-content:center;border:2px solid #ffffff99;background:#13283c63}
+.duelStick i{background:#ffffffab;border-radius:50%;width:44px;height:44px;pointer-events:none}
+.duelKeys{right:4%;bottom:6%;display:grid;grid-template-columns:repeat(2,1fr)}
+.duelKeys button{border:1px solid #ffffff6b;border-radius:50%;padding:0;width:66px;height:66px;text-transform:capitalize;font-size:13px}
+.duelKeys button:active{background:#b54629}
+.duelOrders{bottom:8px;left:50%;transform:translateX(-50%)}
+.duelOrders button{padding:9px;font-size:12px}
+@media(max-height:450px),(pointer:coarse){.duelMeters>div{width:17dvw;min-width:110px}.duelMeters{font-size:10px}.duelKeys button{width:54px;height:54px}.duelStick{width:95px;height:95px}.duelOrders button{padding:7px}}
+.duelMeters i:last-child{filter:none;border-radius:1px;box-shadow:none}
+.duelStick i:last-child{filter:none}
+.duel button{touch-action:none;user-select:none;-webkit-touch-callout:none}

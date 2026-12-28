@@ -8,4 +8,4 @@
 .raceInfo i{display:block;height:100%;background:#70efd2;border-radius:6px}
 .stroke{bottom:10px;left:50%;transform:translateX(-50%);white-space:nowrap}
 @media(max-height:510px),(pointer:coarse){.raceInfo{font-size:11px;padding:7px 9px}.gamepick button{font-size:11px;padding:6px 2px}}
-.gamepick:has(button:nth-child(5)){display:grid;grid-template-columns:repeat(6,1fr);width:100%}.gamepick:has(button:nth-child(5)) button{grid-column:span 2;width:auto}.gamepick:has(button:nth-child(5)) button:nth-child(n+4){grid-column:span 3}
+.gamepick:has(button:nth-child(5)){display:grid;grid-template-columns:repeat(6,1fr);width:100%}.gamepick:has(button:nth-child(5)) button{grid-column:span 2;width:auto}.gamepick:has(button:nth-child(5)) button:nth-child(n+4){grid-column:span 2}
