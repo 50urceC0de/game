@@ -16,3 +16,8 @@
 @container game (max-width:710px) and (orientation:portrait){.arenaPanel{bottom:156px;width:min(96cqw,380px);padding:8px}.world.orbit .arenaPanel{bottom:max(15px,env(safe-area-inset-bottom))}}
 @container game (orientation:landscape) and (max-height:510px){.arenaPanel{bottom:5px;padding:6px;width:min(340px,calc(100cqw - 285px));max-height:64cqh;overflow:auto;touch-action:pan-y}.orbit .arenaPanel{width:min(330px,55cqw)}.arenaTitle b{font-size:15px}.world .arenaPanel button{font-size:12px;padding:5px;min-height:33px}.versus{margin:4px 0}}
 .world.orbit .stick,.world.orbit .actions{display:none}
+.world .versus{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));max-height:24vh;overflow:auto;gap:3px}
+.worldMatch header{letter-spacing:0;font-size:12px}
+.worldMatch header button{padding:7px 12px}
+.worldMatch.duel header{top:auto;bottom:8px;right:50%;transform:translateX(50%);white-space:nowrap;background:#102f39db;border-radius:10px;padding-left:8px}
+.worldMatch article section button,.worldMatch.duel section button:first-of-type:not(:last-child){display:none}

@@ -28,3 +28,42 @@ test('invalid inputs rejected',()=>{
  for(const invalid of [{x:60},{j:Infinity},{look:14},{look:0},{look:3},{token:''},{name:' '}])
   assert.throws(()=>packet({...user(0),...invalid}))
 })
+import {heading} from './worldNet.js'
+test('movement after repeated camera rotations remains a valid world packet',()=>{
+ for(let angle=-90;angle<=90;angle+=.5){
+  const a=heading(angle)
+  assert.ok(Math.abs(Math.sin(angle)-Math.sin(a))<1e-10)
+  packet({...user(1),a})
+ }
+})
+test('retries keep session, opponent snapshot and queued input until acknowledged',async()=>{
+ const {connectWorld}=await import('./worldNet.js')
+ const saved=new Map(['window','document','fetch'].map(k=>[k,Object.getOwnPropertyDescriptor(globalThis,k)]))
+ const bus=new EventTarget(),sent=[],states=[]
+ let net
+ try{
+  globalThis.window=globalThis.document=bus
+  globalThis.fetch=async(url,{body})=>{
+   sent.push(JSON.parse(body))
+   if(sent.length===2||sent.length===3)throw Error('offline')
+   return {ok:true,json:async()=>({peers:[{id:'opponent'}],arena:{seat:3}})}
+  }
+  const flush=()=>new Promise(resolve=>setImmediate(resolve))
+  net=connectWorld({name:'Guest',look:4},s=>states.push(s))
+  await flush()
+  net.move(1,2,90,0)
+  net.act({op:'join',game:'kite'})
+  await flush()
+  bus.dispatchEvent(new Event('online'));await flush()
+  assert.equal(states.at(-1).retry,true)
+  assert.equal(states.at(-1).arena.seat,3)
+  assert.equal(states.at(-1).peers.length,1)
+  bus.dispatchEvent(new Event('online'));await flush()
+  assert.ok(!states.at(-1).retry)
+  assert.equal(new Set(sent.map(p=>p.token)).size,1)
+  assert.ok(sent.slice(1).every(p=>p.command.seq===1&&Math.abs(p.a)<3.15))
+ }finally{
+  net?.close()
+  for(const [k,d] of saved)if(d)Object.defineProperty(globalThis,k,d);else delete globalThis[k]
+ }
+})

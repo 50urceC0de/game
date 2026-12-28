@@ -2,7 +2,7 @@ import * as T from 'three'
 import {avatar} from './residents.js'
 import {venues} from './venues.js'
 import {station,tossHeight} from './gilli.js'
-const colors=[0x087bd5,0xff4a21]
+const colors=[0x087bd5,0xff4a21,0xffbc18,0x00957b,0x9a42dc,0xff6098,0x00bddd,0x90482d,0xa1c820,0x303768]
 const clamp=t=>Math.max(0,Math.min(t,1))
 const PI=Math.PI
 function shape(parent,x,y,z,w,h,d,color,kind='box'){
@@ -54,7 +54,7 @@ function build(scene,a){
   }
   return {...actor,prop,line}
  })
- const balls=a.game==='kancha'?Array.from({length:41},(_,i)=>shape(root,0,.16,0,.31,.31,.31,[...colors,0xffbc18,0x00957b][i%4],'ball')):[]
+ const balls=a.game==='kancha'?Array.from({length:a.s.n*20+1},(_,i)=>shape(root,0,.16,0,.31,.31,.31,[...colors,0xffbc18,0x00957b][i%4],'ball')):[]
  const stick=shape(root,0,.3,0,.135,1,.135,0x9b461a)
  const gilli=shape(root,0,.1,0,.14,.14,.52,0xffce54)
  stick.visible=gilli.visible=a.game==='gilli'
@@ -79,7 +79,7 @@ function build(scene,a){
   }
   const progress=s.flight?clamp((now-s.flight.start)/(s.flight.end-s.flight.start)):0
   for(const [i,{player:b,pose,prop,line}] of actors.entries()){
-   const p=s.players[i],side=i?1:-1
+   const p=s.players[i],side=i%2?1:-1,lane=i-(s.n-1)/2
    const move=(x,y,z)=>b.position.lerp(new T.Vector3(x,y,z),blend)
    if(game==='kancha'){
     const [x,z]=p.pos
@@ -88,25 +88,25 @@ function build(scene,a){
     b.rotation.y=angle;b.rotation.x=s.turn===i?-.55:0
    }
    if(game==='boat'){
-    move(side*4.95,0,11);b.rotation.y=side*PI/2
-    prop.position.lerp(new T.Vector3(side*1.65,.01,12-p.d*.32),blend)
+    move(side*4.95,0,11-Math.floor(i/2)*1.4);b.rotation.y=side*PI/2
+    prop.position.lerp(new T.Vector3(lane*7/s.n,.01,12-p.d*.32),blend)
     prop.rotation.z=Math.sin(now*.006+i)*.09
     if(!i)focus.z=cz+12-Math.max(...s.players.map(q=>q.d))*.32
    }
    if(game==='cycle'){
-    const angle=p.d/75*2*PI,r=9.2+i*1.8
+    const angle=p.d/75*2*PI,r=10+lane*3/s.n
     prop.position.lerp(new T.Vector3(Math.sin(angle)*r,0,Math.cos(angle)*r),blend)
     prop.rotation.y=angle-PI/2
     b.position.copy(prop.position);b.position.y=.63;b.rotation.y=prop.rotation.y;b.rotation.x=-.26
     pose(now*.015,p.v)
    }
    if(game==='kite'){
-    move(side*3,0,2)
+    move(lane*14/s.n,0,2)
     prop.position.lerp(new T.Vector3((p.xy[0]-500)/51,4+(364-p.xy[1])/40,-(p.depth||280)/54),blend)
     prop.rotation.z=(p.heading||0)*.28
     const {x,y,z}=prop.position
-    rod(line,side*3,1,2,x,y,z)
-    b.rotation.y=Math.atan2(side*3-x,2-z)
+    rod(line,lane*14/s.n,1,2,x,y,z)
+    b.rotation.y=Math.atan2(lane*14/s.n-x,2-z)
    }
    if(game==='fight'){
     const q=s.bout.people[i]
@@ -116,7 +116,7 @@ function build(scene,a){
     const arm=b.children.at(-1),leg=b.children.at(-2)
     if(q.action==='punch'||q.action==='grab'||q.block)arm.rotation.x=1.45
     if(q.action==='kick')leg.rotation.x=1.3
-    focus.x+=q.x/2;focus.z+=q.z/2
+    focus.x+=q.x/s.n;focus.z+=q.z/s.n
    }
    if(game==='gilli'){
     const batter=s.turn<0?0:s.turn

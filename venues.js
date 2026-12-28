@@ -14,5 +14,5 @@ export const controls={
  kancha:{shoot:'Shoot'},gilli:{lift:'Lift',hit:'Strike',catch:'Catch'},
  kite:{move:'Turn',pull:'Pull',send:'Release',jerk:'Jerk'},
  cycle:{push:'Pedal'},boat:{push:'Paddle'},
- fight:{punch:'Punch',kick:'Kick',block:'Guard',escape:'Escape',grab:'Grab'}
+ fight:{move:'Move',dodge:'Dodge',punch:'Punch',kick:'Kick',block:'Guard',escape:'Escape',grab:'Grab'}
 }

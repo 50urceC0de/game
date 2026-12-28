@@ -1,3 +1,4 @@
+import {observer,stopReaction} from './reactions'
 import {sportBody} from './arin'
 import {paints} from './gear'
 import React,{useEffect,useRef,useState} from 'react'
@@ -239,6 +240,9 @@ function garden(canvas,model){
 }
 
 export function Gilli({s,send,busy}){
+ const sound=useRef(observer('gilli')).current
+ useEffect(()=>{const p=s.players[s.seat];sound({wallet:p.wallet,catches:p.catches,missed:s.turn===s.seat&&s.note?.includes('missed')})},[s])
+ useEffect(()=>stopReaction,[])
  const canvas=useRef(null),view=useRef<any>(),model=useRef<any>({s})
  const [failed,fail]=useState(false)
  const clock=useRef<HTMLDivElement>(null)

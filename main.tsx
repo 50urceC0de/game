@@ -1,3 +1,5 @@
+import {ReactionToggle} from './ReactionToggle'
+import {observer,stopReaction} from './reactions'
 import {Boats} from "./Boats"
 import {practiceBoats} from "./boats.js"
 import {Gilli} from "./Gilli"
@@ -247,6 +249,12 @@ function App() {
     window.addEventListener("resize", reset);
     return () => window.removeEventListener("resize", reset);
   }, []);
+ const marbleSound=useRef(observer('kancha')).current
+ useEffect(()=>{
+  if(s&&!s.lobby&&(!s.game||s.game==='kancha')&&s.players[s.seat])
+   marbleSound({wallet:s.players[s.seat].wallet,until:s.until,mine:s.shooter===s.seat})
+ },[s])
+ useEffect(()=>stopReaction,[])
   const full = s && !s.lobby && s.players.length === s.n;
   useEffect(() => {
     if (!full) return;
@@ -341,7 +349,7 @@ function App() {
     <main className={full ? "match" : ""}>
       <header>
         <b>◉ &nbsp; NOSTALGIA GAME</b>
-        <FullScreen />
+        {full&&<ReactionToggle/>}<FullScreen />
         {s && (
           <>
             {s.game!=="cycle" && s.game!=="boat" && s.game!=="gilli" && s.game!=="kite" && <button

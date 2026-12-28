@@ -69,7 +69,7 @@ export function fly(s,i,x,y,mode='move'){
 // World units are metres. Compare strings at common depth, even when
 // the camera makes two widely separated strands look crossed.
 export function cord(p,i,n){
- const [x,y,z]=terrace(i)
+ const [x,y,z]=terrace(p.roof??i)
  const a=[x,y+1.24,z-.4]
  const b=[(p.xy[0]-500)*.06,(405-p.xy[1])*.055,-(p.depth||280)*.11]
  const mid=a.map((v,k)=>(v+b[k])/2)
@@ -175,7 +175,7 @@ export function advance(s,now){
    s.notice=s.tick+75
    if(!q.out){
      const k=s.cut.index
-     q.xy=[roof(k)[0],320]
+     q.xy=[roof(q.roof??k)[0],320]
      q.heading=null
      rig(q,k)
      q.vy=-110

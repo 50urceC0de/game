@@ -52,7 +52,7 @@ export default async function handler(req,res){
   if(!params.leaving){
    try{data.fair=await syncFair(db,data,params.p,body.command)}
    catch{data.fairError=true}
-   try{if(!inFair(params.p))data.arena=await syncArena(db,data,params.p,body.command)}
+   try{if(!inFair(params.p))data.arena=await syncArena(db,{world:data.world,id:params.k},params.p,body.command)}
    catch(e){console.error('Arena',e.message);data.arenaError=true}
   }
   return res.json(data)

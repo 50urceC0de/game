@@ -1,3 +1,5 @@
+import {ReactionToggle} from './ReactionToggle'
+import {observer,stopReaction} from './reactions'
 import {Shell,Gear,useGear} from './Hub'
 import {fighters} from './gear'
 import {connect} from './fightNet'
@@ -11,14 +13,14 @@ function point(e){
  const x=e.clientX-r.left,y=e.clientY-r.top
  return getComputedStyle(e.currentTarget).getPropertyValue('--rotated').trim()==='1'?[y,r.width-x]:[x,y]
 }
-function Bout({size,exit,again,net,asset}){
+export function Bout({size,exit,again,net,asset}){
  const canvas=useRef(null),g=useRef(match(size)).current
  const seat=net?.seat||0,team=Math.floor(seat/size)
  const input=useRef({x:0,z:0,attack:'',block:false,orbit:0,drag:null}).current
  const [,render]=useState(0)
  const [results,showResults]=useState(false)
  useEffect(()=>{
-  if(net&&!seat){
+  if(net&&!seat&&!net.world){
    for(const p of g.people){
     const plan=net.setup?.[p.i]
     if(plan){p.x=plan.x;p.z=plan.z*(p.team?-1:1);p.plan=plan.order}
@@ -26,6 +28,7 @@ function Bout({size,exit,again,net,asset}){
   }
   for(const p of g.people)p.asset=net?net.slots[p.i]?.asset:p.i===0?asset:undefined
   const scene=view(canvas.current,g,seat)
+  const sound=observer('fight')
   let sent=0,ended=0
   let id,last=performance.now(),angle=(team?0:Math.PI)-.72,update=0
   const keys=new Set<string>()
@@ -46,12 +49,12 @@ function Bout({size,exit,again,net,asset}){
    const n=Math.max(1,Math.ceil(dt*60))
    if(!net){
     for(let i=0;i<n;i++)step(g,data,dt/n)
-   }else if(seat){
+   }else if(seat||net.world){
     if(net.latest){
      net.latest.people.forEach((p,i)=>Object.assign(g.people[i],p))
      g.winner=net.latest.winner;g.impact=net.latest.impact
     }
-    if(data.attack||now-sent>35){net.send(0,{...data,order:g.changed?g.order:undefined});sent=now}
+    if(data.attack||now-sent>(net.world?180:35)){net.send(0,{...data,order:g.changed?g.order:undefined});sent=now}
    }else{
     const seats={0:{...data,order:g.changed?g.order:undefined}}
     for(const id of net.players){
@@ -65,6 +68,7 @@ function Bout({size,exit,again,net,asset}){
      sent=now
     }
    }
+   sound({hp:g.people[seat].hp,win:g.winner===team})
    if(g.winner!==null){
     if(!ended)ended=now
     if(now-ended>1450)showResults(true)
@@ -77,7 +81,7 @@ function Bout({size,exit,again,net,asset}){
   }
   id=requestAnimationFrame(frame)
   window.addEventListener('keydown',down);window.addEventListener('keyup',up);window.addEventListener('blur',clear)
-  return ()=>{cancelAnimationFrame(id);scene.dispose();window.removeEventListener('keydown',down);window.removeEventListener('keyup',up);window.removeEventListener('blur',clear)}
+  return ()=>{stopReaction();cancelAnimationFrame(id);scene.dispose();window.removeEventListener('keydown',down);window.removeEventListener('keyup',up);window.removeEventListener('blur',clear)}
  },[])
  const me=g.people[seat],watch=me.hp?me:g.people.find(p=>p.team===team&&p.hp)||me
  function stick(e){
@@ -148,7 +152,7 @@ export default function Fight({FullScreen}){
  <header>{room&&<>
  <button onClick={()=>net.current.mic()}>{room.mic?'Mute':'Mic off'}</button>
  <button onClick={()=>toggle(!panel)}>Voice {room.voices.length}</button>
- </>}<FullScreen/><button onClick={()=>room?leave():location.assign('/')}>{room&&!seat?'End room':'Exit'}</button></header>
+ </>}<ReactionToggle/><FullScreen/><button onClick={()=>room?leave():location.assign('/')}>{room&&!seat?'End room':'Exit'}</button></header>
  {err&&<button className="fightError" onClick={()=>{E('');net.current?.listen()}}>{err} ×</button>}
  {room&&panel&&<div className="voicePanel">
  <b>Team {team?'B':'A'} only</b>

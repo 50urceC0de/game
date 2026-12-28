@@ -8,24 +8,34 @@ import {controls,zoneAt} from './venues.js'
 
 import {resolveLook} from "./gear.js"
 const bot=i=>({name:'CPU '+(i+1),look:resolveLook(null,i),cpu:true})
+const capacity=10
+const order=game=>game==='fight'?[0,5,1,6,2,7,3,8,4,9]:[0,1,2,3,4,5,6,7,8,9]
+function available(a){
+ return order(a.game).find(i=>a.seats[i]?.cpu&&!a.s.players[i].out&&
+  !a.s.players[i].finish&&(!a.s.bout||a.s.bout.people[i].hp>0))
+}
 function fresh(game,now,queue=[]){
- const seats=[queue.shift()||bot(0),queue.shift()||bot(1)]
+ const n=queue.length?capacity:2
+ const seats=Array.from({length:n},(_,i)=>bot(i))
+ for(const i of order(game)){if(!queue.length)break;seats[i]=queue.shift()}
  const start=now+(seats[0].cpu?1000:4500)
- const s={n:2,turn:0,players:seats.map((p,i)=>({name:p.name,cpu:!!p.cpu,wallet:0,nextMove:30+i*5}))}
- if(game==='kancha'){Object.assign(s,{...round(2),players:s.players});placeStarters(s)}
- if(game==='kite'){launchKites(s);s.clock=start}
+ const s={game,n,turn:0,players:seats.map((p,i)=>({name:p.name,look:p.look,cpu:!!p.cpu,wallet:0,nextMove:30+i*5}))}
+ if(game==='kancha'){Object.assign(s,{...round(n),players:s.players});placeStarters(s)}
+ if(game==='kite'){launchKites(s);s.clock=start
+  const roofs=order(game)
+  for(const p of s.players)p.roof=roofs.splice(Math.floor(Math.random()*roofs.length),1)[0]}
  if(game==='gilli')startGilli(s)
  if(game==='boat'||game==='cycle'){
   launch(s,start-3500,game)
   s.players.forEach(p=>{p.cadence=210+Math.floor(Math.random()*47);p.pushAt=start})
  }
- if(game==='fight')s.bout=match(1)
- return {game,s,seats,queue,start,last:start,deadline:start+45000,next:start+800}
+ if(game==='fight')s.bout=match(n/2)
+ return {game,s,seats,queue,start,last:start,deadline:start+(n===2?45000:game==='gilli'?300000:game==='kancha'?180000:60000),next:start+800}
 }
 function replace(a,i,p){
  a.seats[i]=p
  if(p.cpu&&a.s.players[i].pushAt)a.s.players[i].pushAt=Math.max(a.last,a.s.players[i].pushAt)
- Object.assign(a.s.players[i],{cpu:!!p.cpu,name:p.name})
+ Object.assign(a.s.players[i],{cpu:!!p.cpu,name:p.name,look:p.look})
 }
 function points(a){
  const {s,game}=a
@@ -33,11 +43,16 @@ function points(a){
   game==='boat'||game==='cycle'?Math.floor(p.d):p.wallet)
 }
 function finish(a,now){
- const scores=points(a),[p,q]=a.s.players
- let winner=Math.sign(scores[0]-scores[1])
- if(!p.finish&&!q.finish&&a.game.match(/^(boat|cycle)$/))winner=Math.sign(p.d-q.d)
- if(p.finish||q.finish)winner=Math.sign((q.finish||Infinity)-(p.finish||Infinity))
- a.result=winner===0?'Draw':a.seats[winner>0?0:1].name+' wins'
+ const scores=points(a),{s,game}=a
+ if(game==='fight'){
+  const total=team=>s.bout.people.reduce((v,p)=>v+(p.team===team?p.hp:0),0)
+  const diff=total(0)-total(1)
+  a.result=diff===0?'Draw':'Team '+(diff>0?1:2)+' wins'
+ }else{
+  const values=s.players.map((p,i)=>game==='boat'||game==='cycle'?p.finish?1e12-(p.finish-a.start):p.d:scores[i])
+  const best=Math.max(...values)
+  a.result=values.filter(v=>v===best).length>1?'Draw':a.seats[values.indexOf(best)].name+' wins'
+ }
  a.end=now+3500
 }
 async function play(a,now,seat,cmd){
@@ -48,7 +63,7 @@ async function play(a,now,seat,cmd){
  if(game==='kancha'){
   if(now>=a.next&&(auto||seat===active&&op==='shoot')){
    const power=Number.isFinite(cmd?.power)?Math.max(.1,Math.min(1,cmd.power)):.8
-   await shoot(s,active,auto?(Math.random()-.5)*.6:aim*.64,auto?.65+Math.random()*.34:power)
+   await shoot(s,active,auto?(Math.random()-.5)*.6:Number.isFinite(cmd.angle)?Math.max(-1.5,Math.min(1.5,cmd.angle)):aim*.64,auto?.65+Math.random()*.34:power)
    // Sample the physics replay; cap the JSON row and animate for every viewer.
    const frames=s.frames.filter((_,i)=>i%4===0).map(frame=>frame.map(pair=>pair.map(v=>Math.round(v*100)/100)))
    a.replay={at:now,frames};delete s.frames
@@ -60,14 +75,15 @@ async function play(a,now,seat,cmd){
   const i=s.turn,botTurn=a.seats[i].cpu||now-a.next>7500
   const act=(who,mode,x=0,y=0)=>playGilli(s,who,{mode,x,y,serial:s.serial},now)
   if(s.flight){
-   const f=s.flight,j=1-i
-   if(!f.runs[j]&&(a.seats[j].cpu?now>f.start+650:seat===j&&op==='catch')){
-    const offset=a.seats[j].cpu?(Math.random()-.5)*6:0
-    act(j,'catch',f.x+offset,f.z)
-   }
+   const f=s.flight
+   a.seats.forEach(({cpu},j)=>{
+    if(i===j||f.runs[j])return
+    if(cpu&&now>f.start+650)act(j,'catch',f.x+(Math.random()-.5)*8,f.z)
+    else if(seat===j&&op==='catch'&&[cmd.x,cmd.y].every(v=>Number.isFinite(v)&&Math.abs(v)<=60))act(j,'catch',cmd.x,cmd.y)
+   })
   }else if(s.toss){
    if(botTurn?now-s.toss.start>=840:seat===i&&op==='hit')
-    act(i,'hit',botTurn?Math.random()*1.6-.8:aim,now-s.toss.start)
+    act(i,'hit',botTurn?Math.random()*1.6-.8:aim,botTurn?now-s.toss.start:cmd.y)
   }else if(now>=a.next&&(botTurn||seat===i&&op==='lift'))act(i,'lift')
  }else if(game==='kite'){
   advance(s,now)
@@ -76,43 +92,48 @@ async function play(a,now,seat,cmd){
   const g=s.bout
   if(seat>=0&&op){
    const p=g.people[seat]
-   if(op==='block')p.guard=now+850
-   else p.pending=op
+   if([cmd.x,cmd.z].every(Number.isFinite))p.input={x:Math.max(-1,Math.min(1,cmd.x)),z:Math.max(-1,Math.min(1,cmd.z)),until:now+450}
+   p.guard=op==='block'||cmd.block===true?now+550:0
+   if(op!=='block'&&op!=='move')p.pending=op
   }
   const total=Math.min(1400,now-a.last)
   for(let ms=0;ms<total;ms+=25){
    const seats={}
    a.seats.forEach((user,i)=>{
     if(user.cpu)return
-    const p=g.people[i],q=g.people[1-i],d=Math.hypot(q.x-p.x,q.z-p.z)
+    const p=g.people[i],q=g.people[p.target],d=Math.hypot(q.x-p.x,q.z-p.z)
     const attack=p.pending
-    const ready=p.heldBy>=0||d<1.01
-    seats[i]={x:d>1?(q.x-p.x)/d:0,z:d>1?(q.z-p.z)/d:0,block:p.guard>now,attack:ready?attack:''}
+    const ready=p.heldBy>=0||d<1.4||attack==="dodge"
+    seats[i]={x:p.input?.until>now?p.input.x:0,z:p.input?.until>now?p.input.z:0,block:p.guard>now,attack:ready?attack:''}
    })
    step(g,{seats},Math.min(25,total-ms)/1000)
    for(const [i,c] of Object.entries(seats))if(!c.attack&&(g.people[i].heldBy>=0||g.people[i].action))delete g.people[i].pending
   }
   if(g.winner!==null)s.turn=-1
  }else{
+  if(op==='push'&&Array.isArray(cmd.taps))race(s,seat,cmd.taps,s.start,now)
   s.players.forEach((p,i)=>{
    if(p.cpu){
     while(p.pushAt<=now&&p.pushAt<=s.end&&!p.finish){
      pushBoat(p,p.pushAt)
      p.pushAt+=p.cadence+Math.floor(Math.random()*45)
     }
-   }else if(seat===i&&op==='push'&&now<=s.end)pushBoat(p,now)
-   glide(p,Math.min(now,s.end))
+   }else if(seat===i&&op==='push'&&!cmd.taps&&now<=s.end)pushBoat(p,now)
+   // Human inputs arrive in batches. Preserve the last accepted stroke time
+   // so spectator polling cannot invalidate taps still travelling to the server.
+   if(p.cpu)glide(p,Math.min(now,s.end))
   })
   race(s,0,null,null,now)
+  if(s.turn<0||now>=a.deadline)s.players.forEach(p=>glide(p,Math.min(now,s.end)))
  }
  a.last=now
  if(s.turn<0||now>=a.deadline)finish(a,now)
 }
 export async function advanceArena(a,game,user,command,now){
- if(!a||now-(a.updated||0)>60000)a=fresh(game,now)
+ if(!a||now-(a.updated||0)>60000||!a.s.game)a=fresh(game,now)
  const {id,name,look}=user
  const entry={id,name,look,seen:now}
- const expired=p=>p.id&&now-p.seen>12000
+ const expired=p=>p.id&&p.id!==id&&now-p.seen>12000
  a.queue=a.queue.filter(p=>!expired(p))
  a.seats.forEach((p,i)=>{if(expired(p))replace(a,i,bot(i))})
  let seat=a.seats.findIndex(p=>p.id===id)
@@ -125,14 +146,17 @@ export async function advanceArena(a,game,user,command,now){
   a.queue=a.queue.filter(p=>p.id!==id)
   seat=-1
  }
- if(cmd?.op==='join'&&seat<0&&!waiting){
+ if(command?.game===game&&command.op==='join'&&seat<0&&!waiting){
   if(!a.end&&a.seats.every(p=>p.cpu)&&!a.queue.length)a=fresh(game,now,[entry])
-  else if(now<a.start&&a.seats.some(p=>p.cpu)&&!a.queue.length)replace(a,a.seats.findIndex(p=>p.cpu),entry)
+  else if(!a.end&&available(a)!==undefined&&!a.queue.length)replace(a,available(a),entry)
   else a.queue.push(entry)
  }
+ if(!a.end&&a.seats.some(p=>!p.cpu)){
+  while(a.queue.length&&available(a)!==undefined)replace(a,available(a),a.queue.shift())
+ }else if(!a.end&&a.queue.length)a=fresh(game,now,a.queue)
  if(a.end&&now>=a.end)a=fresh(game,now,a.queue)
  if(!a.end&&now>=a.start){
-  const valid=seat>=0&&cmd&&cmd.round===a.start&&Object.hasOwn(controls[game],cmd.op)&&Number.isSafeInteger(cmd.seq)&&cmd.seq!==a.seats[seat].seq
+  const valid=seat>=0&&cmd&&cmd.round===a.start&&(game!=='gilli'||cmd.serial==null||cmd.serial===a.s.serial)&&Object.hasOwn(controls[game],cmd.op)&&Number.isSafeInteger(cmd.seq)&&cmd.seq>(a.seats[seat].seq??-1)
   if(valid)a.seats[seat].seq=cmd.seq
   await play(a,now,seat,valid?cmd:null)
  }
@@ -144,8 +168,12 @@ function snapshot(a,id,now){
  const {game,s,start,result,deadline,next,replay}=a
  const seats=a.seats.map(({name,look,cpu})=>({name,look,cpu}))
  const state={...s}
- if(game==='kancha')state.balls=s.balls
- return {game,s:state,start,now,result,next,deadline,seat,seats,scores:points(a),
+ if(game==='boat'||game==='cycle')state.players=s.players.map(p=>{
+  const copy={...p}
+  glide(copy,Math.min(now,s.end))
+  return copy
+ })
+ return {open:!a.end&&available(a)!==undefined&&!a.queue.length,game,s:state,start,now,result,next,deadline,seat,seats,scores:points({...a,s:state}),
   replay:replay&&now<next?replay:null,queue:a.queue.findIndex(p=>p.id===id)+1}
 }
 const local=new Map()
@@ -154,7 +182,7 @@ export async function syncArena(db,session,profile,command){
  if(!game)return null
  const code='arena:'+session.world+':'+game
  const id=session.id
- for(let attempt=0;attempt<5;attempt++){
+ for(let attempt=0;attempt<12;attempt++){
   let row
   if(db){
    const {data,error}=await db.from('nostalgia_rooms').select('revision,state').eq('code',code).maybeSingle()

@@ -1,3 +1,4 @@
+import {observer,stopReaction} from './reactions'
 import {dress,paints} from './gear'
 import React,{useEffect,useState,useRef} from "react"
 import {advance,fly,practiceMatch,gesture as classify} from "./kite"
@@ -49,6 +50,9 @@ export function Sky({s,busy,move,again}){
     ?[e.clientY,rect.right-e.clientX]:[e.clientX,e.clientY]
  }
  const me=live.players[s.seat]
+ const sound=useRef(observer('kite')).current
+ useEffect(()=>{sound({lives:me.lives,wallet:me.wallet,win:live.turn<0&&!me.out})},[me.lives,me.wallet,live.turn])
+ useEffect(()=>stopReaction,[])
  return <article className="sky">
  <canvas ref={canvas} style={{position:'absolute',inset:0,width:'100%',height:'100%',touchAction:'none'}}
  onPointerDown={e=>{if(me.out||live.turn<0||!e.isPrimary)return;e.currentTarget.setPointerCapture(e.pointerId);pointer.current=[...point(e),performance.now()]}}

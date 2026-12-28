@@ -1,3 +1,4 @@
+import {observer,stopReaction} from './reactions'
 import {paints} from './gear'
 import {cycleTrack} from './cycle'
 import React,{useEffect,useRef,useState} from 'react'
@@ -199,6 +200,7 @@ export function Boats({s,send}){
  }
  useEffect(()=>{
   const view=cycle?cycleTrack(canvas.current,s,paint):river(canvas.current,s,paint)
+  const sound=observer(s.game)
   let id,last=0,flying=false
   function loop(){
    const {s}=current.current,t=now()
@@ -210,6 +212,7 @@ export function Boats({s,send}){
    if(t-last>65){
     const me=rows.find(p=>p.i===s.seat)
     const done=s.local?!!rows[0].finish||t>=s.end:s.turn<0
+    sound({rank:rows.indexOf(me),d:me.d,win:done&&rows[0]===me})
     setHud({rows,me,done,rank:rows.indexOf(me)+1,left:Math.ceil((s.start-t)/1000),seconds:Math.max(0,Math.ceil((s.end-Math.max(s.start,t))/1000))})
     last=t
    }
@@ -225,7 +228,7 @@ export function Boats({s,send}){
    await send('shoot',{serial:s.start,x:pending.current.slice(0,16)})
    flying=false
   },420)
-  return ()=>{clearInterval(timer);cancelAnimationFrame(id);view.dispose()}
+  return ()=>{stopReaction();clearInterval(timer);cancelAnimationFrame(id);view.dispose()}
  },[])
  return <article className="boats">
   <canvas ref={canvas} onPointerDown={tap} aria-label={cycle?"Tap to pedal":"Tap to propel your paper boat"}/>

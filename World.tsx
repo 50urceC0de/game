@@ -13,6 +13,7 @@ import {fairRiders} from './fairRiders'
 import {inFair} from './rides'
 import RidePanel from './RidePanel'
 import {touchDelta} from './viewport.js'
+import WorldMatch from './WorldMatch'
 import ArenaPanel from './ArenaPanel'
 import {liveScene} from './liveScene'
 import {directions} from './directions'
@@ -69,11 +70,12 @@ function explore(canvas,stick,report,paused,profile,update,run,jump,orbit,audio)
  const guide=directions(scene,walls)
  pos.set(Math.random()*5-2.5,.08,8+Math.random()*2)
  const net=connectWorld(profile,state=>{
+  if(state.retry){update(state);return}
   const wasSeated=riders.seated
   riders.sync(state)
   const occupied=new Set(state.fair?.seats.map(p=>p.id))
   crowd.sync(state.peers.filter(p=>!occupied.has(p.id)))
-  games.sync(state.arena)
+  games.sync(state.arena?.seat>=0?null:state.arena)
   if(!wasSeated&&riders.seated){guide.select(-1);reset();height=velocity=0}
   update(state)
  })
@@ -228,10 +230,15 @@ function Town({profile,audio}){
  function toggle(v){if(v)audio.speak(null);paused.current=v;show(v)}
  useEffect(()=>{
   try{world.current=explore(view.current,stick,report,paused,profile,update,run,jump,orbit,audio)}catch(e){console.error(e);fail(true)}
-  const shortcut=e=>{if(e.code==='Escape')toggle(false);if(e.code==='KeyM'&&!e.repeat)toggle(!paused.current)}
+  const shortcut=e=>{if(view.current?.parentElement?.hidden)return;if(e.code==='Escape')toggle(false);if(e.code==='KeyM'&&!e.repeat)toggle(!paused.current)}
   window.addEventListener('keydown',shortcut)
   return ()=>{window.removeEventListener('keydown',shortcut);world.current?.dispose()}
  },[])
+ const joined=state.arena?.seat>=0?state.arena:null
+ useEffect(()=>{
+  paused.current=!!joined||open
+  if(joined){audio.volume(0);focus(false)}
+ },[!!joined,open])
  const riding=state.fair?.seats.some(p=>p.id===state.id)
  const fair=state.fair&&(riding||inFair({x,z}))
  const area=places.slice(0,9).find(p=>Math.abs(x-p[2])<14&&Math.abs(z-p[3])<14)
@@ -259,7 +266,9 @@ function Town({profile,audio}){
  <circle cx={nav.path.at(-1)[0]} cy={nav.path.at(-1)[1]} r="3.4" fill="#ffbf32" stroke="#102e39" strokeWidth="1.3"/></>}
  {state.peers.map(p=><circle key={p.id} cx={p.x} cy={p.z} r="2.7" stroke="#143d44" fill="#fff"/>)}
  <path transform={'translate('+x+' '+z+') rotate('+(-yaw*180/Math.PI)+')'} d="M0-8L6 6 0 3-6 6Z" fill="#122b37" stroke="white" strokeWidth="2"/></svg>
- return <div className={watch||riding||(food&&food.phase!=='hold')?"world orbit":"world"}>
+ return <>
+ {joined&&<WorldMatch key={joined.game+joined.start} a={joined} retry={state.retry||state.arenaError} act={cmd=>world.current?.act(cmd)}/>}
+ <div hidden={!!joined} style={joined?{display:'none'}:undefined} className={watch||riding||(food&&food.phase!=='hold')?"world orbit":"world"}>
  <canvas ref={view} aria-label="Apna Mohalla 3D world"/>
  <div className="district"><small>APNA MOHALLA</small><strong>{magic?'Jaadu Show':area?.[0]||'Colony Road'}</strong><div className="onlineCount">{state.retry?'Reconnecting…':state.world?'World '+state.world+' · '+state.count+'/100 online':'Joining…'}</div></div>
  <a href="/">Exit</a>
@@ -282,4 +291,5 @@ function Town({profile,audio}){
  <button className="magicRoute" onClick={()=>{focus(false);world.current.navigate(9);toggle(false)}}>✦ Jaadu Show · Mela right road</button></div></div>}
  </>}
  </div>
+ </>
 }

@@ -262,7 +262,7 @@ export function arena(canvas,s,colors){
  sky(scene);city(scene,s.n)
  const hands=[hand(camera,-1),hand(camera,1)],bridge=thread(scene,0xfff3df)
  const units=s.players.map((p,i)=>({
-  pilot:i===s.seat?null:pilot(scene,terrace(i),p,i),
+  pilot:i===s.seat?null:pilot(scene,terrace(p.roof??i),p,i),
   kite:patang(scene,colors[i]),string:thread(scene,i===s.seat?0xfffdf1:colors[i])
  }))
  const fallen=patang(scene,0xec773b)
@@ -281,6 +281,11 @@ export function arena(canvas,s,colors){
    const yaw=Math.atan2(target[0],distance-target[2]),pitch=Math.atan2(target[1]-2.66,Math.hypot(distance-target[2],target[0]))
    camera.position.set(.6*Math.sin(yaw),2.66+.027*Math.sin(t*2),distance)
    camera.rotation.set(Math.max(.025+.28*pitch,pitch-.31),-.24*yaw,0,'YXZ')
+   if(me.roof!=null){
+    const [rx,ry,rz]=terrace(me.roof)
+    camera.position.set(rx,ry+1.75+.027*Math.sin(t*2),rz+.65)
+    camera.lookAt(target[0],target[1],target[2])
+   }
    const pulse=Math.sin(Math.PI*Math.min(1,(performance.now()-gesture.at)/510))*gesture.sign
    const scale=Math.tan(camera.fov*Math.PI/360)*.84
    hands.forEach(({root,pose},i)=>{
