@@ -3,18 +3,26 @@ import arinParts from './arinData.js'
 import varsityParts from './varsityData.js'
 import vihaanParts from './vihaanData.js'
 import {arinId,varsityId,vihaanId} from './gear.js'
-const meshes={[arinId]:arinParts,[varsityId]:varsityParts,[vihaanId]:vihaanParts}
-let print
-function fabric(){
- if(!print&&typeof document!=='undefined'){
-  print=new T.TextureLoader().load('/assets/vihaan.webp')
+import look7 from './look7.js'
+import look8 from './look8.js'
+import look9 from './look9.js'
+import look10 from './look10.js'
+import look11 from './look11.js'
+const meshes={[arinId]:arinParts,[varsityId]:varsityParts,[vihaanId]:vihaanParts,7:look7,8:look8,9:look9,10:look10,11:look11}
+const fabrics=new Map()
+function fabric(id){
+ if(!fabrics.has(id)&&typeof document!=='undefined'){
+  const name=id===vihaanId?'vihaan':'look'+id
+  const print=new T.TextureLoader().load('/assets/'+name+'.webp')
   print.colorSpace=T.SRGBColorSpace
+  fabrics.set(id,print)
  }
- return print||null
+ return fabrics.get(id)||null
 }
 
 // World faces -Z. Street fighters face +Z and have separate elbow/knee pivots.
-function buildPiece(parts,name,x,y,world=true,half=0){
+function buildPiece(id,name,x,y,world=true,half=0){
+ const parts=meshes[id]
  const uv=[],fallback=[],xyz=[],colors=[],index=[],tone=new T.Color()
  for(const [hex,vertices,faces,coords,baked] of parts[name]){
   const offset=xyz.length/3
@@ -22,7 +30,7 @@ function buildPiece(parts,name,x,y,world=true,half=0){
   for(let j=0;j<vertices.length;j+=3){
    xyz.push(vertices[j]/1000-x,vertices[j+1]/1000-y,vertices[j+2]/1000)
    colors.push(tone.r,tone.g,tone.b)
-   if(parts===vihaanParts){
+   if(id>=vihaanId){
     const i=j/3
     if(coords)uv.push(coords[i*2]/1024,coords[i*2+1]/1024)
     else uv.push(.01,.99)
@@ -45,12 +53,12 @@ function buildPiece(parts,name,x,y,world=true,half=0){
   g.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
   g.userData.fallback=fallback
  }
- const mesh=new T.Mesh(g,new T.MeshStandardMaterial({vertexColors:true,map:uv.length?fabric():null}))
+ const mesh=new T.Mesh(g,new T.MeshStandardMaterial({vertexColors:true,map:uv.length?fabric(id):null}))
  mesh.castShadow=true
  return mesh
 }
 export function character(id){
- const piece=buildPiece.bind(null,meshes[id])
+ const piece=buildPiece.bind(null,id)
  const player=new T.Group(),arms=[],legs=[]
  player.userData.articulated=true
  player.add(piece('body',0,0),piece('head',0,0))
@@ -66,7 +74,7 @@ export function character(id){
  }}
 }
 export function fitFighter(chest,head,limbs,id=arinId){
- const piece=buildPiece.bind(null,meshes[id])
+ const piece=buildPiece.bind(null,id)
  function replace(parent,mesh){
   for(const m of [...parent.children])if(m.isMesh){
    parent.remove(m);m.geometry.dispose();m.material.dispose()
@@ -82,6 +90,24 @@ export function fitFighter(chest,head,limbs,id=arinId){
   replace(fore,piece('arm'+side,side*.19,1.01,false,-1))
   replace(thigh,piece('leg'+side,side*.101,.82,false,1))
   replace(shin,piece('leg'+side,side*.101,.43,false,-1))
+  // Align elbows and knees to the uploaded poses, including the camera arm.
+  if(id>=7){
+   const [elbow,knee]={
+    7:[[-.425,.323],[-.18,.15]],8:[[-.335,.16],[-.20,.04]],
+    9:[[-.23,.26],[-.10,.13]],10:[[-.33,.27],[-.08,.17]],
+    11:[[-.23,.26],[-.12,.13]]
+   }[id]
+   const i=side<0?0:1
+   fore.position.x=elbow[i]-side*.19
+   shin.position.x=knee[i]-side*.101
+   for(const joint of [fore,shin]){
+    joint.children[0].geometry.translate(-joint.position.x,0,0)
+    const cap=new T.Mesh(new T.SphereGeometry(joint===fore?.064:.078,10,8),
+     new T.MeshStandardMaterial({color:joint===fore&&id===8?(i?0xffc327:0x0756b9):id===8||id===9?0x34547c:id===7&&joint===shin?0x817057:0x25232a}))
+    joint.add(cap)
+   }
+   continue
+  }
   for(const [parent,r,color] of [[fore,.051,id===vihaanId?0x25232a:id===varsityId?0xffefd9:0xefa875],[shin,.076,id===vihaanId?0x25232a:id===varsityId?0x242327:0x355782]]){
    parent.add(new T.Mesh(new T.SphereGeometry(r,10,8),new T.MeshStandardMaterial({color})))
   }

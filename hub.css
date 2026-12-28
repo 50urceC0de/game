@@ -66,9 +66,12 @@
  .wheel svg{width:36px}
  .sheet h2{font-size:22px}
 }
-.gear .swatches.fighters{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px}
+.gear .swatches.fighters{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:2px}
 .gear .swatches.fighters button{min-width:0;grid-template-columns:minmax(0,1fr);padding:3px 0}
 @container game (max-width:600px) and (min-height:540px){
  .gear .swatches.fighters{grid-template-columns:repeat(4,minmax(0,1fr))}
  .swatches.fighters svg{width:36px}
 }
+.gear .swatches.fighters{max-height:36cqh;overflow-y:auto;touch-action:pan-y;align-items:stretch;gap:4px}
+.gear .swatches.fighters button{align-content:start;overflow-wrap:anywhere;line-height:1.12}
+.swatches.fighters svg{width:40px;border-radius:8px;margin-bottom:3px}

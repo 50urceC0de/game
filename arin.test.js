@@ -8,14 +8,14 @@ import {packet} from './api/world.js'
 import {seatedAvatar} from './fairRiders.js'
 import {fitFighter} from './arin.js'
 
-test('Arin leads both rosters while existing selections keep their IDs',()=>{
- assert.deepEqual(characterOrder.map(i=>looks[i][0]),['Arin','Varsity','Vihaan','Veer','Meera','Arjun','Tara'])
- assert.equal(fighters[characterOrder[0]],'Arin')
+test('Carry leads both rosters while existing selections keep their IDs',()=>{
+ assert.deepEqual(characterOrder.map(i=>looks[i][0]),['Carry','Bhuvan','Mithpad','Mr Indian Hacker', 'Sourav Joshi', 'Ashish Chanchlani', 'Technical Guruji', 'Techno Gamerz','Veer','Meera','Arjun','Tara'])
+ assert.equal(fighters[characterOrder[0]],'Carry')
  validateGear(arinId,0,'fight')
- assert.throws(()=>validateGear(7,0,'fight'))
+ assert.throws(()=>validateGear(12,0,'fight'))
  assert.equal(packet({token:randomUUID(),name:'Test',look:arinId,x:0,z:0,a:0,j:0}).p.look,arinId)
 })
-test('Arin has a grounded mesh, walking limbs and a seated pose',()=>{
+test('Carry has a grounded mesh, walking limbs and a seated pose',()=>{
  const {player,pose}=avatar(arinId)
  const bounds=new Box3().setFromObject(player)
  assert.ok(Math.abs(bounds.min.y)<.01&&bounds.max.y>1.8)
@@ -23,7 +23,7 @@ test('Arin has a grounded mesh, walking limbs and a seated pose',()=>{
  assert.ok(player.children[2].rotation.x>0&&player.children[4].rotation.x<0)
  assert.ok(seatedAvatar(arinId).children[2].rotation.x>1)
 })
-for(const id of [arinId,varsityId,vihaanId])test(fighters[id]+' fight rig keeps separate hand, foot, knee and elbow geometry',()=>{
+for(const id of characterOrder.slice(0,8))test(fighters[id]+' fight rig keeps separate hand, foot, knee and elbow geometry',()=>{
  const chest=new Group(),head=new Group()
  const limbs=[-1,1].map(side=>({side,arm:new Group(),fore:new Group(),thigh:new Group(),shin:new Group()}))
  fitFighter(chest,head,limbs,id)
@@ -33,8 +33,8 @@ for(const id of [arinId,varsityId,vihaanId])test(fighters[id]+' fight rig keeps 
   assert.ok(g.attributes.normal.array.every(Number.isFinite))
  }
 })
-test('Varsity uses its own mesh in the second slot, online and on rides',()=>{
- assert.equal(fighters[characterOrder[1]],'Varsity')
+test('Bhuvan uses its own mesh in the second slot, online and on rides',()=>{
+ assert.equal(fighters[characterOrder[1]],'Bhuvan')
  validateGear(varsityId,0,'fight')
  assert.equal(packet({token:randomUUID(),name:'Test',look:varsityId,x:0,z:0,a:0,j:0}).p.look,varsityId)
  const {player,pose}=avatar(varsityId)
@@ -45,8 +45,8 @@ test('Varsity uses its own mesh in the second slot, online and on rides',()=>{
  assert.ok(player.children[2].rotation.x>0&&player.children[4].rotation.x<0)
  assert.ok(seatedAvatar(varsityId).children[2].rotation.x>1)
 })
-test('Vihaan is third, with texture coordinates, walking and ride poses',()=>{
- assert.equal(fighters[characterOrder[2]],'Vihaan')
+test('Mithpad is third, with texture coordinates, walking and ride poses',()=>{
+ assert.equal(fighters[characterOrder[2]],'Mithpad')
  validateGear(vihaanId,0,'fight')
  assert.equal(packet({token:randomUUID(),name:'Test',look:vihaanId,x:0,z:0,a:0,j:0}).p.look,vihaanId)
  const {player,pose}=avatar(vihaanId)
@@ -57,4 +57,21 @@ test('Vihaan is third, with texture coordinates, walking and ride poses',()=>{
  pose(Math.PI/2,4)
  assert.ok(player.children[2].rotation.x>0&&player.children[4].rotation.x<0)
  assert.ok(seatedAvatar(vihaanId).children[2].rotation.x>1)
+})
+for(const id of characterOrder.slice(3,8))test(fighters[id]+' is free in both rosters and has a working rig',()=>{
+ assert.equal(looks[id][0],fighters[id])
+ validateGear(id,0,'fight')
+ assert.equal(packet({token:randomUUID(),name:'Test',look:id,x:0,z:0,a:0,j:0}).p.look,id)
+ const {player,pose}=avatar(id)
+ for(const {geometry:g} of player.children){
+  assert.equal(g.attributes.uv.count,g.attributes.position.count)
+  assert.ok(g.attributes.uv.array.every(Number.isFinite))
+ }
+ for(const leg of [player.children[2],player.children[4]]){
+  const box=new Box3().setFromObject(leg)
+  assert.ok(box.min.y<.04&&box.max.y>.75)
+ }
+ pose(Math.PI/2,4)
+ assert.ok(player.children[2].rotation.x>0&&player.children[4].rotation.x<0)
+ assert.ok(seatedAvatar(id).children[2].rotation.x>1)
 })
