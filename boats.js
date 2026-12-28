@@ -54,12 +54,21 @@ function checkpoints(s,until){
 function paceBot(b,s,track,until){
  let seed=(s.seed+Math.imul(b.i,2654435761))>>>0
  const random=()=> (seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296
+ let sprintUntil=0
  const pace=2.35+random()*1.35
  for(let k=0;k<track.length;k++){
   const lead=b.d-track[k]
   const ease=Math.min(1,Math.max(0,(lead-1)/5))
   const burst=random() < .24 ? .48 : 1
-  const target=Math.max(1.36,pace*(.8+.4*random())*burst*(1-.73*ease))
+  const cruise=Math.max(1.36,pace*(.8+.4*random())*burst*(1-.73*ease))
+  // Use recent player speed to close a gap, then carry momentum into a pass.
+  const speed=k ? track[k]-track[k-1] : 0
+  const gap=-lead+.3*speed
+  const chase=Math.min(1,Math.max(0,(gap-.6)/2.8))
+  if(random() < .085&&gap>1.1&&speed>3.1&&k>=sprintUntil+1)sprintUntil=k+2
+  const sprint=k<sprintUntil&&gap>-.7
+  const pursuit=Math.min(7.2,speed+.43*gap)
+  const target=sprint ? Math.min(7.6,speed+1.65) : cruise+chase*Math.max(0,pursuit-cruise)
   const t=s.start+1000*k+300,dt=Math.max(0,Math.min(1,(until-t)/1000))
   const a=target-b.v
   const step=dt*(b.v+.5*a*dt)

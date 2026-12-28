@@ -39,6 +39,7 @@ test('ten seats can race and an abandoned room times out',()=>{
 })
 test('Kainchi cycling retains the race type through finish and rematch',()=>{
  const s=practiceBoats(4,'Rohit','cycle')
+ s.seed=0
  assert.equal(s.game,'cycle')
  const start=s.start
  for(let i=0;i<110;i++)race(s,0,[start+i*160],start,start+i*160)
@@ -65,3 +66,15 @@ for(const game of ['boat','cycle']){
   assert.notEqual(cpu(9000).d,first)
  })
 }
+test('a practice rival can chase, pass and lose the lead again',()=>{
+ const s=practiceBoats(4,'Me','cycle')
+ s.seed=0
+ for(let elapsed=0;elapsed<=12600;elapsed+=300){
+  const t=s.start+elapsed
+  pushBoat(s.players[0],t)
+  const rows=standings(s,t)
+  if(elapsed===1800)assert.ok(rows[0].i===0&&rows[0].d-rows[1].d>3)
+  if(elapsed===11700)assert.notEqual(rows[0].i,0)
+  if(elapsed===12600)assert.equal(rows[0].i,0)
+ }
+})
