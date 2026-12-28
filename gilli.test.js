@@ -1,3 +1,4 @@
+import {startRoom} from './roomFixture.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {action} from './api/room.js'
@@ -8,6 +9,7 @@ test('all nine fielders may chase the same online hit, only one gets the catch',
  const {code}=await action({op:'create',game:'gilli',n:10,name:'A',token:tokens[0]})
  let s
  for(let i=1;i<10;i++)s=await action({op:'join',token:tokens[i],code,name:'P'+i})
+ s=await startRoom(code,tokens)
  const shot={op:'shoot',mode:'hit',serial:s.serial,x:0,code,rev:s.rev}
  await assert.rejects(action({...shot,token:tokens[1]}),/unavailable/)
  await action({...shot,mode:'lift',token:tokens[0]})

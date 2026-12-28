@@ -1,13 +1,15 @@
+import {dress,paints} from './gear'
 import React,{useEffect,useState,useRef} from "react"
 import {advance,fly,practiceMatch,gesture as classify} from "./kite"
 import "./sky.css"
 import {arena} from "./rooftops"
-const colors=["#d92e4a","#1549a4","#00856c","#88389c","#ce5100","#15364d","#bf227e","#736222","#5131c9","#0084ae"]
-export function Practice({exit,n}){
- const [s,set]=useState<any>(()=>practiceMatch(n))
- return <main className="match"><header><button onClick={exit}>Exit practice</button></header><Sky key={s.rev} s={s} busy={false} move={()=>{}} again={()=>set({...practiceMatch(n),rev:s.rev+1})}/></main>
+const defaults=["#d92e4a","#1549a4","#00856c","#88389c","#ce5100","#15364d","#bf227e","#736222","#5131c9","#0084ae"]
+export function Practice({exit,n,asset}){
+ const [s,set]=useState<any>(()=>dress(practiceMatch(n),asset))
+ return <main className="match"><header><button onClick={exit}>Exit practice</button></header><Sky key={s.rev} s={s} busy={false} move={()=>{}} again={()=>set({...dress(practiceMatch(n),asset),rev:s.rev+1})}/></main>
 }
 export function Sky({s,busy,move,again}){
+ const colors=s.players.map((p,i)=>paints[p.asset]??defaults[i])
  const world=useRef<any>(structuredClone(s))
  const pointer=useRef<any>(null),gesture=useRef({at:0,sign:0,swap:false})
  const [,draw]=useState(0)

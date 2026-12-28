@@ -40,8 +40,9 @@ function bake(p){
 }
 function model(scene,p){
  const root=group(scene),body=group(root,0,.93),chest=group(body),head=group(chest,0,.73)
- const skin=[0xad623e,0x925336,0xbd7750,0x894b33][p.i%4],hair=0x211b1b
- const shirt=(p.team?[0xb32621,0xd4432a,0x942a2f]:[0x215b95,0x167caa,0x273f76])[p.i%3],jeans=p.team?0x292631:0x22304a
+ const look=p.asset??p.i
+ const skin=[0xad623e,0x925336,0xbd7750,0x894b33][look%4],hair=0x211b1b
+ const shirt=(p.team?[0xb32621,0xd4432a,0x942a2f]:[0x215b95,0x167caa,0x273f76])[look%3],jeans=p.team?0x292631:0x22304a
  const trim=p.team?0xffc781:0xb0e2ef,shade=p.team?0x721b20:0x132b4a
  const torso=shape(chest,shirt,[[-.03,0],[-.03,.183],[.065,.176],[.1,.168],[.19,.163],[.36,.205],[.46,.218],[.51,.195],[.57,.091],[.57,0]])
  torso.scale.set(1.1,1,.68)
@@ -64,11 +65,11 @@ function model(scene,p){
  oval(head,hair,0,.075,-.023,.108,.084,.114)
  for(let j=0;j<11;j++){
   const a=j*.58
-  oval(head,p.i%3===1?0x30201a:hair,.073*Math.sin(a),.102+Math.sin(3*a)*.008,.059*Math.cos(a),.036,p.i%3===0?.058:.035,.048).rotation.z=.32
+  oval(head,look%3===1?0x30201a:hair,.073*Math.sin(a),.102+Math.sin(3*a)*.008,.059*Math.cos(a),.036,look%3===0?.058:.035,.048).rotation.z=.32
  }
  oval(head,hair,0,.014,-.074,.098,.106,.058)
  oval(head,skin,0,-.02,.106,.019,.036,.022)
- if(p.i%3!==2)oval(head,0x35231d,0,-.086,.053,.079,.048,.051)
+ if(look%3!==2)oval(head,0x35231d,0,-.086,.053,.079,.048,.051)
  oval(head,0x39261e,0,-.046,.111,.039,.009,.007)
  oval(head,0x713d32,0,-.06,.108,.035,.006,.006)
  const limbs=[-1,1].map(side=>{
@@ -76,7 +77,7 @@ function model(scene,p){
   oval(head,0xcdb7a1,side*.042,.006,.101,.016,.006,.005)
   oval(head,0x211817,side*.04,.006,.106,.006,.006,.004)
   oval(head,skin,side*.058,-.021,.078,.025,.022,.017)
-  if(p.i%3!==2)oval(head,hair,side*.079,-.055,.042,.016,.053,.026).rotation.z=-side*.25
+  if(look%3!==2)oval(head,hair,side*.079,-.055,.042,.016,.053,.026).rotation.z=-side*.25
   box(head,hair,side*.043,.025,.101,.045,.009,.006).rotation.z=side*.16
   const arm=group(chest,side*.218,.455),fore=group(arm,0,-.307)
   oval(arm,shirt,0,0,0,.087,.083,.091)
@@ -100,8 +101,8 @@ function model(scene,p){
   return {side,arm,fore,thigh,shin}
  })
  bake(head);bake(chest)
- const height=[1.03,.99,1.06,1][p.i%4]
- root.scale.set(1+(p.i%3)*.055,height,1)
+ const height=[1.03,.99,1.06,1][look%4]
+ root.scale.set(1+(look%3)*.055,height,1)
  let fall=null
  return (t,dt)=>{
   if(!p.hp){

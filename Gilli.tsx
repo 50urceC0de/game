@@ -1,3 +1,4 @@
+import {paints} from './gear'
 import React,{useEffect,useRef,useState} from 'react'
 import * as T from 'three'
 import {station,impact,drop,tossHeight} from './gilli'
@@ -82,7 +83,7 @@ function garden(canvas,model){
  }
  const actors=model.current.s.players.map((p,i)=>{
    const root=new T.Group();scene.add(root)
-   const shirt=colors[i],skin=0xad6035
+   const shirt=paints[p.asset]??colors[i],skin=0xad6035
    const body=new T.Group();root.add(body);body.position.y=.89
    function oval(parent,c,x,y,z,a,b,d){
      const m=sphere(parent,c,x,y,z,1);m.scale.set(a,b,d);return m
@@ -283,7 +284,7 @@ export function Gilli({s,send,busy}){
     if(p)send("shoot",{mode:"catch",x:p.x,y:p.z,serial:s.serial})
   }
  }}/>
- <div className="gscore">{s.players.map((p,i)=><div key={i} style={{background:colors[i],opacity:p.left?.4:1}}>{i===s.turn?'◆ ':''}{i===s.seat?'You':p.name.slice(0,10)} · {p.wallet}</div>)}</div>
+ <div className="gscore">{s.players.map((p,i)=><div key={i} style={{background:paints[p.asset]??colors[i],opacity:p.left?.4:1}}>{i===s.turn?'◆ ':''}{i===s.seat?'You':p.name.slice(0,10)} · {p.wallet}</div>)}</div>
  {!done&&<div className="ghint">{f?batting?'Gilli in flight':tried?'Running to catch…':'Tap the blue ring to catch':batting?s.toss?'Tap left, centre or right to hit':'Tap to lift the gilli':s.players[s.turn].name+(s.toss?' lifting…':' batting')} · {s.shots+1}/3
  {batting&&s.toss&&<div className="timing"><div ref={clock}/></div>}
  {f&&<div ref={clock} className="gtime"/>}

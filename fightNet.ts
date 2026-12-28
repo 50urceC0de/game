@@ -35,6 +35,7 @@ export async function connect(options,update,report){
   if(!closed)relayTimer=setTimeout(relay,120)
  }
  const net:any={seat,n,code,channels,inputs:{},latest:null,round:initial.round,
+  ready:(asset,confirmed)=>call('fightReady',{asset,confirmed}).then(accept).catch(e=>report(e.message)),
   plan:(index,x,z,order)=>call('fightPlan',{index,x,z,order}).then(accept).catch(e=>report(e.message)),
   players:[],start:()=>call('fightStart',{round:last.round}).then(accept).catch(e=>report(e.message)),
   mute(i){if(mute.has(i))mute.delete(i);else mute.add(i)
@@ -128,7 +129,7 @@ export async function connect(options,update,report){
  function accept(data){
   if(closed||data.rev<last.rev)return
   if(data.round!==last.round){net.latest=null;net.inputs={};net.round=data.round;outgoing=null;received={}}
-  last=data;net.setup=data.setup;net.captain=data.captain
+  last=data;net.slots=data.slots;net.setup=data.setup;net.captain=data.captain
   net.players=data.slots.flatMap((p,i)=>p&&i!==seat&&(!seat||!i)?[i]:[])
   for(const p of peers.values())if(p.peer!==last.slots[p.to]?.session)drop(p)
   data.slots.forEach((user,i)=>{

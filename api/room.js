@@ -1,3 +1,4 @@
+import {validateGear} from "../gear.js"
 import {fightRoom} from "../fightRoom.js"
 import {launch,race} from "../boats.js"
 import {startGilli,playGilli,resolveGilli,leaveGilli} from "../gilli.js";
@@ -78,7 +79,7 @@ export async function action(body) {
   if (create) {
     if (!Number.isInteger(ground) || ground < 0 || ground >= grounds.length)
       throw Error("Choose a ground");
-    s.ground = ground;
+    s.ground = ground; s.lobby=true;
     if(game==="boat"||game==="cycle") launch(s,Date.now(),game);
     if(game==="gilli") startGilli(s);
     if(game==="kite") launchKites(s);
@@ -95,20 +96,36 @@ export async function action(body) {
   let seat = s.players.findIndex((p) => p.key === key);
   if (op === "resume" && seat < 0) return { joined: false };
   if (s.players[seat]?.left) throw Error("You left this round");
-  if(seat>=0 && (s.game==="boat"||s.game==="cycle") && ["resume","sync","shoot"].includes(op)){
+  if(s.lobby&&['shoot','again'].includes(op))throw Error('Wait for the host to start')
+  if(seat>=0&&['ready','start'].includes(op)){
+    if(!s.lobby)throw Error('Match already started')
+    if(op==='ready'){
+      validateGear(body.asset,ground)
+      Object.assign(s.players[seat],{asset:body.asset,soil:ground,confirmed:body.confirmed===true})
+    }else{
+      if(seat!==0)throw Error('Host only')
+      if(s.players.length!==s.n||s.players.some(p=>!p.confirmed))throw Error('Waiting for players')
+      s.lobby=false
+      if(s.game==='boat'||s.game==='cycle')launch(s,Date.now())
+      if(s.game==='kite')launchKites(s)
+      if(s.game==='gilli')startGilli(s)
+    }
+    await save(code,s,false)
+  }
+  if(!s.lobby && seat>=0 && (s.game==="boat"||s.game==="cycle") && ["resume","sync","shoot"].includes(op)){
     const turn=s.turn
     race(s,seat,op==="shoot"?x:null,serial,Date.now())
     if(turn!==s.turn||op==="shoot")await save(code,s,false)
     if(op==="shoot")op="resume"
   }
-  if(seat>=0 && s.game==="gilli" && (op==="sync"||op==="resume"||op==="shoot")){
+  if(!s.lobby && seat>=0 && s.game==="gilli" && (op==="sync"||op==="resume"||op==="shoot")){
     const now=Date.now()
     const ended=resolveGilli(s,now)
     if(!ended&&op==="shoot")playGilli(s,seat,{mode,x,y,serial},now)
     if(ended||op==="shoot")await save(code,s,false)
     if(op==="shoot")op="resume"
   }
-  if(seat>=0 && s.game==="kite" && s.players.length===s.n && s.turn>=0){
+  if(!s.lobby && seat>=0 && s.game==="kite" && s.players.length===s.n && s.turn>=0){
     const before=s.clock
     advance(s,Date.now())
     if(op==="shoot"){
@@ -126,7 +143,7 @@ export async function action(body) {
       throw Error("Enter a name");
     seat = s.players.length;
     s.players.push({
-      name: name.trim(),
+      name: name.trim(),confirmed:false,
       ...(s.game==="gilli"?{catches:0}:{}),
       key,
       wallet: 0,
@@ -134,10 +151,10 @@ export async function action(body) {
       out: false,
     });
     placeStarters(s);
-    if((s.game==="boat"||s.game==="cycle")) launch(s,Date.now()); if(s.game==="kite") launchKites(s);
+    if(!s.lobby){if(s.game==="boat"||s.game==="cycle")launch(s,Date.now());if(s.game==="kite")launchKites(s)}
     await save(code, s, create);
   } else if (op === "leave") {
-    if (s.players.length < s.n) {
+    if (s.lobby||s.players.length < s.n) {
       s.players.splice(seat, 1);
       placeStarters(s);
     } else if((s.game==="boat"||s.game==="cycle")){
@@ -185,7 +202,8 @@ export async function action(body) {
           note: "",
           players: s.players
             .filter((p) => !p.left)
-            .map(({ key, name }) => ({
+            .map(({ key, name, asset, soil }) => ({
+              asset,soil,confirmed:false,
               name,
               key,
               pos: [0, s.r + 0.45],
@@ -195,7 +213,7 @@ export async function action(body) {
         },
       );
     }
-    if (op === "again") { placeStarters(s); if(s.game==="gilli") startGilli(s); if((s.game==="boat"||s.game==="cycle")) launch(s,Date.now()); if(s.game==="kite") launchKites(s); }
+    if (op === "again") { s.lobby=true;placeStarters(s); if(s.game==="gilli") startGilli(s); if((s.game==="boat"||s.game==="cycle")) launch(s,Date.now()); if(s.game==="kite") launchKites(s); }
     await save(code, s, false);
   } else if (op === "sync" && rev === s.rev) return { same: true };
   return {
@@ -214,7 +232,7 @@ export default async function handler(req, res) {
     for(let attempt=0;;attempt++){
       try {return res.json(await action(req.body))}
       catch(e){
-        if(attempt>=3||!["shoot","sync","fightJoin","fightSignal","fightLeave","fightStart"].includes(req.body.op)||!e.message.includes("Refresh room"))throw e
+        if(attempt>=3||!["ready","join","shoot","sync","fightReady","fightJoin","fightSignal","fightLeave","fightStart"].includes(req.body.op)||!e.message.includes("Refresh room"))throw e
       }
     }
   } catch (e) {

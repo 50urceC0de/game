@@ -1,3 +1,4 @@
+import {startRoom} from './roomFixture.js'
 import test from "node:test";
 import assert from "node:assert/strict";
 import { action } from "./api/room.js";
@@ -6,7 +7,8 @@ test("room access, turn ownership, stale shot, synchronized wallets", async () =
   const a = { name: "A", token: "a".repeat(32) },
     b = { name: "B", token: "b".repeat(32) };
   const { code } = await action({ ...a, n: 2, op: "create" });
-  const r = await action({ ...b, code, op: "join" });
+  await action({ ...b, code, op: "join" });
+  const r = await startRoom(code,[a.token,b.token]);
   assert.equal(r.players[0].key, undefined);
   const shot = { code, op: "shoot", angle: 0.2, power: 0.7, rev: r.rev };
   await assert.rejects(action({ ...b, ...shot }));
@@ -45,11 +47,12 @@ test("ten seats, two hundred marbles, no lost inventory", async () => {
       name: String(i),
       token: String(i).repeat(32),
     });
+  const {rev}=await startRoom(code,Array.from({length:10},(_,i)=>(i?String(i):"h").repeat(32)))
   const s = await action({
     op: "shoot",
     token: "h".repeat(32),
     code,
-    rev: 10,
+    rev,
     angle: 0,
     power: 0.8,
   });
@@ -81,6 +84,7 @@ test("resume restores the same seat, exits transfer the turn and host", async ()
   assert.deepEqual(await call("b", "resume", { code }), { joined: false });
   await call("b", "join", { code });
   await call("c", "join", { code });
+  await startRoom(code,["a","b","c"].map(x=>x.repeat(32)))
   await call("a", "leave", { code });
   const r = await call("b", "resume", { code });
   assert.equal(r.turn, r.seat);
@@ -132,6 +136,7 @@ test("every seat has its own position across join and refresh", async () => {
       token: String(i).repeat(32),
       code,
     });
+  await startRoom(code,Array.from({length:10},(_,i)=>(i?String(i):"a").repeat(32)))
   const s = await action({ ...host, code, op: "resume" });
   assert.equal(new Set(s.players.map((p) => JSON.stringify(p.pos))).size, 10);
   const end = await action({

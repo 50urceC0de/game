@@ -1,3 +1,5 @@
+import {Shell,Gear,useGear} from './Hub'
+import {fighters} from './gear'
 import {connect} from './fightNet'
 import React,{useEffect,useRef,useState} from 'react'
 import {match,step} from './fight.js'
@@ -9,7 +11,7 @@ function point(e){
  const x=e.clientX-r.left,y=e.clientY-r.top
  return getComputedStyle(e.currentTarget).getPropertyValue('--rotated').trim()==='1'?[y,r.width-x]:[x,y]
 }
-function Bout({size,exit,again,net}){
+function Bout({size,exit,again,net,asset}){
  const canvas=useRef(null),g=useRef(match(size)).current
  const seat=net?.seat||0,team=Math.floor(seat/size)
  const input=useRef({x:0,z:0,attack:'',block:false,orbit:0,drag:null}).current
@@ -22,6 +24,7 @@ function Bout({size,exit,again,net}){
     if(plan){p.x=plan.x;p.z=plan.z*(p.team?-1:1);p.plan=plan.order}
    }
   }
+  for(const p of g.people)p.asset=net?net.slots[p.i]?.asset:p.i===0?asset:undefined
   const scene=view(canvas.current,g,seat)
   let sent=0,ended=0
   let id,last=performance.now(),angle=(team?0:Math.PI)-.72,update=0
@@ -109,7 +112,8 @@ function Bout({size,exit,again,net}){
 export default function Fight({FullScreen}){
  const params=new URLSearchParams(location.search)
  const [size,pick]=useState(1),[round,set]=useState(0),[room,update]=useState<any>(null)
- const [name,N]=useState(''),[err,E]=useState(''),[busy,B]=useState(false)
+ const [asset,select]=useGear("fight")
+ const [name,N]=useState(localStorage.nickname||''),[err,E]=useState(''),[busy,B]=useState(false)
  const net=useRef<any>(null)
  const invite=new URLSearchParams(location.hash.slice(1)).get('invite'),code=params.get('fight')
  async function enter(){
@@ -130,6 +134,16 @@ export default function Fight({FullScreen}){
  const [planning,showPlan]=useState(false)
  const [panel,toggle]=useState(false)
  async function leave(){await net.current?.close();location.assign('/?game=fight')}
+ const me=room?.slots[seat],online=code||params.get('mode')==='online'
+ const everyone=room?.slots.every(p=>p?.confirmed)
+ if(!playing&&!room)return <Shell back={()=>location.assign('/?game=fight')}><div className="sheet">
+ <small>{code?'TEAM INVITE':online?'ONLINE MULTIPLAYER':'VS CPU'}</small><h2>Street Fight</h2>
+ {!code&&<label>Team size<select value={size} onChange={e=>pick(+e.target.value)}>{[1,2,3,4,5].map(i=><option key={i} value={i}>{i}v{i}</option>)}</select></label>}
+ {online?<><input placeholder="Online nickname" maxLength={18} value={name} onChange={e=>{N(e.target.value);localStorage.nickname=e.target.value}}/>
+ <button className="primary" disabled={busy} onClick={enter}>{busy?'Connecting…':code?'Join team':'Create room'}</button></>:
+ <><Gear game="fight" asset={asset} select={select}/><button className="primary" onClick={()=>set(1)}>Play</button></>}
+ <p>Left stick to move · Drag to look · Tap Escape 3 times to break a grab.</p>
+ {err&&<p>{err}</p>}</div></Shell>
  return <main className="match duel">
  <header>{room&&<>
  <button onClick={()=>net.current.mic()}>{room.mic?'Mute':'Mic off'}</button>
@@ -141,25 +155,22 @@ export default function Fight({FullScreen}){
  <button onClick={()=>{net.current.listen();E('')}}>Enable audio</button>
  {room.slots.map((p,i)=>p&&i!==seat&&Math.floor(i/room.n)===team?<button key={i} onClick={()=>net.current.mute(i)}>{p.name} · {room.muted.includes(i)?'Unmute':'Mute'}</button>:null)}
  </div>}
- {playing?<Bout key={playing} size={room?.n||size} net={net.current} exit={()=>room?leave():set(0)} again={()=>room?net.current.start():set(round+1)}/>:
- room?<section className="fightLobby">
- <small>PRIVATE ROOM · TEAM {team?'B':'A'}</small>
+ {playing?<Bout asset={asset} key={playing} size={room?.n||size} net={net.current} exit={()=>room?leave():set(0)} again={()=>room?net.current.start():set(round+1)}/>:
+ <section className="fightLobby">
+ <small>ROOM {room.code} · TEAM {team?'B':'A'}</small>
  <button onClick={()=>showPlan(!planning)}>{planning?'Back to invites':'Plan positions & CPU roles'}</button>
  {planning?<Plan room={room} net={net.current}/>:<>
  <div className="sides">{[0,1].map(t=><div key={t}><b>Team {t?'B':'A'}</b>
- {room.slots.map((p,i)=>Math.floor(i/room.n)===t?<div key={i}>{p?.name||'CPU'} {seat===i?'(you)':p&&room.connected.includes(i)?'✓':''}</div>:null)}
+ {room.slots.map((p,i)=>Math.floor(i/room.n)===t?<div key={i}>{p?.name||'Open seat'} {seat===i?'(you) ':''}{p?.confirmed?'✓ '+fighters[p.asset]:p?'○':''}</div>:null)}
  {room.links&&<button onClick={async()=>{try{await navigator.clipboard.writeText(link(t));E('Team '+(t?'B':'A')+' link copied')}catch{prompt('Copy team link',link(t))}}}>Copy {t?'B':'A'} link</button>}
  </div>)}</div>
- <p>Send each link only to that team. Empty seats become CPU. Mic starts off.</p></>}
- {!seat?<button className="go" disabled={!room.slots.slice(room.n).some(Boolean)} onClick={()=>net.current.start()}>{!room.slots.slice(room.n).some(Boolean)?'Waiting for Team B':ready?'Start match':'Start match · relay'}</button>:<p>{room.connected.includes(0)?'Waiting for host':'Waiting for host · relay'}</p>}
- </section>:<section className="fightLobby">
- <small>GULLY FIGHT　 /　 {code?'TEAM INVITE':'CPU + ONLINE'}</small><h1>गली का दंगल</h1>
- {!code&&<nav>{[1,2,3,4,5].map(i=><button className={i===size?'on':''} key={i} onClick={()=>pick(i)}>{i}v{i}</button>)}</nav>}
- <p>Left stick to move · Drag to look · Tap Escape 3 times to break a grab.</p>
- <small>WASD move · J punch · K kick · L block · G grab · E escape · Space dodge</small>
- {!code&&<button className="go" disabled={busy} onClick={()=>set(1)}>Start fight vs CPU</button>}
- <input placeholder="Online nickname" maxLength={18} value={name} onChange={e=>N(e.target.value)}/>
- <button className="go" disabled={busy} onClick={enter}>{busy?'Connecting…':code?'Join team':'Create online room'}</button>
+ <p>Send each link only to that team. All seats must be ready. Mic starts off.</p></>}
+ {!planning&&<>
+ <Gear game="fight" locked={me.confirmed} asset={me.confirmed?me.asset:asset} select={select}/>
+ <button className="go" onClick={()=>net.current.ready(asset,!me.confirmed)}>{me.confirmed?'Change selection':'Ready to play'}</button>
+ {!seat?<button className="go" disabled={!everyone||!room.slots.slice(room.n).some(Boolean)} onClick={()=>net.current.start()}>Play</button>:null}
+ <p>{!room.slots.slice(room.n).some(Boolean)?'Waiting for Team B':!everyone?room.slots.filter(p=>p?.confirmed).length+' of '+room.slots.length+' ready':seat?'Waiting for host':ready?'Everyone is ready':'Ready · relay available'}</p>
+ </>}
  </section>}
  </main>
 }

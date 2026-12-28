@@ -89,9 +89,9 @@ export function cycleTrack(canvas,s,colors){
    rod(steel,[-.06,.36,hub[2]],[.06,.36,hub[2]],.029)
    rod(black,hub,sign===1?saddle:head,.019)
   }
-  rod(black,[0,.36,.57],crank,.017);rod(black,crank,saddle,.026)
-  rod(black,crank,[0,.79,-.43],.023);rod(black,[0,.79,-.43],head,.028)
-  rod(black,[0,.946,.165],head,.022)
+  rod(black,[0,.36,.57],crank,.017);rod(shirt,crank,saddle,.026)
+  rod(shirt,crank,[0,.79,-.43],.023);rod(black,[0,.79,-.43],head,.028)
+  rod(shirt,[0,.946,.165],head,.022)
   rod(steel,head,[0,1.12,-.48],.016)
   rod(steel,[-.34,1.12,-.48],[.34,1.12,-.48],.014)
   oval(0x4c291f,[0,1.04,.2],.104,.042,.16)

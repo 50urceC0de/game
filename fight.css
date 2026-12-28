@@ -43,3 +43,8 @@ main.match.duel{position:relative;display:grid;place-items:center;overflow:hidde
 .planMap{height:100px;position:relative;background:repeating-linear-gradient(90deg,#255444 0 29px,#346756 29px 30px);border-top:3px dashed #eba232;margin:5px 0;touch-action:none}
 .duel .planMap button{position:absolute;transform:translate(-50%,-50%);border-radius:50%;width:29px;height:29px;padding:0;margin:0}
 .duel .planMap button:not(.on){background:#508ee3;color:white}
+main.match.duel:has(.fightLobby){touch-action:pan-y}
+.duel .fightLobby{width:min(94vw,425px);overflow:auto}
+.duel .fightLobby .go{width:100%}
+.duel .fightLobby button:disabled{opacity:.55}
+.duel .gear .swatches button{padding:3px}

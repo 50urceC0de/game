@@ -1,3 +1,4 @@
+import {validateGear} from "./gear.js"
 import {randomBytes,createHmac} from 'node:crypto'
 const id=()=>randomBytes(12).toString('hex')
 function ice(){
@@ -54,8 +55,15 @@ export async function fightRoom(b,key,code,load,save){
   }))
   return {packets}
  }
+ if(op==='fightReady'){
+  if(s.round)throw Error('Match already started')
+  validateGear(b.asset,0,'fight')
+  Object.assign(s.slots[seat],{asset:b.asset,confirmed:b.confirmed===true})
+  write=true
+ }
  if(op==='fightStart'){
   if(seat!==0||b.round!==s.round||!s.slots.slice(s.n).some(Boolean))throw Error('Host only')
+  if(!s.round&&s.slots.some(p=>!p?.confirmed))throw Error('Waiting for players')
   s.round++;write=true
  }
  if(op==='fightSignal'){
@@ -73,7 +81,7 @@ export async function fightRoom(b,key,code,load,save){
  }
  if(write)await save(code,s,create)
  if(op==='fightLeave'||op==='fightSignal')return {ok:true}
- return {code,seat,captain,plan:s.plans[team],setup:!seat&&s.round?Object.assign({},...s.plans):undefined,n:s.n,round:s.round,rev:s.rev,slots:s.slots.map(p=>p&&({name:p.name,session:p.session})),
+ return {code,seat,captain,plan:s.plans[team],setup:!seat&&s.round?Object.assign({},...s.plans):undefined,n:s.n,round:s.round,rev:s.rev,slots:s.slots.map(p=>p&&({name:p.name,session:p.session,asset:p.asset,confirmed:!!p.confirmed})),
   links:seat===0?s.links:undefined,ice:create||op==='fightJoin'?ice():undefined,
   mail:Object.values(s.mail).filter(m=>m.to===seat&&m.peer===s.slots[seat].session&&m.session===s.slots[m.from]?.session&&!b.seen?.includes(m.id))}
 }

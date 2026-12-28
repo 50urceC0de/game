@@ -1,13 +1,19 @@
 # Nostalgia Game
 
-Online marble prototype for 2–10 guests on separate devices. Create a room, share its URL and have each guest enter a name and tap Join. The last join starts the match. Drag down for power and sideways for aim, then release. Match your scoreboard number to your marble. Gold marks the current shooter. Inactive players’ marbles mark their saved positions and do not block shots. A white dot predicts a clear stop outside the circle and a red dot warns of a foul. The guide disappears for shots that will hit a target. A miss leaves your marble where it stops and passes the turn.
+Choose Play Individual and scroll to Kanche, Patang, Gilli Danda, Boat Race, Cycle Race or Street Fight. Open World is inactive. For CPU games, choose your gear and press Play.
+
+For online games, create a room and share the invite link or room code. Street Fight uses private team links. Everyone selects their gear and taps Ready to play. Only the host can press Play once every seat is ready. Changing a selection clears readiness. Kanche soil is personal to each player.
+
+## Kanche
+
+ Drag down for power and sideways for aim, then release. Match your scoreboard number to your marble. Gold marks the current shooter. Inactive players’ marbles mark their saved positions and do not block shots. A white dot predicts a clear stop outside the circle and a red dot warns of a foul. The guide disappears for shots that will hit a target. A miss leaves your marble where it stops and passes the turn.
 
 ## Vercel setup
 
 1. Run schema.sql once in a dedicated Supabase project's SQL editor. Keep RLS on.
 2. Import this repository at its root using Vercel's Vite preset (npm run build, output dist, Node 22+). Keep api/room.js as a server function.
 3. Before deployment set SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY as server environment variables. Never use a VITE_ prefix or commit keys. Redeploy after any changes.
-4. Open the deployed URL in separate browser profiles. Create a two-seat room and join via the copied URL. Verify both clients see the same shot, wallets and turn.
+4. Open the deployed URL in separate browser profiles. Create a two-seat room and join via the copied URL. Confirm both selections and press Play as host. Verify both clients see the same shot, wallets and turn.
 
 ## Local test
 

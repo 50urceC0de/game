@@ -1,3 +1,4 @@
+import {paints} from './gear'
 import {cycleTrack} from './cycle'
 import React,{useEffect,useRef,useState} from 'react'
 import * as T from 'three'
@@ -5,9 +6,9 @@ import {distance,pushBoat,standings} from './boats.js'
 import dirt from './earth.webp'
 import './boats.css'
 
-const paint=[0xff563b,0x236beb,0xf8b921,0x9a42dc,0x00916d,0xff6098,0x00bddd,0x90482d,0xa1c820,0x303768]
+const defaults=[0xff563b,0x236beb,0xf8b921,0x9a42dc,0x00916d,0xff6098,0x00bddd,0x90482d,0xa1c820,0x303768]
 const bend=d=>1.6*Math.sin(d*.14)+.32*Math.sin(d*.32)
-function river(canvas,s){
+function river(canvas,s,paint){
  const gl=new T.WebGLRenderer({canvas,antialias:true})
  gl.setPixelRatio(Math.min(1.6,devicePixelRatio))
  const scene=new T.Scene(),cam=new T.PerspectiveCamera(57,2,.04,120)
@@ -182,6 +183,7 @@ function river(canvas,s){
 }
 
 export function Boats({s,send}){
+ const paint=s.players.map((p,i)=>paints[p.asset]?parseInt(paints[p.asset].slice(1),16):defaults[i])
  const cycle=s.game==="cycle"
  const canvas=useRef(null),current=useRef({s,send}),pending=useRef<number[]>([])
  current.current={s,send}
@@ -196,7 +198,7 @@ export function Boats({s,send}){
   if(t-(q.at(-1)??s.start-200)>=120)q.push(t)
  }
  useEffect(()=>{
-  const view=cycle?cycleTrack(canvas.current,s,paint):river(canvas.current,s)
+  const view=cycle?cycleTrack(canvas.current,s,paint):river(canvas.current,s,paint)
   let id,last=0,flying=false
   function loop(){
    const {s}=current.current,t=now()

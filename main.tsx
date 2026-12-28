@@ -8,6 +8,11 @@ import React, { useState as state, useEffect, useRef } from "react";
 import { createRoot } from "react-dom/client";
 import { field } from "./field";
 import "./style.css";
+import {Home,Setup,Lobby,useGear} from './Hub'
+import {dress,games} from './gear'
+const query=new URLSearchParams(location.search)
+const selected=query.get('game')||'kancha'
+
 const token = (localStorage.guest ||= Array.from(
   crypto.getRandomValues(new Uint8Array(24)),
 ).join("-"));
@@ -77,10 +82,8 @@ function FullScreen() {
   </button>;
 }
 function App() {
-  const [cycle,selectCycle]=state(new URLSearchParams(location.search).get("game")==="cycle")
-  const [boat,selectBoat]=state(new URLSearchParams(location.search).get("game")==="boat")
-  const [kite,pick]=state(new URLSearchParams(location.search).get("game")==="kite");
-  const [gilli,selectGilli]=state(new URLSearchParams(location.search).get("game")==="gilli")
+  const [asset,select]=useGear(selected)
+  const online=query.get('mode')==='online'||!!invite
   const [practice,train]=state(false);
   const [resume, resuming] = state(!!invite);
   const [options, toggle] = state(false);
@@ -89,10 +92,10 @@ function App() {
     localStorage.camera === "fixed",
   );
   const [s, set] = state<any>(),
-    [name, N] = state(""),
+    [name, N] = state(localStorage.nickname||""),
     [code, C] = state(invite),
     [n, M] = state(2),
-    [ground, selectGround] = state(0),
+    [ground, selectGround] = state(Number(localStorage.soil||0)),
     [err, E] = state(""),
     [busy, B] = state(false),
     [moving, F] = state(false),
@@ -154,7 +157,7 @@ function App() {
       const {practiceRound}=await import("./kanchaCPU.js")
       E(""); choose(null); toggle(false); F(false)
       camera.current.zoom=1; camera.current.target=null
-      set(practiceRound(n,ground,name))
+      set(dress(practiceRound(n,ground,name),asset))
     } catch(e){E(e.message)} finally {B(false)}
   }
   async function send(op, shot = {}) {
@@ -166,15 +169,15 @@ function App() {
           touches.current.clear(); pinch.current=null
           return
         }
-        if((s.game==="boat"||s.game==="cycle")){if(op==="again")set(practiceBoats(n,name,s.game));return}
+        if((s.game==="boat"||s.game==="cycle")){if(op==="again")set(dress(practiceBoats(n,name,s.game),asset));return}
         if(s.game==="gilli"){
-          if(op==="again")set(gilliPractice(n,name))
+          if(op==="again")set(dress(gilliPractice(n,name),asset))
           if(op==="shoot")set(practiceHit(s,shot,Date.now()))
           E("");return
         }
         const cpu=await import("./kanchaCPU.js")
         if(op==="again"){
-          F(false);set(cpu.practiceRound(s.n,soil??s.ground,name))
+          F(false);set(dress(cpu.practiceRound(s.n,soil??s.ground,name),asset))
         }else if(op==="shoot"){
           const next=await cpu.takeShot(s,shot)
           set(next);F(true)
@@ -186,7 +189,7 @@ function App() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          op, game:cycle?"cycle":boat?"boat":gilli?"gilli":kite?"kite":"kancha",
+          op, game:selected,
           name,
           token,
           n,
@@ -215,9 +218,10 @@ function App() {
       }
       if (!v.same && v.rev > latest.current) {
         latest.current = v.rev;
+        if (s?.lobby&&!v.lobby)choose(v.players[v.seat]?.soil??null)
         if (!s) {
           const stored = localStorage.getItem("soil:" + v.code);
-          if (stored !== null && grounds[+stored]) choose(+stored);
+          if (stored !== null && grounds[+stored]) choose(+stored);else choose(v.players[v.seat]?.soil??null);
         }
         if(v.game==="gilli"||v.game==="boat"||v.game==="cycle")v.offset=v.serverTime-Date.now()
         set(v);
@@ -243,7 +247,7 @@ function App() {
     window.addEventListener("resize", reset);
     return () => window.removeEventListener("resize", reset);
   }, []);
-  const full = s && s.players.length === s.n;
+  const full = s && !s.lobby && s.players.length === s.n;
   useEffect(() => {
     if (!full) return;
     // Block native page gestures for the match, including drags starting on the HUD.
@@ -318,8 +322,21 @@ function App() {
   }
   const pos = full && s.turn >= 0 ? s.players[s.turn].pos : [0, 1];
   const bearing = fixed ? Math.atan2(pos[0], pos[1]) : 0;
-  if(practice)return <Practice n={n} exit={()=>train(false)}/>;
+  if(practice)return <Practice asset={asset} n={n} exit={()=>train(false)}/>;
   if (resume) return <main>Reconnecting…</main>;
+  if(!s)return <Setup {...{game:selected,online,name,n,M,asset,select,soil:ground,code,C,busy,err}}
+    N={v=>{N(v);localStorage.nickname=v}} ground={i=>{selectGround(i);localStorage.soil=i}}
+    join={()=>send("join")} play={()=>{
+      if(online)return send("create")
+      if(selected==="kite")train(true)
+      else if(selected==="cycle"||selected==="boat")set(dress(practiceBoats(n,name,selected),asset))
+      else if(selected==="gilli")set(dress(gilliPractice(n,name),asset))
+      else startCPU()
+    }}/>
+  if(!full)return <Lobby {...{s,send,busy,err}} copy={async()=>{
+   try{await navigator.clipboard.writeText(location.href);E("Link copied");setTimeout(()=>E(""),1700)}
+   catch{prompt("Copy link",location.href)}
+  }}/>
   return (
     <main className={full ? "match" : ""}>
       <header>
@@ -377,100 +394,7 @@ function App() {
           <button onClick={() => toggle(false)}>Done</button>
         </div>
       )}
-      {!full ? (
-        <section>
-          {!(s?s.game==="kite":kite) && <aside>
-            <i />
-            <i />
-            <i />
-          </aside>}
-          {s ? <small>{s.game==="cycle"?"CYCLE RACE":s.game==="boat"?"BOAT RACE":s.game==="gilli"?"GILLI DANDA":s.game==="kite"?"PATANG":"KANCHE"}</small> :
-          <div className="gamepick"><button className={!cycle&&!boat&&!kite&&!gilli?"on":""} onClick={()=>{selectCycle(false);selectBoat(false);pick(false);selectGilli(false)}}>Kanche</button><button className={kite?"on":""} onClick={()=>{selectCycle(false);selectBoat(false);pick(true);selectGilli(false)}}>🪁 Patang</button><button className={gilli?"on":""} onClick={()=>{selectCycle(false);selectBoat(false);pick(false);selectGilli(true)}}>Gilli Danda</button><button className={boat?"on":""} onClick={()=>{selectCycle(false);selectBoat(true);pick(false);selectGilli(false)}}>Boat Race</button><button className={cycle?"on":""} onClick={()=>{selectCycle(true);selectBoat(false);pick(false);selectGilli(false)}}>Cycle Race</button><button onClick={()=>location.assign("/?game=fight")}>Gully Fight</button></div>}
-          <h1>{s ? "Gather the gang." : cycle?"कैंची रेस":boat?"कागज़ की नाव":gilli?"गिल्ली डंडा":kite?"पेच लड़ाएँ?":"चल, खेलें?"}</h1>
-          {!s ? (
-            <>
-              <label>
-                Your name
-                <input
-                  placeholder="Enter a nickname"
-                  maxLength={18}
-                  value={name}
-                  onChange={(e) => N(e.target.value)}
-                />
-              </label>
-              <label>Players · {cycle||boat?"75 m sprint":gilli?"3 hits or caught out":kite?"3 kites each":"20 marbles each"}</label>
-              <nav>
-                {[2, 3, 4].map((i) => (
-                  <button
-                    key={i}
-                    className={i === n ? "on" : ""}
-                    onClick={() => M(i)}
-                  >
-                    {i}
-                  </button>
-                ))}
-                <input
-                  aria-label="Custom players"
-                  type="number"
-                  min="2"
-                  max="10"
-                  placeholder="5–10"
-                  value={n === 1 || n > 4 ? n : ""}
-                  onChange={(e) => M(+e.target.value)}
-                />
-              </nav>
-              <div className="grounds intro">
-                {cycle?<p>Tap to pedal the big cycle. Keep a steady rhythm to win the race!</p>:boat?<p>Tap anywhere to speed up. Stop tapping and your paper boat drifts to a stop.</p>:gilli?<p>Tap to lift. Tap left, centre or right near the peak to hit. Fielders tap the blue ring to catch.</p>:kite?<p>Tap to turn · Double tap to pull · Hold and release for a jerk · ↓ Pull · ↑ Give line · 3 pulls then ↑ for a rush.</p>
-                  :<GroundPicker ground={ground} selectGround={selectGround} />}
-                <button className="practice" disabled={busy||!Number.isInteger(n)||n<2||n>10}
-                  onClick={()=>cycle?set(practiceBoats(n,name,"cycle")):boat?set(practiceBoats(n,name)):gilli?set(gilliPractice(n,name)):kite?train(true):startCPU()}>
-                  {Number.isInteger(n)&&n>=2&&n<=10?`Practice vs CPU · You + ${n-1} bot${n===2?"":"s"}`:"Select 2–10 players"}
-                </button>
-              </div>
-              <button
-                className="go"
-                disabled={busy}
-                onClick={() => send("create")}
-              >
-                Create room →
-              </button>
-              <nav>
-                <input
-                  placeholder="Room code"
-                  value={code}
-                  onChange={(e) => C(e.target.value.trim().toUpperCase())}
-                />
-                <button disabled={busy} onClick={() => send("join")}>
-                  Join
-                </button>
-              </nav>
-            </>
-          ) : (
-            <>
-              <h2>{s.code}</h2>
-              <p>{s.game==="cycle"?"Kainchi cycle · 75 m":s.game==="boat"?"Paper boats · 75 m":s.game==="gilli"?"Gilli Danda · Everyone fields":s.game==="kite"?"Patang · 3 kites each":"Ground · "+grounds[soil ?? s.ground ?? 0][0]}</p>
-              <button
-                className="go"
-                onClick={async () => {
-                  try {
-                    await navigator.clipboard.writeText(location.href);
-                    E("Invite link copied");
-                  } catch {
-                    E(location.href);
-                  }
-                }}
-              >
-                Copy invite link
-              </button>
-              <p>
-                {s.players.map((p) => p.name).join(" · ")} ({s.players.length}/
-                {s.n})
-              </p>
-              Starts when everyone joins.
-            </>
-          )}
-        </section>
-      ) : (s.game==="boat"||s.game==="cycle")? <Boats key={s.start} s={s} send={send}/> : s.game==="gilli" ? <Gilli s={s} send={send} busy={busy}/> : s.game==="kite" ? <Sky s={s} busy={busy} move={(x,y,mode)=>send("shoot",{x,y,mode})} again={()=>send("again")}/> : (
+      {(s.game==="boat"||s.game==="cycle")? <Boats key={s.start} s={s} send={send}/> : s.game==="gilli" ? <Gilli s={s} send={send} busy={busy}/> : s.game==="kite" ? <Sky s={s} busy={busy} move={(x,y,mode)=>send("shoot",{x,y,mode})} again={()=>send("again")}/> : (
         <>
           <nav className="scores">
             {s.players.map((p, i) => (
@@ -603,7 +527,7 @@ function App() {
   );
 }
 const Fight=React.lazy(()=>import("./Fight"))
-createRoot(document.getElementById("root")!).render(new URLSearchParams(location.search).get("game")==="fight"?<React.Suspense fallback={<main>Loading…</main>}><Fight FullScreen={FullScreen}/></React.Suspense>:<App />);
-
-
-
+const page=invite?<App/>:query.has('fight')||selected==='fight'&&query.has('mode')?
+ <React.Suspense fallback={<main>Loading…</main>}><Fight FullScreen={FullScreen}/></React.Suspense>:
+ query.has('mode')&&Object.hasOwn(games,selected)?<App/>:<Home/>
+createRoot(document.getElementById('root')!).render(page)

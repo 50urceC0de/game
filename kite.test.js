@@ -1,3 +1,4 @@
+import {startRoom} from './roomFixture.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {action} from './api/room.js'
@@ -5,7 +6,8 @@ import {fly,advance,launchKites,gesture} from './kite.js'
 test('either seat can steer repeatedly on the same revision',async()=>{
  const token='a'.repeat(32),guest='b'.repeat(32)
  const {code}=await action({op:'create',game:'kite',n:2,token,name:'Host'})
- const {rev}=await action({op:'join',code,token:guest,name:'Guest'})
+ await action({op:'join',code,token:guest,name:'Guest'})
+ const {rev}=await startRoom(code,[token,guest])
  const move={code,rev,op:'shoot',token,x:910,y:340}
  await action({...move,token:guest,mode:'pull'})
  await action({...move,token:guest,mode:'send'})

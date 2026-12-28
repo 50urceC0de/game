@@ -199,7 +199,7 @@ export function field(el, s, done) {
       const d = Math.max(4, Math.abs(edge[0] - x));
       if (!context && i !== active) {
         pen.drawImage(shadow, x - 1.25 * d, y - 1.1 * d, 3.25 * d, 2.8 * d);
-        pen.drawImage(lenses[i % 5], x - d, y - d, 2 * d, 2 * d);
+        pen.drawImage(lenses[p.asset??i % 5], x - d, y - d, 2 * d, 2 * d);
       }
       pen.strokeStyle = i === active ? "#ffeb85" : "#fff9ed";
       pen.lineWidth = 1.5;
@@ -300,9 +300,9 @@ export function field(el, s, done) {
       }
       m.position.set(x, 0.034, z);
       d.position.set(x + 0.014, 0.001, z + 0.009);
-      m.material = seat>=0?mats[seat%5]:i === points.length - 1 ? mats[5] : mats[i % 5];
+      m.material = seat>=0?mats[player?.asset??seat%5]:i === points.length - 1 ? mats[s.players[active]?.asset??5] : mats[i % 5];
     });
-    if (!context) renderer.paint(points, c, ring, s.r, mats);
+    if (!context) renderer.paint(points, c, ring, s.r, mats,s.players[replay?s.shooter:s.turn]?.asset??5);
     markers();
   }
   let pointsForCamera = s.frames?.[0]?.at(-1) ?? final.at(-1);
@@ -502,7 +502,7 @@ function flatRenderer(domElement, camera) {
       domElement.style.height = h + "px";
     },
     dispose() {},
-    paint(points, soil, ring, r, mats) {
+    paint(points, soil, ring, r, mats,tint) {
       const w = domElement.width,
         h = domElement.height;
       camera.updateMatrixWorld();
@@ -546,7 +546,7 @@ function flatRenderer(domElement, camera) {
         .forEach(({ u, v, d, i }) => {
           ctx.drawImage(shadow, u - 1.25 * d, v - 1.1 * d, 3.25 * d, 2.8 * d);
           ctx.drawImage(
-            lenses[i === points.length - 1 ? 5 : i % 5],
+            lenses[i === points.length - 1 ? tint : i % 5],
             u - d,
             v - d,
             2 * d,
