@@ -79,9 +79,7 @@ function App() {
   const [options, toggle] = state(false);
   const [soil, choose] = state<number | null>(null);
   const [fixed, lock] = state(() =>
-    localStorage.camera
-      ? localStorage.camera === "fixed"
-      : matchMedia("(pointer:coarse)").matches,
+    localStorage.camera === "fixed",
   );
   const [s, set] = state<any>(),
     [name, N] = state(""),
@@ -323,9 +321,9 @@ function App() {
                 localStorage.camera = e.target.checked ? "fixed" : "follow";
               }}
             />{" "}
-            Fixed camera
+            Top-down camera
           </label>
-          <p>Only changes your view.</p>
+          <p>Turn off for 3D follow view.</p>
           <button onClick={() => toggle(false)}>Done</button>
         </div>
       )}

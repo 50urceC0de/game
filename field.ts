@@ -1,3 +1,4 @@
+import { flickHand } from "./flick";
 import { drawHand } from "./hand";
 import { range } from "./positioning.js";
 import { grounds } from "./grounds.js";
@@ -16,6 +17,20 @@ export function field(el, s, done) {
   const renderer = context
     ? new T.WebGLRenderer({ canvas, context })
     : flatRenderer(canvas, cam);
+  const hand = context ? flickHand(scene) : null;
+  if(context){
+    renderer.shadowMap.enabled=true;
+    renderer.shadowMap.type=T.PCFShadowMap;
+    const light=new T.DirectionalLight(0xffecd2,1.85);
+    light.castShadow=true;
+    light.shadow.mapSize.set(512,512);
+    Object.assign(light.shadow.camera,{left:-.65,right:.65,top:.65,bottom:-.65,near:.05,far:6});
+    light.shadow.normalBias=.002;
+    scene.add(light,light.target,new T.HemisphereLight(0xfff6e9,0xc3a788,1.5));
+    const anchor=s.frames?.[0]?.at(-1)??s.players[s.turn]?.pos??[0,0];
+    light.target.position.set(anchor[0],0,anchor[1]);
+    light.position.copy(light.target.position).add(new T.Vector3(-1.3,2.6,-.9));
+  }
   el.append(renderer.domElement);
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
   const c = document.createElement("canvas");
@@ -31,9 +46,10 @@ export function field(el, s, done) {
   soil.offset.set(0.5, 0.5);
   const base = new T.Mesh(
     new T.PlaneGeometry(60 * s.r, 60 * s.r),
-    new T.MeshBasicMaterial({ map: soil }),
+    new T.MeshStandardMaterial({ map:soil, bumpMap:soil, bumpScale:.006, roughness:.98 }),
   );
   base.rotation.x = -Math.PI / 2;
+  base.receiveShadow=true;
   scene.add(base);
   // Cover rays beyond the perspective ground plane at very wide views.
   const backdrop = soil.clone();
@@ -47,6 +63,14 @@ export function field(el, s, done) {
     seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
     return seed / 4294967296;
   }
+  ink.beginPath();
+  for(let k=0;k<=720;k++){
+    const a=k*Math.PI/360,d=256+1.45*Math.sin(9*a)+Math.cos(19*a);
+    ink.lineTo(768+d*Math.cos(a),768+d*Math.sin(a));
+  }
+  ink.closePath();
+  ink.strokeStyle="#693c2080";ink.lineWidth=9;ink.stroke();
+  ink.strokeStyle="#fff4d8e0";ink.lineWidth=6;ink.stroke();
   for (let i = 0; i < 18000; i++) {
     const a = random() * Math.PI * 2;
     const d =
@@ -62,6 +86,19 @@ export function field(el, s, done) {
       random() * 2 + 0.4,
     );
   }
+  if(context){
+    // Scatter a few stones outside the chalk, leaving the shot area clear.
+    const gravel=new T.InstancedMesh(new T.DodecahedronGeometry(1,0),new T.MeshStandardMaterial({roughness:1}),440);
+    const obj=new T.Object3D();
+    for(let i=0;i<gravel.count;i++){
+      const a=random()*Math.PI*2,d=s.r*(1.12+random()*4),r=.002+.014*random()**3;
+      obj.position.set(d*Math.cos(a),0,d*Math.sin(a));
+      obj.rotation.set(0,a,.25);obj.scale.set(r,r*.54,r*.74);obj.updateMatrix();
+      gravel.setMatrixAt(i,obj.matrix);
+      gravel.setColorAt(i,new T.Color(color).multiplyScalar(.38+random()*.9));
+    }
+    scene.add(gravel);
+  }
   const tex = new T.CanvasTexture(ring);
   tex.colorSpace = T.SRGBColorSpace;
   tex.wrapS = tex.wrapT = T.RepeatWrapping;
@@ -69,10 +106,12 @@ export function field(el, s, done) {
     new T.PlaneGeometry(6 * s.r, 6 * s.r),
     new T.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false }),
   );
-  ground.position.y = 0.0005;
+  ground.position.y = 0.0015;
 
   ground.rotation.x = -Math.PI / 2;
   scene.add(ground);
+  ground.material.polygonOffset=true;
+  ground.material.polygonOffsetFactor=-1;
   const geo = new T.SphereGeometry(0.034, 32, 22);
   const disk = new T.PlaneGeometry(0.108, 0.095);
   const shadowMap = new T.CanvasTexture(shadow);
@@ -82,9 +121,10 @@ export function field(el, s, done) {
     depthWrite: false,
   });
   const mats = lenses.map(glass);
-  const pool = Array.from({ length: s.n * 20 + 1 }, (_, i) => {
+  const pool = Array.from({ length: s.n * 20 + 1 + s.n }, (_, i) => {
     const m = new T.Mesh(geo, mats[i % 5]),
       d = new T.Mesh(disk, shade);
+    m.rotation.set(i * 1.31, i * 2.47, i * .83);
     d.rotation.x = -Math.PI / 2;
     d.renderOrder = 1;
     m.renderOrder = 2;
@@ -110,7 +150,10 @@ export function field(el, s, done) {
       h = el.clientHeight;
     pen.clearRect(0, 0, w, h);
     const active = replay ? s.shooter : s.turn;
-    if (!replay && active < 0) return;
+    if (!replay && active < 0){
+      if(context){hand.pose(null,0,0,1);renderer.render(scene,cam)}
+      return;
+    }
     const anchor = replay ? s.frames[0].at(-1) : current.at(-1);
     if (anchor && (!replay || flick < 1)) {
       const [x, y] = project(anchor);
@@ -128,7 +171,8 @@ export function field(el, s, done) {
       const bend = replay
         ? (s.shotPower ?? 0.35) * Math.max(0, 1 - flick * 2)
         : power;
-      drawHand(
+      if(hand)hand.pose(anchor,dir,bend,Math.max(0,flick*2-1));
+      else drawHand(
         pen,
         x,
         y,
@@ -137,6 +181,10 @@ export function field(el, s, done) {
         bend,
         Math.max(0, flick * 2 - 1),
       );
+    }
+    if(context){
+      if(!anchor||flick>=1)hand.pose(null,0,0,1);
+      renderer.render(scene,cam);
     }
     const labels = [];
     s.players.forEach((p, i) => {
@@ -149,7 +197,7 @@ export function field(el, s, done) {
         pos[1] - 0.034 * Math.sin(phi),
       ]);
       const d = Math.max(4, Math.abs(edge[0] - x));
-      if (i !== active) {
+      if (!context && i !== active) {
         pen.drawImage(shadow, x - 1.25 * d, y - 1.1 * d, 3.25 * d, 2.8 * d);
         pen.drawImage(lenses[i % 5], x - d, y - d, 2 * d, 2 * d);
       }
@@ -235,18 +283,26 @@ export function field(el, s, done) {
   s.guide.current = markers;
   let phi = 0;
   let current = final;
+  const axis=new T.Vector3();
   function draw(points) {
     current = points;
     pool.forEach(({ m, d }, i) => {
-      m.visible = d.visible = i < points.length;
+      const seat=i-(s.n*20+1);
+      const player=s.players[seat];
+      const active=replay?s.shooter:s.turn;
+      m.visible=d.visible=seat<0?i<points.length:!!player&&!player.out&&!player.left&&seat!==active&&active>=0;
       if (!m.visible) return;
-      const [x, z] = points[i];
+      const [x,z]=seat<0?points[i]:player.pos;
+      if(replay&&seat<0&&m.position.y>0){
+        const dx=x-m.position.x,dz=z-m.position.z;
+        const length=Math.hypot(dx,dz);
+        if(length>0)m.rotateOnWorldAxis(axis.set(dz,0,-dx).normalize(),length/.034);
+      }
       m.position.set(x, 0.034, z);
       d.position.set(x + 0.014, 0.001, z + 0.009);
-      m.material = i === points.length - 1 ? mats[5] : mats[i % 5];
+      m.material = seat>=0?mats[seat%5]:i === points.length - 1 ? mats[5] : mats[i % 5];
     });
-    if (context) renderer.render(scene, cam);
-    else renderer.paint(points, c, ring, s.r, mats);
+    if (!context) renderer.paint(points, c, ring, s.r, mats);
     markers();
   }
   let pointsForCamera = s.frames?.[0]?.at(-1) ?? final.at(-1);
@@ -287,9 +343,9 @@ export function field(el, s, done) {
     } else {
       phi = Math.atan2(a[0], a[1]);
       cam.position.set(
-        Math.sin(phi) * 1.8 * scale,
-        2.55 * scale,
-        Math.cos(phi) * 1.8 * scale,
+        Math.sin(phi) * 2.12 * scale,
+        1.88 * scale,
+        Math.cos(phi) * 2.12 * scale,
       );
       cam.lookAt(a[0] * 0.22, 0, a[1] * 0.22);
     }
@@ -393,7 +449,8 @@ export function field(el, s, done) {
         done();
         return;
       }
-      draw(s.frames[i]);
+      const next=s.frames[i+1],mix=Math.max(0,(elapsed-120)/50-i);
+      draw(next?s.frames[i].map(([x,z],k)=>[x+(next[k][0]-x)*mix,z+(next[k][1]-z)*mix]):s.frames[i]);
       id = requestAnimationFrame(tick);
     }
     tick();
@@ -401,7 +458,11 @@ export function field(el, s, done) {
   return () => {
     cancelAnimationFrame(id);
     surface.removeEventListener("load", loadSoil);
-    mats.forEach((m) => m.uniforms.lens.value.dispose());
+    hand?.dispose();
+    scene.traverse(o=>{
+      if(o instanceof T.DirectionalLight)o.shadow.dispose();
+      if(o instanceof T.InstancedMesh){o.geometry.dispose();o.material.dispose();o.dispose()}
+    });
     shadowMap.dispose();
     s.camera.current.redraw = null;
     obs.disconnect();
@@ -495,3 +556,4 @@ function flatRenderer(domElement, camera) {
     },
   };
 }
+

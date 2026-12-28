@@ -83,28 +83,41 @@ export const lenses = tints.map((tint, i) => {
   }
   return c;
 });
-export function glass(image) {
-  const lens = new T.CanvasTexture(image);
-  lens.colorSpace = T.SRGBColorSpace;
+// Single pass glass. The coloured twist rotates with the sphere, while
+// reflections stay in view space and the rim brightens at grazing angles.
+export function glass(_image,index) {
   return new T.ShaderMaterial({
-    transparent: true,
-    uniforms: { lens: { value: lens } },
-    vertexShader: `varying vec2 lensUV;
- void main(){
- vec4 p=modelViewMatrix*vec4(position,1.);
- vec3 center=modelViewMatrix[3].xyz;
- vec3 axis=normalize(-center);
- vec3 right=normalize(cross(vec3(0.,1.,0.),axis));
- vec3 n=normalMatrix*normal;
- lensUV=.5+.491*vec2(dot(n,right),dot(n,cross(axis,right)));
- gl_Position=projectionMatrix*p;
- }`,
-    fragmentShader: `uniform sampler2D lens;
- varying vec2 lensUV;
- void main(){
- gl_FragColor=texture2D(lens,lensUV);
- #include <colorspace_fragment>
- }`,
+    uniforms:{tint:{value:new T.Color(tints[index])}},
+    vertexShader:`varying vec3 localN,viewN,toEye;
+    void main(){
+      vec4 p=modelViewMatrix*vec4(position,1.);
+      localN=normal;
+      viewN=normalMatrix*normal;
+      toEye=-p.xyz;
+      gl_Position=projectionMatrix*p;
+    }`,
+    fragmentShader:`uniform vec3 tint;
+    varying vec3 localN,viewN,toEye;
+    void main(){
+      vec3 n=normalize(viewN),v=normalize(toEye),q=normalize(localN);
+      float facing=max(dot(n,v),0.);
+      float fres=pow(1.-facing,2.4);
+      float wave=q.x*cos(q.y*3.5)+q.z*sin(q.y*3.5);
+      float ribbon=1.-smoothstep(.13,.34,abs(wave));
+      vec3 r=reflect(-v,n);
+      vec3 sand=vec3(.53,.32,.15);
+      vec3 sky=vec3(.73,.88,1.);
+      vec3 sheen=mix(sand,sky,smoothstep(-.1,.15,r.y));
+      vec3 c=mix(tint*.47+sand*.13,tint*1.48,ribbon);
+      c*=.44+.48*facing+.26*n.y;
+      c+=sheen*(.08+.72*fres);
+      c+=vec3(.72,.85,.8)*pow(max(0.,dot(n,normalize(vec3(.4,-.8,.41)))),11.)*.58;
+      float glint=max(0.,dot(r,normalize(vec3(-.45,.73,.48))));
+      c+=vec3(1.,.98,.9)*(2.8*pow(glint,65.)+.34*pow(glint,8.));
+      c+=sky*.35*smoothstep(.83,.96,r.y);
+      gl_FragColor=vec4(c,1.);
+      #include <colorspace_fragment>
+    }`
   });
 }
 export const shadow = document.createElement("canvas");
