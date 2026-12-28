@@ -1,5 +1,5 @@
 import React,{useState,useRef,useEffect} from 'react'
-import {games,paints,shades,fighters,arinId,characterOrder} from './gear'
+import {games,paints,shades,fighters,arinId,portraits,characterOrder} from './gear'
 import {grounds} from './grounds'
 import './hub.css'
 const ids=Object.keys(games)
@@ -73,7 +73,7 @@ export function Gear({game,asset,select,soil=0,ground=null,locked=false}){
  {game==='gilli'?<svg viewBox="0 0 100 100"><path fill={paints[asset]} d="M33 12Q50 30 67 12L94 31 82 50 72 44V90H28V44L18 50 6 31Z"/></svg>:<Icon id={game} color={paints[asset]}/>}
  </div>}
  <b>{({kancha:'Kancha color',kite:'Patang',boat:'Paper boat',cycle:'Cycle & jersey',gilli:'Jersey',fight:'Fighter'})[game]} · {fight?fighters[asset]:shades[asset]}</b></div>
- <div className="swatches">{(fight?characterOrder:shades.map((_,i)=>i)).map(i=>{const n=(fight?fighters:shades)[i];return <button key={n} title={n} aria-label={n} disabled={locked} aria-pressed={asset===i} onClick={()=>select(i)} style={{'--tone':paints[i]} as any}>{fight?<>{i===arinId?<svg viewBox="0 0 100 100"><image href="/assets/arin.png" width="100" height="100"/></svg>:<Icon id="fight" index={i}/>}{n}</>:<span/>}</button>})}</div>
+ <div className={fight?"swatches fighters":"swatches"}>{(fight?characterOrder:shades.map((_,i)=>i)).map(i=>{const n=(fight?fighters:shades)[i];return <button key={n} title={n} aria-label={n} disabled={locked} aria-pressed={asset===i} onClick={()=>select(i)} style={{'--tone':paints[i]} as any}>{fight?<>{portraits[i]?<svg viewBox="0 0 100 100"><image href={portraits[i]} width="100" height="100"/></svg>:<Icon id="fight" index={i}/>}{n}</>:<span/>}</button>})}</div>
  </div>
 }
 export function Setup({game,online,name,N,n,M,asset,select,soil,ground,play,join,code,C,busy,err}){

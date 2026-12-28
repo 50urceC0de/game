@@ -79,3 +79,9 @@
  .world .atlasBtn{font-size:11px}
 }
 .world .melaAudio{position:absolute;right:calc(var(--edge) + 70px);top:max(16px,env(safe-area-inset-top));padding:9px 11px}
+.arrival .portraits{display:grid;grid-template-columns:repeat(6,minmax(0,1fr))}
+.arrival .portraits button{min-width:0;font-size:clamp(11px,2.8cqw,14px)}
+@container game (max-width:440px) and (min-height:511px){
+ .arrival .portraits{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .arrival .portraits svg{height:clamp(52px,11cqh,88px)}
+}

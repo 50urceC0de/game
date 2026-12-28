@@ -1,8 +1,11 @@
 import * as T from 'three'
-import parts from './arinData.js'
+import arinParts from './arinData.js'
+import varsityParts from './varsityData.js'
+import {arinId,varsityId} from './gear.js'
+const meshes={[arinId]:arinParts,[varsityId]:varsityParts}
 
 // World faces -Z. Street fighters face +Z and have separate elbow/knee pivots.
-function piece(name,x,y,world=true,half=0){
+function buildPiece(parts,name,x,y,world=true,half=0){
  const xyz=[],colors=[],index=[],tone=new T.Color()
  for(const [hex,vertices,faces] of parts[name]){
   const offset=xyz.length/3
@@ -27,9 +30,10 @@ function piece(name,x,y,world=true,half=0){
  mesh.castShadow=true
  return mesh
 }
-export function arin(){
+export function character(id){
+ const piece=buildPiece.bind(null,meshes[id])
  const player=new T.Group(),arms=[],legs=[]
- player.userData.arin=true
+ player.userData.articulated=true
  player.add(piece('body',0,0),piece('head',0,0))
  for(const side of [-1,1]){
   const leg=piece('leg'+(-side),-side*.1,.82),arm=piece('arm'+(-side),-side*.19,1.25)
@@ -42,7 +46,8 @@ export function arin(){
   legs[1].rotation.x=arms[0].rotation.x=-swing
  }}
 }
-export function fitFighter(chest,head,limbs){
+export function fitFighter(chest,head,limbs,id=arinId){
+ const piece=buildPiece.bind(null,meshes[id])
  function replace(parent,mesh){
   for(const m of [...parent.children])if(m.isMesh){
    parent.remove(m);m.geometry.dispose();m.material.dispose()
@@ -58,7 +63,7 @@ export function fitFighter(chest,head,limbs){
   replace(fore,piece('arm'+side,side*.19,1.01,false,-1))
   replace(thigh,piece('leg'+side,side*.101,.82,false,1))
   replace(shin,piece('leg'+side,side*.101,.43,false,-1))
-  for(const [parent,r,color] of [[fore,.051,0xefa875],[shin,.076,0x355782]]){
+  for(const [parent,r,color] of [[fore,.051,id===varsityId?0xffefd9:0xefa875],[shin,.076,id===varsityId?0x242327:0x355782]]){
    parent.add(new T.Mesh(new T.SphereGeometry(r,10,8),new T.MeshStandardMaterial({color})))
   }
  }

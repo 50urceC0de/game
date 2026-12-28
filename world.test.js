@@ -25,6 +25,6 @@ test('peer movement, jump, identity privacy and visibility',()=>{
  assert.equal(sync(packet(a)).count,2)
 })
 test('invalid inputs rejected',()=>{
- for(const invalid of [{x:60},{j:Infinity},{look:5},{token:''},{name:' '}])
+ for(const invalid of [{x:60},{j:Infinity},{look:6},{token:''},{name:' '}])
   assert.throws(()=>packet({...user(0),...invalid}))
 })

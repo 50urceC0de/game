@@ -66,3 +66,9 @@
  .wheel svg{width:36px}
  .sheet h2{font-size:22px}
 }
+.gear .swatches.fighters{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:2px}
+.gear .swatches.fighters button{min-width:0;grid-template-columns:minmax(0,1fr);padding:3px 0}
+@container game (max-width:370px) and (min-height:540px){
+ .gear .swatches.fighters{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .swatches.fighters svg{width:36px}
+}

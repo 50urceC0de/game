@@ -15,7 +15,7 @@ import ArenaPanel from './ArenaPanel'
 import {liveScene} from './liveScene'
 import {directions} from './directions'
 import {software} from './software'
-import {arinId,characterOrder} from './gear'
+import {arinId,portraits,characterOrder} from './gear'
 import {avatar,residents,looks} from './residents'
 import {connectWorld} from './worldNet'
 
@@ -193,7 +193,7 @@ export default function World(){
  <small>OPEN WORLD　/　APNA MOHALLA</small><h2>Choose your character</h2>
  <input aria-label="Player name" placeholder="Your nickname" value={name} maxLength={18} onChange={e=>N(e.target.value)}/>
  <div className="portraits">{characterOrder.map(i=>{const [title,shirt,skin,hair]=looks[i];return <button type="button" key={title} aria-pressed={look===i} onClick={()=>pick(i)}>
- {i===arinId?<svg viewBox="0 0 80 90"><image href="/assets/arin.png" width="80" height="90"/></svg>:<svg viewBox="0 0 80 90" aria-hidden="true">
+ {portraits[i]?<svg viewBox="0 0 80 90"><image href={portraits[i]} width="80" height="90"/></svg>:<svg viewBox="0 0 80 90" aria-hidden="true">
  <path d="M8 90Q8 56 40 56T72 90Z" fill={shirt}/><path d="M14 76H66" stroke="#ffcf64" strokeWidth="6"/>
  {i%2===1&&<ellipse cx="58" cy="44" rx="13" ry="22" fill={hair}/>}
  <rect x="20" y="14" width="40" height="50" rx="18" fill={skin}/>

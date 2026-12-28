@@ -1,5 +1,5 @@
-import {arin} from './arin.js'
-import {arinId} from './gear.js'
+import {character} from './arin.js'
+import {arinId,varsityId} from './gear.js'
 import {advanceFood,foodPacket} from './streetFood.js'
 import * as T from 'three'
 import {floorAt} from './mohalla.js'
@@ -8,10 +8,11 @@ export const looks=[
  ['Meera','#176cba','#aa633e','#221c24'],
  ['Arjun','#008572','#85492e','#211d1a'],
  ['Tara','#90368c','#cf8550','#47241e'],
- ['Arin','#faf8f5','#efa875','#211b20']
+ ['Arin','#faf8f5','#efa875','#211b20'],
+ ['Varsity','#262429','#efa875','#211b20']
 ]
 export function avatar(look){
- if(look===arinId)return arin()
+ if(look===arinId||look===varsityId)return character(look)
  const [,shirt,skin,hair]=looks[look]
  const player=new T.Group(),limbs=[]
  function part(color,x,y,z,w,h,d,round=false){
@@ -52,11 +53,11 @@ export function residents(scene,market){
   const m=new T.InstancedMesh(g,new T.MeshStandardMaterial(),1200)
   m.count=0;m.frustumCulled=false;scene.add(m);return m
  })
- const arinGroups=templates[arinId].player.children.map(part=>{
+ const rigs=new Map([arinId,varsityId].map(id=>[id,templates[id].player.children.map(part=>{
   const batch=new T.InstancedMesh(part.geometry,part.material,100)
   batch.count=0;batch.frustumCulled=false;scene.add(batch);return batch
- })
- const batches=groups.concat(arinGroups)
+ })]))
+ const batches=groups.concat(...rigs.values())
  const active=new Map()
  function drop(p){market.clear(p.goal.id);scene.remove(p.tag);p.tag.material.map.dispose();p.tag.material.dispose()}
  return {sync(peers){
@@ -92,8 +93,8 @@ export function residents(scene,market){
    player.updateMatrixWorld()
    for(const [i,m] of player.children.entries()){
     if(row.meal&&m===player.children.at(-1))continue
-    if(p.look===arinId){
-     const batch=arinGroups[i]
+    if(rigs.has(p.look)){
+     const batch=rigs.get(p.look)[i]
      batch.setMatrixAt(batch.count++,m.matrixWorld)
      continue
     }

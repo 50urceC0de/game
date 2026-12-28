@@ -26,7 +26,7 @@ function build(scene,a){
  const actors=a.seats.map(({look},i)=>{
   const actor=avatar(look),body=actor.player,c=colors[i]
   root.add(body)
-  if(!body.userData.arin)body.children[0].material.color.setHex(c)
+  if(!body.userData.articulated)body.children[0].material.color.setHex(c)
   const prop=new T.Group();root.add(prop)
   const line=shape(root,0,0,0,.04,1,.04,0xffefbf)
   line.visible=a.game==='kite'

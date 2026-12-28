@@ -2,9 +2,10 @@ import {grounds} from './grounds.js'
 export const games={kancha:'Kanche',kite:'Patang',gilli:'Gilli Danda',boat:'Boat Race',cycle:'Cycle Race',fight:'Street Fight'}
 export const paints=['#008c85','#1657c1','#19a447','#8b36ad','#ed411b','#ffae00']
 export const shades=['Teal','Blue','Green','Purple','Red','Gold']
-export const fighters=['Veer','Kabir','Arjun','Dev','Arin']
+export const fighters=['Veer','Kabir','Arjun','Dev','Arin','Varsity']
 // Preserve existing network IDs while showing Arin first.
-export const arinId=4, characterOrder=[arinId,0,1,2,3]
+export const arinId=4, varsityId=5, characterOrder=[arinId,varsityId,0,1,2,3]
+export const portraits={[arinId]:'/assets/arin.png',[varsityId]:'/assets/varsity.png'}
 export function validateGear(asset,soil=0,game='kancha'){
  if(!Number.isInteger(asset)||asset<0||asset>=(game==='fight'?fighters:paints).length)throw Error('Choose your gear')
  if(!Number.isInteger(soil)||!grounds[soil])throw Error('Choose a ground')
