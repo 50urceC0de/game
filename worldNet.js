@@ -13,7 +13,8 @@ export function connectWorld(profile,onUpdate){
    if(!r.ok)throw Error()
    const state=await r.json()
    if(closed){inFlight=false;return}
-   if(!state.arenaError&&actions[0]?.seq===JSON.parse(body).command?.seq)actions.shift()
+   if(!state.fairError&&!state.arenaError&&actions[0]?.seq===JSON.parse(body).command?.seq)actions.shift()
+   if(state.fair)state.fair.lag=Math.min(350,(performance.now()-start)/2)
    active=!!state.arena
    onUpdate(state);errors=0
    idle=last===body?idle+1:0;last=body

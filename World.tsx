@@ -2,6 +2,9 @@ import React,{useEffect,useRef,useState} from 'react'
 import * as T from 'three'
 import {buildTown,places,floorAt,canStep} from './mohalla'
 import './world.css'
+import {fairRiders} from './fairRiders'
+import {inFair} from './rides'
+import RidePanel from './RidePanel'
 import {touchDelta} from './viewport.js'
 import ArenaPanel from './ArenaPanel'
 import {liveScene} from './liveScene'
@@ -25,7 +28,8 @@ function explore(canvas,stick,report,paused,profile,update,run,jump,orbit){
  sun.position.set(-42,68,-26);sun.castShadow=true
  Object.assign(sun.shadow.camera,{left:-76,right:76,top:76,bottom:-76,far:190})
  sun.shadow.mapSize.set(2048,2048);sun.shadow.normalBias=.055
- const {town,signs,walls,animate}=buildTown()
+ const {town,signs,walls,animate,anchors}=buildTown()
+ const riders=fairRiders(anchors)
  scene.add(town,sun,new T.HemisphereLight(0xfff6e1,0xffdbc0,1.64))
  const markers=[]
  for(const [label,x,y,z,width] of signs){
@@ -49,7 +53,15 @@ function explore(canvas,stick,report,paused,profile,update,run,jump,orbit){
   new T.Vector3(b.x-b.w/2-.18,0,b.z-b.d/2-.18),new T.Vector3(b.x+b.w/2+.18,b.h+.2,b.z+b.d/2+.18)))
  const guide=directions(scene,walls)
  pos.set(Math.random()*5-2.5,.08,8+Math.random()*2)
- const net=connectWorld(profile,state=>{crowd.sync(state.peers);games.sync(state.arena);update(state)})
+ const net=connectWorld(profile,state=>{
+  const wasSeated=riders.seated
+  riders.sync(state)
+  const occupied=new Set(state.fair?.seats.map(p=>p.id))
+  crowd.sync(state.peers.filter(p=>!occupied.has(p.id)))
+  games.sync(state.arena)
+  if(!wasSeated&&riders.seated){guide.select(-1);reset();height=velocity=0}
+  update(state)
+ })
  function resize(){
   const w=canvas.clientWidth,h=canvas.clientHeight
   if(!w||!h)return
@@ -83,7 +95,7 @@ function explore(canvas,stick,report,paused,profile,update,run,jump,orbit){
   if(paused.current){reset();return}
   const sx=stick.current[0]+key('KeyD','ArrowRight')-key('KeyA','ArrowLeft')
   const sz=stick.current[1]+key('KeyS','ArrowDown')-key('KeyW','ArrowUp')
-  const speed=orbit.current?0:Math.min(Math.hypot(sx,sz),1)*(run.current||keys.has('ShiftLeft')||keys.has('ShiftRight')?7.6:4.3)
+  const speed=riders.seated||orbit.current?0:Math.min(Math.hypot(sx,sz),1)*(run.current||keys.has('ShiftLeft')||keys.has('ShiftRight')?7.6:4.3)
   if(speed>.2){
    const a=yaw+Math.atan2(sx,sz)
    const x=pos.x+Math.sin(a)*dt*speed,z=pos.z+Math.cos(a)*dt*speed
@@ -92,7 +104,7 @@ function explore(canvas,stick,report,paused,profile,update,run,jump,orbit){
 
    player.rotation.y=a+Math.PI;step+=dt*11
   }
-  if(jump.current&&height===0)velocity=6.15
+  if(!riders.seated&&jump.current&&height===0)velocity=6.15
   jump.current=false
   velocity-=15*dt;height=Math.max(0,height+velocity*dt)
   if(!height)velocity=0
@@ -122,7 +134,13 @@ function explore(canvas,stick,report,paused,profile,update,run,jump,orbit){
    markers.forEach(m=>m.visible=false)
   }
   if(now>=next){next=now+100;report({x:pos.x,z:pos.z,yaw,nav:guide.update(pos.x,pos.z,now)})}
-  animate(now/1000);gl.render(scene,camera)
+  animate(riders.clock(now))
+  if(riders.seated){
+   player.visible=false
+   markers.forEach(m=>m.visible=false)
+   riders.view(camera,dir)
+  }
+  gl.render(scene,camera)
  })
  return {act:net.act,navigate:guide.select,dispose(){
   net.close();crowd.dispose();gl.setAnimationLoop(null)
@@ -173,6 +191,8 @@ function Town({profile}){
   window.addEventListener('keydown',shortcut)
   return ()=>{window.removeEventListener('keydown',shortcut);world.current?.dispose()}
  },[])
+ const riding=state.fair?.seats.some(p=>p.id===state.id)
+ const fair=state.fair&&(riding||inFair({x,z}))
  const area=places.find(p=>Math.abs(x-p[2])<14&&Math.abs(z-p[3])<14)
  function move(e){
   const el=e.currentTarget
@@ -197,12 +217,12 @@ function Town({profile}){
  <circle cx={nav.path.at(-1)[0]} cy={nav.path.at(-1)[1]} r="3.4" fill="#ffbf32" stroke="#102e39" strokeWidth="1.3"/></>}
  {state.peers.map(p=><circle key={p.id} cx={p.x} cy={p.z} r="2.7" stroke="#143d44" fill="#fff"/>)}
  <path transform={'translate('+x+' '+z+') rotate('+(-yaw*180/Math.PI)+')'} d="M0-8L6 6 0 3-6 6Z" fill="#122b37" stroke="white" strokeWidth="2"/></svg>
- return <div className={watch?"world orbit":"world"}>
+ return <div className={watch||riding?"world orbit":"world"}>
  <canvas ref={view} aria-label="Apna Mohalla 3D world"/>
  <div className="district"><small>APNA MOHALLA</small><strong>{area?.[0]||'Colony Road'}</strong><div className="onlineCount">{state.retry?'Reconnecting…':state.world?'World '+state.world+' · '+state.count+'/100 online':'Joining…'}</div></div>
  <a href="/">Exit</a>
  {failed?<div className="atlas">3D view unavailable. Enable WebGL 2 and reload.</div>:<>
- <button className="atlasBtn" onClick={()=>toggle(true)}>{chart}Map</button>
+ {!riding&&<button className="atlasBtn" onClick={()=>toggle(true)}>{chart}Map</button>}
  {nav&&<div className="waypoint" role="status">
  {nav.metres&&<b style={{transform:'rotate('+(nav.bearing+yaw)+'rad)'}}>↑</b>}
  <div>{nav.name}<div>{nav.arrived?'You have arrived':nav.metres?nav.metres+' m · Follow the trail':'Move to an open path'}</div></div>
@@ -210,7 +230,7 @@ function Town({profile}){
  <button className="stick" aria-label="Drag to walk" onPointerDown={e=>{e.currentTarget.setPointerCapture(e.pointerId);move(e)}} onPointerMove={move}
  onLostPointerCapture={e=>{stick.current=[0,0];e.currentTarget.firstChild.style.transform='none'}}><i/></button>
  <div className="actions"><button aria-pressed={fast} onClick={()=>{run.current=!run.current;change(run.current)}}>{fast?'Running':'Run'}</button><button onClick={()=>jump.current=true}>Jump</button></div>
- {state.arena?<ArenaPanel key={state.arena.game} match={state.arena} watch={watch} setWatch={focus} act={cmd=>world.current?.act(cmd)}/>:<div className="hint">{state.arenaError?'Match reconnecting…':'Walk to a game zone to watch or play'}</div>}
+ {fair?<RidePanel state={state} act={cmd=>world.current?.act(cmd)}/>:state.arena?<ArenaPanel key={state.arena.game} match={state.arena} watch={watch} setWatch={focus} act={cmd=>world.current?.act(cmd)}/>:<div className="hint">{state.arenaError?'Match reconnecting…':'Walk to a game zone to watch or play'}</div>}
  {open&&<div className="veil"><div className="atlas guideMap" role="dialog" aria-label="Town map">
  <button className="closeMap" onClick={()=>toggle(false)}>Close</button>
  <small>APNA MOHALLA　↑ N</small><h2>Where to?</h2>

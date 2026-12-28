@@ -1,3 +1,4 @@
+import {buildFair} from './fairModel.js'
 import * as T from 'three'
 
 // World units are metres. North is negative Z. Last two values are arrival points.
@@ -64,7 +65,7 @@ export function buildTown(){
  for(let i=-48;i<=48;i+=8)for(const s of [-1,1]){
   house(i,s*55,7.8,8,4+Math.floor(rand()*3)*3,plaster[Math.floor(rand()*6)])
   house(s*55,i,8,7.8,4+Math.floor(rand()*3)*3,plaster[Math.floor(rand()*6)])
-  if(i%16===0){if(s<0||i>0)tree(i,s*49);tree(s*49,i)}
+  if(i%16===0){if((s<0&&i!==0)||i>0)tree(i,s*49);tree(s*49,i)}
   ball(0x78a083,i*2,0,s*93,55,19+rand()*28,35)
   ball(0x78a083,s*93,0,i*2,35,25,55)
  }
@@ -166,15 +167,15 @@ export function buildTown(){
   put(wheel,'box',gold,x/2,y/2,0,6.6,.11,.12,a)
   const cab=new T.Group();wheel.add(cab);gondolas.push(cab);cab.position.set(x,y,.56)
   put(cab,'box',flags[i%6],0,-.67,0,1.65,.88,1.26)
-  put(cab,'box',cream,0,.5,0,1.75,.15,1.36)
-  for(const s of [-1,1])put(cab,'box',ink,s*.71,0,0,.08,1,.1)
+  put(cab,'box',cream,0,1.18,0,1.75,.15,1.36)
+  for(const s of [-1,1])put(cab,'box',ink,s*.71,.4,0,.08,1.6,.1)
  }
  disc(gold,-6,8.8,-40.6,2,.5,2,0,0,Math.PI/2)
  disc(red,7,.32,-39,9,.6,9);disc(gold,7,3,-39,.68,6,.68)
  put(town,'cone',red,7,5.2,-39,10,2.6,10)
  for(let i=0;i<10;i++){
   const a=i*Math.PI/5,x=Math.sin(a)*3,z=Math.cos(a)*3
-  put(carousel,'disc',gold,x,2.3,z,.13,3.6,.13)
+  put(carousel,'disc',gold,x*.81,2.3,z*.81,.13,3.6,.13)
   put(carousel,'round',flags[i%6],x,1.48,z,1.78,.78,.72,0,a)
   put(carousel,'round',cream,x+.74*Math.cos(a),1.99,z-.74*Math.sin(a),.59,.92,.52,0,a)
   ball(cream,7+x*1.6,3.92,-39+z*1.6,.5,.5,.5)
@@ -182,15 +183,13 @@ export function buildTown(){
  box(0x91b857,-34,.033,34,27,.04,27)
  for(const x of [-44,-38,-30,-24])for(const z of [25,39]){tree(x,z);bench(x,z+2)}
  for(const [name,,x,z] of places)signs.push([name,x,name==='Patang'?6.5:name==='Mela'?5.2:3.6,name==='Mela'?-22.5:z+7,5.6])
+ const fair=buildFair({town,put,wall,signs,wheel,carousel,gondolas})
  for(const [parent,batch] of batches)for(const [kind,items] of Object.entries(batch)){
   const mesh=new T.InstancedMesh(shapes[kind],material,items.length)
   items.forEach(([m,c],i)=>{mesh.setMatrixAt(i,m);mesh.setColorAt(i,c)})
   mesh.castShadow=mesh.receiveShadow=true;parent.add(mesh)
  }
- return {town,walls,signs,animate(t){
-  wheel.rotation.z=t*.13;for(const g of gondolas)g.rotation.z=-wheel.rotation.z
-  carousel.rotation.y=t*.44
- }}
+ return {town,walls,signs,...fair}
 }
 export function floorAt(x,z){
  if(Math.abs(x-34)<9.5&&z>-43.5&&z<-26)return 4

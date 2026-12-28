@@ -1,0 +1,23 @@
+.world .ridesOpen,.rideBar{position:absolute;bottom:22px;left:50%;transform:translateX(-50%);background:#ffbe47;color:#163940;padding:13px 19px;box-shadow:0 4px #aa5724;font-weight:800}
+.rideBar,.rideHead,.rideList button{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.rideBar{background:#123542ed;color:#fff2cc;font-size:13px;border-radius:16px;box-shadow:none;width:min(400px,88cqw)}
+.rideBar button,.world .sit{background:#ffbe47;color:#163940}
+.rideVeil{position:absolute;inset:0;background:#102d37af;display:grid;place-items:center;overflow:auto;touch-action:pan-y}
+.rideDesk{background:#fff1d6;color:#123542;border-radius:20px;padding:16px;width:min(94cqw,605px)}
+.rideHead{font:900 24px Georgia;margin-bottom:10px}
+.rideDesk button{color:#fff5d9;padding:9px 10px;border-radius:10px}
+.rideGrid{display:grid;grid-template-columns:42% 1fr;gap:14px}
+.rideDesk button[aria-pressed=true]{background:#ffbd46;color:#163940}
+.rideDesk button[aria-pressed=true] small{color:#634017}
+.rideList button{width:100%;margin-bottom:4px;gap:3px}
+.rideList small{letter-spacing:0}
+.rideSeats{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin:9px 0}
+.rideSeats button:disabled{background:#cdbfa4;color:#534337}
+.rideChoice{text-align:center;align-self:center;font-size:13px}
+.rideChoice b{font-size:17px}
+.rideChoice .sit{width:100%;margin-top:9px}
+.sit:disabled{opacity:.5}
+@container game (max-height:365px){
+ .rideDesk{padding:9px 14px}.rideDesk button{padding:6px;font-size:13px}.rideHead{margin-bottom:5px;font-size:19px}
+ .rideSeats{margin:5px 0;gap:3px}.rideChoice .sit{margin-top:4px}
+}

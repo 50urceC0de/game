@@ -1,3 +1,5 @@
+import {syncFair} from '../fairServer.js'
+import {inFair} from '../rides.js'
 import {syncArena} from '../arena.js'
 import {createClient} from '@supabase/supabase-js'
 import {createHash,randomUUID} from 'node:crypto'
@@ -45,7 +47,9 @@ export default async function handler(req,res){
   const {data,error}=!db&&!VERCEL?{data:memory(params)}:await db.rpc('mohalla_sync',params)
   if(error||!data)throw Error()
   if(!params.leaving){
-   try{data.arena=await syncArena(db,data,params.p,body.command)}
+   try{data.fair=await syncFair(db,data,params.p,body.command)}
+   catch{data.fairError=true}
+   try{if(!inFair(params.p))data.arena=await syncArena(db,data,params.p,body.command)}
    catch(e){console.error('Arena',e.message);data.arenaError=true}
   }
   return res.json(data)
