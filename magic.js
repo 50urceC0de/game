@@ -1,5 +1,5 @@
 import * as T from 'three'
-export const stage=[9,-17]
+export const stage=[17,-33]
 // Separate exit radius avoids restarting the show at the edge of the crowd.
 export function audience(){
  let start=null
@@ -10,17 +10,13 @@ export function audience(){
   return start===null?null:(now-start)/1000
  }
 }
-const lines=[
- ['नज़र रखो इन तीन गेंदों पर!', 'देखो, हवा में नाच रही हैं!'],
- ['देखो भाई, खाली टोपी है!', 'अरे वाह! इसमें से खरगोश निकल आया!'],
- ['दो छल्ले हैं, दोनों अलग अलग!', 'देखा? बिना तोड़े जोड़ दिए!'],
- ['एक छोटा सा बीज, और ज़रा सी फूँक!', 'लो भाई, फूलों का गुलदस्ता तैयार!']
-]
+// Each act owns one 11-second slot in the edited dialogue track.
+export const acts=['pigeon','peacock','puppet','twoColors']
 export function shuffleActs(random=Math.random){
  let last=-1,bag=[]
  return ()=>{
   if(!bag.length){
-   bag=lines.map((_,i)=>i)
+   bag=acts.map((_,i)=>i)
    for(let i=bag.length-1;i>0;i--){
     const j=Math.floor(random()*(i+1))
     ;[bag[i],bag[j]]=[bag[j],bag[i]]
@@ -76,68 +72,96 @@ export function magician(scene,speak=()=>{},random=Math.random){
  part(hat,ink,0,.16,0,.51,.32,.51,'tube')
  part(hat,red,0,.258,0,.524,.07,.524,'tube')
  part(hat,ink,0,.33,0,.72,.05,.72,'tube')
- const rabbit=new T.Group();root.add(rabbit)
- orb(rabbit,cream,0,.19,0,.36,.47,.31)
- orb(rabbit,cream,0,.48,.035,.35,.32,.33)
- for(const s of [-1,1]){
-  orb(rabbit,cream,s*.083,.71,.02,.106,.36,.1).rotation.z=-s*.18
-  orb(rabbit,0xff91a2,s*.083,.71,.053,.054,.24,.05).rotation.z=-s*.18
-  orb(rabbit,ink,s*.072,.51,.184,.036)
+ const makeGroup=(x,y,z)=>{
+  const g=new T.Group();root.add(g);g.position.set(x,y,z);return g
  }
- orb(rabbit,0xff7486,0,.448,.2,.05)
- const balls=[0xff4257,0x35efdf,gold].map(c=>part(root,c,0,0,0,.19,.19,.19,'ball',true))
- const sparks=Array.from({length:28},(_,i)=>part(root,i%2?gold:cream,0,0,0,.052,.052,.052,'box',true))
- const rings=[gold,0x45ffed].map(c=>{
-  const ring=new T.Mesh(new T.TorusGeometry(.33,.042,8,32),new T.MeshBasicMaterial({color:c}))
-  root.add(ring);return ring
+ const bird=makeGroup(-.68,.4,.62)
+ const plumage=[orb(bird,cream,0,.22,0,.55,.46,.39),orb(bird,cream,.15,.5,0,.3)]
+ for(const side of [-1,1]){
+  orb(bird,ink,.22,.54,.11*side,.05)
+  const wing=orb(bird,cream,0,.3,side*.16,.44,.63,.09)
+  plumage.push(wing)
+ }
+ orb(bird,gold,.32,.47,0,.19,.07,.11)
+ const tail=makeGroup(.73,.44,.52)
+ for(let j=-5;j<=5;j++){
+  const a=j*.246,x=Math.sin(a),y=Math.cos(a)
+  orb(tail,j%2?0x138d6d:0x11b999,x*.55,y*.55,0,.24,1.16,.1).rotation.z=-a
+  orb(tail,gold,x*.94,y*.94,.06,.17,.2,.05)
+  orb(tail,0x2248a9,x*.94,y*.94,.095,.1,.13,.04)
+ }
+ orb(tail,0x1859c2,0,.04,.24,.38,.64,.35)
+ orb(tail,0x42aafa,0,.4,.23,.28)
+ orb(tail,gold,0,.39,.41,.12,.09,.18)
+ for(const side of [-1,1])orb(tail,ink,.07*side,.44,.342,.04)
+ const snake=makeGroup(-.68,.38,.62)
+ const coils=Array.from({length:12},(_,i)=>orb(snake,0x55a442,0,i*.065,0,.14))
+ const hood=orb(snake,0x428439,0,.78,0,.35,.38,.21)
+ const eyes=[-1,1].map(s=>orb(snake,gold,s*.07,.82,.1,.055))
+ const puppet=makeGroup(.8,.09,.69)
+ orb(puppet,0xfd6839,0,.34,0,.42,.7,.38)
+ orb(puppet,skin,0,.79,0,.49)
+ orb(puppet,cream,0,1,0,.58,.21,.51)
+ for(const side of [-1,1]){
+  orb(puppet,ink,.086*side,.84,.222,.047)
+  orb(puppet,cream,.096*side,.745,.24,.215,.059,.05).rotation.z=side*.18
+ }
+ const jaw=orb(puppet,ink,0,.68,.214,.112,.04,.048)
+ const bloom=makeGroup(.8,.09,.68)
+ const petals=Array.from({length:12},(_,i)=>{
+  const a=i*Math.PI/6
+  const m=orb(bloom,red,Math.sin(a)*.35,Math.cos(a)*.35,0,.19,.56,.12)
+  m.rotation.z=-a;return m
  })
- const flowers=new T.Group();root.add(flowers);flowers.position.set(.79,.06,.57)
- for(let j=-2;j<=2;j++){
-  const h=.99-.09*Math.abs(j),stem=new T.Group()
-  flowers.add(stem);stem.rotation.z=j*.32
-  part(stem,0x54bd55,0,h/2,0,.04,h,.04)
-  for(let i=0;i<6;i++)orb(stem,[red,0xff7733,cream,0xff5095,0x9e6bef][j+2],.103*Math.cos(i*1.047),h+.103*Math.sin(i*1.047),0,.16)
-  orb(stem,gold,0,h,.053,.15)
- }
+ orb(bloom,gold,0,0,.08,.38)
+ const sparks=Array.from({length:22},(_,i)=>part(root,i%2?gold:cream,0,0,0,.052,.052,.052,'box',true))
  const check=audience(),next=shuffleActs(random)
- let round=-1,act=-1,said=false
+ let round=-1,act=-1
  return (now,pos,available=true)=>{
   const elapsed=check(now,pos.x,pos.z,available),playing=elapsed!==null
   const turn=playing?Math.floor(elapsed/12):-1
+  const t=playing?elapsed%12:0
   if(turn!==round){
-   round=turn;act=playing?next():-1;said=false
-   speak(playing?lines[act][0]:null)
+   round=turn;act=playing?next():-1
+   speak(playing?act:null,t)
   }
   root.visible=Math.hypot(pos.x-stage[0],pos.z-stage[1])<35
   if(!root.visible)return false
-  const t=playing?elapsed%12:0
-  if(t>=4&&!said){said=true;speak(lines[act][1])}
   const rise=(a,b)=>T.MathUtils.smoothstep(t,a,b)
-  const lift=rise(2,5)-rise(9,11.7)
+  const fade=1-rise(10.4,11.8)
+  function show(m,id,size){
+   m.visible=act===id&&size>0
+   m.scale.setScalar(size*fade)
+  }
   torso.rotation.y=.32*Math.sin(now*.0016)
-  mouth.scale.y=playing&&t<7 ? .035+.06*Math.abs(Math.sin(t*13)):.03
+  const reply=act===2&&t>6.8&&t<7.95
+  mouth.scale.y=playing&&!reply&&t<9.6 ? .035+.06*Math.abs(Math.sin(t*13)):.03
   arms[0].rotation.set(playing?1.15+.53*Math.sin(2*t):.4,0,-.56)
   arms[1].rotation.set(playing?1.65+.58*Math.cos(2*t):.4,0,playing ? .8:1.92+.3*Math.sin(now*.003))
-  balls.forEach((b,i)=>{
-   const a=i*2*Math.PI/3+t*2,k=act===0?lift:0
-   b.position.set((.22+i*.32)*(1-k)+k*Math.cos(a)*1.04,.155+k*(1.28+.64*Math.sin(a)),.82)
-  })
-  rabbit.visible=act===1&&lift>0
-  rabbit.scale.setScalar(lift)
-  rabbit.position.set(-.68,.38+lift*(.48+.2*Math.sin(t*3)),.62)
-  rabbit.rotation.y=Math.sin(t*2)*.6
-  rings.forEach((ring,i)=>{
-   ring.visible=act===2
-   ring.position.set((i?1:-1)*(.89-.66*(rise(4,6)-rise(8,9))),.12+lift*1.23,.7)
-   ring.rotation.set((1-lift)*Math.PI/2,i*lift*Math.PI/2,0)
-  })
-  flowers.visible=act===3&&lift>0;flowers.scale.setScalar(lift)
-  flowers.rotation.y=.35*Math.sin(t*3)
+  // Whistle, colour choice, then the audience calls for white.
+  show(bird,0,rise(2.22,2.97))
+  bird.position.y=.38+rise(6.2,7.9)*(.71+.17*Math.sin(t*5))
+  for(const m of plumage)m.material.color.setHex(t>4.4&&t<5.3?ink:0xffffff)
+  plumage[2].rotation.x=-1.1+.58*Math.sin(t*16)
+  plumage[3].rotation.x=-plumage[2].rotation.x
+  // A snake appears by mistake, then the requested peacock fans its tail.
+  show(snake,1,rise(2.95,3.67)-rise(6.9,7.55))
+  coils.forEach((m,i)=>m.position.x=.14*Math.sin(i*.36+t*4))
+  for(const m of eyes)m.position.x=coils[11].position.x+(m===eyes[0]?-.07:.07)
+  hood.position.x=coils[11].position.x
+  show(tail,1,rise(7.65,9.48));tail.rotation.y=.24*Math.sin(t*3)
+  show(puppet,2,rise(0,1.12))
+  puppet.rotation.z=(reply?.29:.08)*Math.sin(t*7)
+  jaw.scale.y=reply?.12*Math.abs(Math.sin(t*17))+.03:.025
+  show(bloom,3,(.29+.78*rise(1.86,3.05))*rise(0,.56))
+  bloom.position.y=.32+.67*rise(1.86,3.05);bloom.rotation.z=t*.8
+  petals.forEach((m,i)=>m.material.color.setHex(t>5.13&&i%2?0x42ffed:red))
+  const burst=rise([6.2,7.8,6.8,5.2][act]??0,[7,8.8,7.45,6][act]??1)*fade
   sparks.forEach((m,i)=>{
    const u=((t+i*.27)%1.6)/1.6
-   m.visible=lift>0
+   m.visible=playing&&burst>0
    m.position.set(Math.sin(i*7)*u*1.65,.42+u*2.8-u*u*1.45,.62+Math.cos(i*7)*u*.64)
-   m.scale.setScalar(.08*(1-u)*lift);m.rotation.z=t*3
+   m.scale.setScalar(.08*(1-u)*burst);m.rotation.z=t*3
   })
   return playing
  }

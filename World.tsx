@@ -105,7 +105,7 @@ function explore(canvas,stick,report,paused,profile,update,run,jump,orbit,audio)
  const key=(a,b)=>Number(keys.has(a)||keys.has(b))
  gl.setAnimationLoop(now=>{
   const dt=Math.min(.075,(now-last)/1000);last=now
-  if(paused.current){reset();return}
+  if(paused.current){perform(now,pos,false);reset();return}
   const sx=stick.current[0]+key('KeyD','ArrowRight')-key('KeyA','ArrowLeft')
   const sz=stick.current[1]+key('KeyS','ArrowDown')-key('KeyW','ArrowUp')
   meal=advanceFood(meal,now)
@@ -131,7 +131,7 @@ function explore(canvas,stick,report,paused,profile,update,run,jump,orbit,audio)
   player.children.at(-1).visible=!food
   market.draw('local',player,food)
   net.move(pos.x,pos.z,player.rotation.y,height,food)
-  const magic=perform(now,pos,!riders.seated&&!orbit.current&&!meal)
+  const magic=perform(now,pos,!riders.seated&&!orbit.current&&!meal&&!document.hidden)
   target.copy(pos);target.y+=1.38
   dir.set(Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),Math.cos(yaw)*Math.cos(pitch))
   ray.set(target,dir)
@@ -146,9 +146,9 @@ function explore(canvas,stick,report,paused,profile,update,run,jump,orbit,audio)
   if(magic){
    // Leave movement and camera rotation available while watching.
    if(pos.z>stage[1]&&Math.abs(Math.sin(yaw))<.6&&Math.cos(yaw)>0){
-    camera.position.lerp(target,.58)
-    camera.position.x+=1.55
-    camera.lookAt(target.x-.55,target.y-.45,target.z-2.6)
+    camera.position.lerp(target,.75)
+    camera.position.x+=1.42
+    camera.lookAt(target.x,target.y-.49,target.z-3)
    }
    markers.forEach(m=>m.visible=false)
   }
@@ -170,7 +170,7 @@ function explore(canvas,stick,report,paused,profile,update,run,jump,orbit,audio)
    markers.forEach(m=>m.visible=false)
   }
   if(now>=next){next=now+100;report({magic,x:pos.x,z:pos.z,yaw,food,nav:guide.update(pos.x,pos.z,now)})}
-  const time=riders.clock(now);animate(time);audio.volume(festival.draw(time,pos)*(magic ? .17 : 1))
+  const time=riders.clock(now);animate(time);audio.volume(festival.draw(time,pos,magic)*(magic ? .17 : 1))
   if(riders.seated){
    player.visible=false
    markers.forEach(m=>m.visible=false)
@@ -244,7 +244,7 @@ function Town({profile,audio}){
  const chart=<svg viewBox="-51 -51 102 102" className="streetMap">{places.slice(0,9).map(([name,,cx,cz],i)=><rect key={name} x={cx-14} y={cz-14} width="28" height="28" rx="4" fill={['#eab768','#ff8657','#d29562','#ffdbaa','#ddb97a','#cf8972','#92ad62','#55adb7','#76a676'][i]}/>)}
  <g fill="none" stroke="#fff3d7" strokeWidth=".6" strokeDasharray="2 2"><path d="M-17 -51V51M17 -51V51M-51 -17H51M-51 17H51"/></g>
  <g fill="#183b43" opacity=".46">
- <circle cx="9" cy="-17" r="2.8" fill="#fff"/>
+ <circle cx={stage[0]} cy={stage[1]} r="2.8" fill="#fff"/>
  <circle r="4"/><circle cx="-34" cy="-34" r="7"/>
  <rect x="24" y="-44" width="20" height="18"/><rect x="32" y="-26" width="4" height="8"/>
  <rect x="-45" y="-12" width="22" height="5"/><rect x="22" y="-12" width="7" height="24"/><rect x="39" y="-12" width="7" height="24"/>
@@ -277,7 +277,7 @@ function Town({profile,audio}){
  <button className="closeMap" onClick={()=>toggle(false)}>Close</button>
  <small>APNA MOHALLA　↑ N</small><h2>Where to?</h2>
  <div className="districts">{chart}{places.slice(0,9).map(([name,desc,cx,cz],i)=><button key={name} style={{gridColumn:cx/34+2,gridRow:cz/34+2}} aria-current={area?.[0]===name} onClick={()=>{focus(false);world.current.navigate(i);toggle(false)}}>{name}<em>{desc}</em></button>)}</div>
- <button className="magicRoute" onClick={()=>{focus(false);world.current.navigate(9);toggle(false)}}>✦ Jaadu Show · Mela gate</button></div></div>}
+ <button className="magicRoute" onClick={()=>{focus(false);world.current.navigate(9);toggle(false)}}>✦ Jaadu Show · Mela right road</button></div></div>}
  </>}
  </div>
 }

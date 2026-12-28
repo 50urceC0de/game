@@ -1,3 +1,4 @@
+import {stage} from './magic.js'
 import * as T from 'three'
 import {extra} from './residents.js'
 
@@ -12,7 +13,8 @@ const walks=[
  [-10,-25,10,-25],[-9,-24.2,9,-24.2],[-.95,-20,-.95,-37],
  [.86,-40,1.12,-20],[-11,-29.72,9,-29.72],[-11,-36,0,-36],
  [1.6,-42,1.6,-35],[-11.75,-21,-11.75,-26],
- [11.8,-26,11.8,-21],[-8,-20,8,-20]
+ [11.8,-26,11.8,-21],[-8,-20,8,-20],
+ [14.35,-21,14.35,-44],[19.68,-44,19.68,-21]
 ]
 export const visitors=walks.length*2
 export function walker(i,t){
@@ -57,7 +59,7 @@ export function evening(scene,sun,sky,webgl){
  const lampsMesh=batch(new T.SphereGeometry(.5,6,4),300,true)
  const ribbons=batch(new T.BoxGeometry(),180)
  const balloons=batch(new T.SphereGeometry(.5,10,7),42)
- const people=[batch(new T.BoxGeometry(),150),batch(new T.SphereGeometry(.5,8,6),150)]
+ const people=[batch(new T.BoxGeometry(),240),batch(new T.SphereGeometry(.5,8,6),240)]
  const templates=[0,1,2,3].map(extra)
  const halo=webgl?new T.InstancedMesh(new T.PlaneGeometry(1,1),new T.ShaderMaterial({
   transparent:true,depthWrite:false,blending:T.AdditiveBlending,
@@ -91,7 +93,7 @@ export function evening(scene,sun,sky,webgl){
    light(x+dx-.1,y+dy+.35,z+dz+.17,.075,0xfff7de)
   }
  }
- function draw(t,pos){
+ function draw(t,pos,show=false){
   const {dusk,volume}=atmosphere(pos.x,pos.z)
   scene.userData.dusk=dusk
   scene.background.copy(daylight).lerp(violet,dusk)
@@ -122,8 +124,9 @@ export function evening(scene,sun,sky,webgl){
   for(let i=0;i<20;i++)light(7+4.78*Math.sin(i*tau/20),3.87,-39+4.78*Math.cos(i*tau/20),.25,bulbs[i%5])
   for(const x of [-10,-5,5,10])for(let i=0;i<7;i++)light(x+(i-3)*.54,2.47,-26.56,.17,0xffffaf)
   for(const [i,x] of [-4.35,4.35,-11.8,11.8].entries())bouquet(x,1.69,i<2?-22.85:-28,i,t,5)
-  for(let i=0;i<visitors;i++){
-   const {x,z,yaw,speed}=walker(i,t)
+  for(let i=0;i<visitors+4;i++){
+   const watching=i>=visitors
+   const {x,z,yaw,speed}=watching?spectator(i-visitors,t,show):walker(i,t)
    if(Math.hypot(pos.x-x,pos.z-z)<1.25||Math.hypot(pos.x-x,pos.z-z)>32)continue
    const {player,pose}=templates[(i*3)%4]
    player.position.set(x,.08,z);player.rotation.y=yaw
@@ -134,10 +137,21 @@ export function evening(scene,sun,sky,webgl){
     m.setMatrixAt(m.count,part.matrixWorld)
     m.setColorAt(m.count++,part===player.children[0]?tone.set(colors[i%6]):part.material.color)
    }
-   if(i%4===0)bouquet(x+.33*Math.cos(yaw),.88,z-.33*Math.sin(yaw),i,t,1)
+   if(i<visitors&&i%4===0)bouquet(x+.33*Math.cos(yaw),.88,z-.33*Math.sin(yaw),i,t,1)
   }
   for(const m of group.children){m.instanceMatrix.needsUpdate=true;if(m.instanceColor)m.instanceColor.needsUpdate=true}
   return volume
  }
  return {draw,dispose(){templates.forEach(({player})=>player.children.forEach(m=>{m.geometry.dispose();m.material.dispose()}))}}
+}
+
+// Spectators approach from the side, pause to watch, then walk on.
+export function spectator(i,t,show){
+ const side=i%2?1:-1
+ const cycle=(t+i*6)%24
+ const z=stage[1]+(i<2?1.4:2.55)+Math.max(0,Math.abs(cycle-12)-7)*1.55
+ const x=stage[0]+side*(i<2?2.04:1.9)
+ const still=cycle>=5&&cycle<=19
+ return {x,z,yaw:still?Math.atan2(x-stage[0],z-stage[1]):cycle<5?0:Math.PI,
+  speed:still?(show ? .46:.14):3.5}
 }

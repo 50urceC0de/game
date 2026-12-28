@@ -1,28 +1,40 @@
 // Unlock playback from Enter World. Web Audio gain also works on mobile Safari.
 export function ambience(){
  let ctx,source,gain,loading=false,level=0,closed=false,muted=localStorage.melaMuted==='1'
- let voice=null,line=null
+ let voice=null,line=null,track=null,pending=false
  function stopVoice(){
-  if(voice){voice=null;window.speechSynthesis?.cancel()}
+  if(voice){voice.stop();voice.disconnect();voice=null}
  }
- function speak(text){
-  line=text
+ function play(){
+  if(!line||!track||muted||closed||document.hidden||voice)return
+  // A delayed download or unmute must join the current act, never replay old cues.
+  const offset=(performance.now()-line.start)/1000
+  if(offset>=10.7)return
+  voice=ctx.createBufferSource()
+  voice.buffer=track;voice.connect(ctx.destination)
+  voice.start(0,11*line.id+offset,10.7-offset)
+ }
+ function preload(){
+  if(!ctx||pending||track||closed||muted)return
+  pending=true
+  fetch('/assets/jaadu.mp3').then(r=>r.arrayBuffer()).then(data=>ctx.decodeAudioData(data)).then(buffer=>{
+   if(closed)return
+   track=buffer;play()
+  }).catch(()=>{pending=false})
+ }
+ function speak(id,elapsed=0){
   stopVoice()
-  if(!text||closed||muted||document.hidden||!window.speechSynthesis||!window.SpeechSynthesisUtterance)return
-  const utterance=new window.SpeechSynthesisUtterance(text)
-  utterance.lang='hi-IN'
-  const hindi=window.speechSynthesis.getVoices().find(v=>v.lang.startsWith('hi'))
-  if(hindi)utterance.voice=hindi
-  utterance.onend=utterance.onerror=()=>{if(voice===utterance)voice=null}
-  voice=utterance
-  window.speechSynthesis.speak(utterance)
+  line=id===null?null:{id,start:performance.now()-elapsed*1000}
+  if(line){preload();play()}
  }
  function apply(){
   if(document.hidden||muted)stopVoice()
+  else if(line)play()
   if(!gain)return
   const target=muted||document.hidden?0:level
   gain.gain.setTargetAtTime(target,ctx.currentTime,.12)
   if(!target||loading||source||closed)return
+  preload()
   loading=true
   fetch('/assets/mela.mp3').then(r=>r.arrayBuffer()).then(data=>ctx.decodeAudioData(data)).then(buffer=>{
    if(closed)return
@@ -45,7 +57,7 @@ export function ambience(){
  document.addEventListener('visibilitychange',apply)
  document.addEventListener('pointerdown',unlock)
  return {muted,speak,volume(v){if(Math.abs(level-v)>.002||(!v&&level)){level=v;apply()}},
-  toggle(){muted=!muted;localStorage.melaMuted=muted?'1':'0';if(muted)apply();else {unlock();speak(line)}return muted},
+  toggle(){muted=!muted;localStorage.melaMuted=muted?'1':'0';if(muted)apply();else {unlock();preload();play()}return muted},
   close(){closed=true;stopVoice();document.removeEventListener('visibilitychange',apply);document.removeEventListener('pointerdown',unlock);source?.stop();ctx?.close()}
  }
 }

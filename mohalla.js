@@ -14,7 +14,7 @@ export const places=[
  ['Cycle Race','Colony circuit',0,34,0,44],
  ['Boat Race','Monsoon canal',34,34,28,43],
  ['Bagh','Neighbourhood park',-34,34,-34,44],
- ['Jaadu Show','Mela gate',...stage,9,-14]
+ ['Jaadu Show','Mela east road',...stage,17,-30]
 ]
 export function buildTown(){
  const town=new T.Group(),walls=[],batches=new Map()
