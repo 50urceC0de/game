@@ -40,7 +40,7 @@ function explore(canvas,stick,report,paused,profile,update,run,jump,orbit,audio)
  const sky=new T.HemisphereLight(0xfff6e1,0xffdbc0,1.64)
  scene.add(town,sun,sky)
  const festival=evening(scene,sun,sky,!!context)
- const perform=magician(scene)
+ const perform=magician(scene,audio.speak)
  signs.push(['Jaadu Show',stage[0],3.52,stage[1],4])
  const markers=[]
  for(const [label,x,y,z,width] of signs){
@@ -148,7 +148,7 @@ function explore(canvas,stick,report,paused,profile,update,run,jump,orbit,audio)
    if(pos.z>stage[1]&&Math.abs(Math.sin(yaw))<.6&&Math.cos(yaw)>0){
     camera.position.lerp(target,.58)
     camera.position.x+=1.55
-    camera.lookAt(target.x-.55,target.y,target.z-2.6)
+    camera.lookAt(target.x-.55,target.y-.45,target.z-2.6)
    }
    markers.forEach(m=>m.visible=false)
   }
@@ -223,7 +223,7 @@ function Town({profile,audio}){
  const view=useRef(null),world=useRef(null),stick=useRef([0,0]),paused=useRef(false)
  const [open,show]=useState(false),[failed,fail]=useState(false)
  const [{x,z,yaw,nav,food,magic},report]=useState<any>({x:0,z:9,yaw:0,nav:null})
- function toggle(v){paused.current=v;show(v)}
+ function toggle(v){if(v)audio.speak(null);paused.current=v;show(v)}
  useEffect(()=>{
   try{world.current=explore(view.current,stick,report,paused,profile,update,run,jump,orbit,audio)}catch(e){console.error(e);fail(true)}
   const shortcut=e=>{if(e.code==='Escape')toggle(false);if(e.code==='KeyM'&&!e.repeat)toggle(!paused.current)}
@@ -244,7 +244,7 @@ function Town({profile,audio}){
  const chart=<svg viewBox="-51 -51 102 102" className="streetMap">{places.slice(0,9).map(([name,,cx,cz],i)=><rect key={name} x={cx-14} y={cz-14} width="28" height="28" rx="4" fill={['#eab768','#ff8657','#d29562','#ffdbaa','#ddb97a','#cf8972','#92ad62','#55adb7','#76a676'][i]}/>)}
  <g fill="none" stroke="#fff3d7" strokeWidth=".6" strokeDasharray="2 2"><path d="M-17 -51V51M17 -51V51M-51 -17H51M-51 17H51"/></g>
  <g fill="#183b43" opacity=".46">
- <circle cx="9" cy="-22" r="2.8" fill="#fff"/>
+ <circle cx="9" cy="-17" r="2.8" fill="#fff"/>
  <circle r="4"/><circle cx="-34" cy="-34" r="7"/>
  <rect x="24" y="-44" width="20" height="18"/><rect x="32" y="-26" width="4" height="8"/>
  <rect x="-45" y="-12" width="22" height="5"/><rect x="22" y="-12" width="7" height="24"/><rect x="39" y="-12" width="7" height="24"/>
@@ -259,11 +259,9 @@ function Town({profile,audio}){
  <path transform={'translate('+x+' '+z+') rotate('+(-yaw*180/Math.PI)+')'} d="M0-8L6 6 0 3-6 6Z" fill="#122b37" stroke="white" strokeWidth="2"/></svg>
  return <div className={watch||riding||(food&&food.phase!=='hold')?"world orbit":"world"}>
  <canvas ref={view} aria-label="Apna Mohalla 3D world"/>
- {magic&&!muted&&!open?<iframe className="magicFilm" title="Jaadugar Sikandar · Tap play for original sound"
- src="https://www.youtube-nocookie.com/embed/M0Ocl_iMK1s?autoplay=1&playsinline=1&rel=0"
- allow="autoplay; encrypted-media; picture-in-picture" referrerPolicy="strict-origin-when-cross-origin" allowFullScreen/>:<div className="district"><small>APNA MOHALLA</small><strong>{magic?'Jaadu Show':area?.[0]||'Colony Road'}</strong><div className="onlineCount">{state.retry?'Reconnecting…':state.world?'World '+state.world+' · '+state.count+'/100 online':'Joining…'}</div></div>}
+ <div className="district"><small>APNA MOHALLA</small><strong>{magic?'Jaadu Show':area?.[0]||'Colony Road'}</strong><div className="onlineCount">{state.retry?'Reconnecting…':state.world?'World '+state.world+' · '+state.count+'/100 online':'Joining…'}</div></div>
  <a href="/">Exit</a>
- <button className="melaAudio" aria-label="Mute Mela ambience" aria-pressed={muted} onClick={()=>setMuted(audio.toggle())}>{muted?'🔇':'🔊'}</button>
+ <button className="melaAudio" aria-label="Mute Mela and magic show" aria-pressed={muted} onClick={()=>setMuted(audio.toggle())}>{muted?'🔇':'🔊'}</button>
  {failed?<div className="atlas">3D view unavailable. Enable WebGL 2 and reload.</div>:<>
  {!riding&&<button className="atlasBtn" onClick={()=>toggle(true)}>{chart}Map</button>}
  {nav&&<div className="waypoint" role="status">
@@ -274,7 +272,7 @@ function Town({profile,audio}){
  onLostPointerCapture={e=>{stick.current=[0,0];e.currentTarget.firstChild.style.transform='none'}}><i/></button>
  <div className="actions"><button aria-pressed={fast} onClick={()=>{run.current=!run.current;change(run.current)}}>{fast?'Running':'Run'}</button><button onClick={()=>jump.current=true}>Jump</button></div>
  {(food||(fair&&!riding))&&<FoodPanel stall={counterAt(x,z)} meal={food} order={item=>world.current.order(item)} eat={()=>world.current.eat()}/>}
- {magic?<div className="hint">Jaadu Show · {muted?"Sound off":"Tap ▶ if silent"}</div>:food?null:fair?<RidePanel state={state} act={cmd=>world.current?.act(cmd)}/>:state.arena?<ArenaPanel key={state.arena.game} match={state.arena} watch={watch} setWatch={focus} act={cmd=>world.current?.act(cmd)}/>:<div className="hint">{state.arenaError?'Match reconnecting…':'Walk to a game zone to watch or play'}</div>}
+ {magic?<div className="hint">Jaadu Show · {muted?"Sound off":"Live"}</div>:food?null:fair?<RidePanel state={state} act={cmd=>world.current?.act(cmd)}/>:state.arena?<ArenaPanel key={state.arena.game} match={state.arena} watch={watch} setWatch={focus} act={cmd=>world.current?.act(cmd)}/>:<div className="hint">{state.arenaError?'Match reconnecting…':'Walk to a game zone to watch or play'}</div>}
  {open&&<div className="veil"><div className="atlas guideMap" role="dialog" aria-label="Town map">
  <button className="closeMap" onClick={()=>toggle(false)}>Close</button>
  <small>APNA MOHALLA　↑ N</small><h2>Where to?</h2>

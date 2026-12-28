@@ -1,7 +1,24 @@
 // Unlock playback from Enter World. Web Audio gain also works on mobile Safari.
 export function ambience(){
  let ctx,source,gain,loading=false,level=0,closed=false,muted=localStorage.melaMuted==='1'
+ let voice=null,line=null
+ function stopVoice(){
+  if(voice){voice=null;window.speechSynthesis?.cancel()}
+ }
+ function speak(text){
+  line=text
+  stopVoice()
+  if(!text||closed||muted||document.hidden||!window.speechSynthesis||!window.SpeechSynthesisUtterance)return
+  const utterance=new window.SpeechSynthesisUtterance(text)
+  utterance.lang='hi-IN'
+  const hindi=window.speechSynthesis.getVoices().find(v=>v.lang.startsWith('hi'))
+  if(hindi)utterance.voice=hindi
+  utterance.onend=utterance.onerror=()=>{if(voice===utterance)voice=null}
+  voice=utterance
+  window.speechSynthesis.speak(utterance)
+ }
  function apply(){
+  if(document.hidden||muted)stopVoice()
   if(!gain)return
   const target=muted||document.hidden?0:level
   gain.gain.setTargetAtTime(target,ctx.currentTime,.12)
@@ -27,8 +44,8 @@ export function ambience(){
  unlock()
  document.addEventListener('visibilitychange',apply)
  document.addEventListener('pointerdown',unlock)
- return {muted,volume(v){if(Math.abs(level-v)>.002||(!v&&level)){level=v;apply()}},
-  toggle(){muted=!muted;localStorage.melaMuted=muted?'1':'0';if(muted)apply();else unlock();return muted},
-  close(){closed=true;document.removeEventListener('visibilitychange',apply);document.removeEventListener('pointerdown',unlock);source?.stop();ctx?.close()}
+ return {muted,speak,volume(v){if(Math.abs(level-v)>.002||(!v&&level)){level=v;apply()}},
+  toggle(){muted=!muted;localStorage.melaMuted=muted?'1':'0';if(muted)apply();else {unlock();speak(line)}return muted},
+  close(){closed=true;stopVoice();document.removeEventListener('visibilitychange',apply);document.removeEventListener('pointerdown',unlock);source?.stop();ctx?.close()}
  }
 }

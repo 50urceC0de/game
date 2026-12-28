@@ -14,7 +14,7 @@ export const places=[
  ['Cycle Race','Colony circuit',0,34,0,44],
  ['Boat Race','Monsoon canal',34,34,28,43],
  ['Bagh','Neighbourhood park',-34,34,-34,44],
- ['Jaadu Show','Mela gate',...stage,9,-19]
+ ['Jaadu Show','Mela gate',...stage,9,-14]
 ]
 export function buildTown(){
  const town=new T.Group(),walls=[],batches=new Map()
@@ -149,7 +149,7 @@ export function buildTown(){
  box(red,0,5.2,-23,9,1.3,.8)
  for(let i=-8;i<=8;i++)ball(gold,i*.49,5.84,-22.55,.24,.24,.24)
  const signs=[]
- wall(...stage,4.12,1.68,2.8)
+ wall(...stage,3.2,2.2,1.9)
  for(let i=0;i<4;i++){
   const x=stalls[i].x,z=-28
   box(flags[i],x,.68,z,3.8,1.36,2);wall(x,z,3.8,2,3.2)
