@@ -36,3 +36,16 @@ test('guide reroutes from actual position, supports cancelling and clears on arr
  assert.equal(guide.update(0,-24,40).arrived,true)
  assert.equal(guide.update(0,-24,3100),null)
 })
+import {software} from './software.js'
+import {Color,PerspectiveCamera} from 'three'
+test('software display draws the shared-color trail',()=>{
+ const scene=new Scene(),guide=directions(scene,walls)
+ scene.background=new Color(0xffffff)
+ guide.select(1);guide.update(0,9,10)
+ const camera=new PerspectiveCamera(60,1,.12,240)
+ camera.position.set(0,5,13);camera.lookAt(0,0,6)
+ let frame
+ const renderer=software({getContext:()=>({createImageData:()=>({data:new Uint8Array(160*160*4)}),putImageData:f=>frame=f})})
+ renderer.setSize(160,160);renderer.render(scene,camera)
+ assert.ok(frame.data.some((r,i)=>i%4===0&&r<130&&frame.data[i+1]>210))
+})

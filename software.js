@@ -33,7 +33,7 @@ export function software(canvas){
    const geo=m.geometry,p=geo.attributes.position,idx=geo.index.array
    const vertices=Array.from({length:p.count},()=>[0,0,0])
    for(let i=0;i<(m.isInstancedMesh?m.count:1);i++){
-    if(m.isInstancedMesh){m.getMatrixAt(i,model);model.premultiply(m.matrixWorld);m.getColorAt(i,color)}
+    if(m.isInstancedMesh){m.getMatrixAt(i,model);model.premultiply(m.matrixWorld);if(m.instanceColor)m.getColorAt(i,color);else color.copy(m.material.color)}
     else{model.copy(m.matrixWorld);color.copy(m.material.color)}
     clip.multiplyMatrices(pv,model)
     const a=clip.elements
