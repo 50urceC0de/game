@@ -1,3 +1,4 @@
+import {pixelRatio} from './renderBudget'
 import {nearby} from './worldAudio.js'
 import {listener,stopReaction} from './reactions.js'
 import {neighbourhood} from './neighbourhood'
@@ -28,7 +29,7 @@ function explore(canvas,stick,report,paused,profile,update,run,jump,orbit,audio)
  const context=canvas.getContext('webgl2',{antialias:true})
  const gl=context?new T.WebGLRenderer({canvas,context,antialias:true}):software(canvas)
  if(context){
- gl.setPixelRatio(Math.min(devicePixelRatio,1.5))
+ gl.setPixelRatio(pixelRatio(1.5))
  gl.shadowMap.enabled=true
  gl.shadowMap.type=T.PCFShadowMap
  }
@@ -38,7 +39,8 @@ function explore(canvas,stick,report,paused,profile,update,run,jump,orbit,audio)
  const sun=new T.DirectionalLight(0xffe2aa,2.1)
  sun.position.set(-42,68,-26);sun.castShadow=true
  Object.assign(sun.shadow.camera,{left:-76,right:76,top:76,bottom:-76,far:190})
- sun.shadow.mapSize.set(2048,2048);sun.shadow.normalBias=.055
+ const shadowSize=matchMedia("(pointer:coarse)").matches?1024:2048
+ sun.shadow.mapSize.set(shadowSize,shadowSize);sun.shadow.normalBias=.055
  const {town,signs,walls,animate,anchors}=buildTown()
  const riders=fairRiders(anchors)
  const sky=new T.HemisphereLight(0xfff6e1,0xffdbc0,1.64)
@@ -73,11 +75,16 @@ function explore(canvas,stick,report,paused,profile,update,run,jump,orbit,audio)
  pos.set(Math.random()*5-2.5,.08,8+Math.random()*2)
  const net=connectWorld(profile,state=>{
   if(state.retry){update(state);return}
+  if(state.arena?.seat>=0){
+   games.sync(null)
+   update(state)
+   return
+  }
   const wasSeated=riders.seated
   riders.sync(state)
   const occupied=new Set(state.fair?.seats.map(p=>p.id))
   crowd.sync(state.peers.filter(p=>!occupied.has(p.id)))
-  games.sync(state.arena?.seat>=0?null:state.arena)
+  games.sync(state.arena)
   if(!wasSeated&&riders.seated){guide.select(-1);reset();height=velocity=0}
   update(state)
  })
@@ -109,9 +116,14 @@ function explore(canvas,stick,report,paused,profile,update,run,jump,orbit,audio)
  }
  canvas.onlostpointercapture=()=>drag=null
  const key=(a,b)=>Number(keys.has(a)||keys.has(b))
+ let suspended=false
  gl.setAnimationLoop(now=>{
   const dt=Math.min(.075,(now-last)/1000);last=now
-  if(paused.current){perform(now,pos,false);reset();return}
+  if(paused.current){
+   if(!suspended){perform(now,pos,false);reset();suspended=true}
+   return
+  }
+  suspended=false
   const sx=stick.current[0]+key('KeyD','ArrowRight')-key('KeyA','ArrowLeft')
   const sz=stick.current[1]+key('KeyS','ArrowDown')-key('KeyW','ArrowUp')
   meal=advanceFood(meal,now)
@@ -295,7 +307,7 @@ function Town({profile,audio}){
  onLostPointerCapture={e=>{stick.current=[0,0];e.currentTarget.firstChild.style.transform='none'}}><i/></button>
  <div className="actions"><button aria-pressed={fast} onClick={()=>{run.current=!run.current;change(run.current)}}>{fast?'Running':'Run'}</button><button onClick={()=>jump.current=true}>Jump</button></div>
  {(food||(fair&&!riding))&&<FoodPanel stall={counterAt(x,z)} meal={food} order={item=>world.current.order(item)} eat={()=>world.current.eat()}/>}
- {magic?<div className="hint">Jaadu Show · {muted?"Sound off":"Live"}</div>:food?null:fair?<RidePanel state={state} act={cmd=>world.current?.act(cmd)}/>:state.arena?<ArenaPanel key={state.arena.game} match={state.arena} watch={watch} setWatch={focus} act={cmd=>world.current?.act(cmd)}/>:<div className="hint">{state.arenaError?'Match reconnecting…':'Walk to a game zone to watch or play'}</div>}
+ {magic?<div className="hint">Jaadu Show · {muted?"Sound off":"Live"}</div>:food?null:fair?<RidePanel state={state} act={cmd=>world.current?.act(cmd)}/>:state.arena?<ArenaPanel x={x} z={z} key={state.arena.game} match={state.arena} watch={watch} setWatch={focus} act={cmd=>world.current?.act(cmd)}/>:<div className="hint">{state.arenaError?'Match reconnecting…':'Walk to a game zone to watch or play'}</div>}
  {open&&<div className="veil"><div className="atlas guideMap" role="dialog" aria-label="Town map">
  <button className="closeMap" onClick={()=>toggle(false)}>Close</button>
  <small>APNA MOHALLA　↑ N</small><h2>Where to?</h2>

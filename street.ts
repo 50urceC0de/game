@@ -1,3 +1,4 @@
+import {pixelRatio} from './renderBudget'
 import {fitFighter} from './arin'
 import {resolveLook} from './gear'
 import {ragdoll} from './ragdoll'
@@ -124,7 +125,7 @@ function street(scene){
 }
 export function view(canvas,g,seat=0){
  const gl=new T.WebGLRenderer({canvas,antialias:true})
- gl.setPixelRatio(Math.min(1.5,devicePixelRatio));gl.shadowMap.enabled=true
+ gl.setPixelRatio(pixelRatio(1.5));gl.shadowMap.enabled=true
  const scene=new T.Scene(),cam=new T.PerspectiveCamera(46,2,.05,75)
  scene.background=new T.Color(0xffdeb4);scene.fog=new T.FogExp2(0xffdaa9,.06)
  scene.add(new T.HemisphereLight(0xfff7ed,0xaa8c86,1.62))

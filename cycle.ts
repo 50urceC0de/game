@@ -1,3 +1,4 @@
+import {pixelRatio} from './renderBudget'
 import * as T from 'three'
 import {sportBody} from './arin'
 import dirt from './earth.webp'
@@ -7,7 +8,7 @@ const up=new T.Vector3(0,1,0)
 export function cycleTrack(canvas,s,colors){
  const scene=new T.Scene(),camera=new T.PerspectiveCamera(49,2,.04,100)
  const renderer=new T.WebGLRenderer({canvas,antialias:true})
- renderer.setPixelRatio(Math.min(devicePixelRatio,1.6))
+ renderer.setPixelRatio(pixelRatio(1.6))
  scene.background=new T.Color(0x9ad9f6)
  scene.fog=new T.FogExp2(0xffefcf,.038)
  const sun=new T.DirectionalLight(0xffe6bc,2.15)

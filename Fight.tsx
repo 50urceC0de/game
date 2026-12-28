@@ -16,7 +16,7 @@ function point(e){
  return getComputedStyle(e.currentTarget).getPropertyValue('--rotated').trim()==='1'?[y,r.width-x]:[x,y]
 }
 export function Bout({size,exit,again,net,asset}){
- const canvas=useRef(null),g=useRef(net?.world?structuredClone(net.latest):match(size)).current
+ const canvas=useRef(null),[g]=useState(()=>net?.world?structuredClone(net.latest):match(size))
  const seat=net?.seat||0,team=g.people[seat].team
  const input=useRef({x:0,z:0,attack:'',block:false,orbit:0,drag:null}).current
  const [,render]=useState(0)
@@ -55,7 +55,14 @@ export function Bout({size,exit,again,net,asset}){
     for(let i=0;i<n;i++)step(g,data,dt/n)
    }else if(seat||net.world){
     if(net.latest){
-     net.latest.people.forEach((p,i)=>Object.assign(g.people[i],p))
+     net.latest.people.forEach((p,i)=>{
+      const actor=g.people[i],{x,z,yaw}=actor
+      Object.assign(actor,p)
+      if(!net.world)return
+      const mix=1-Math.exp(-dt*18)
+      actor.x=x+(p.x-x)*mix;actor.z=z+(p.z-z)*mix
+      actor.yaw=yaw+Math.atan2(Math.sin(p.yaw-yaw),Math.cos(p.yaw-yaw))*mix
+     })
      g.winner=net.latest.winner;g.impact=net.latest.impact
     }
     if(data.attack||now-sent>(net.world?180:35)){net.send(0,{...data,order:g.changed?g.order:undefined});sent=now}

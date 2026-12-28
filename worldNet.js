@@ -5,7 +5,7 @@ export function connectWorld(profile,onUpdate){
  const actions=[]
  let cached=null
  let position={x:0,z:9,a:0,j:0},closed=false,timer,errors=0,last='',idle=0
- const payload=()=>JSON.stringify({...profile,...position,token,command:actions[0]})
+ const payload=()=>JSON.stringify({...profile,...position,token,replayAt:cached?.arena?.replay?.at,command:actions[0]})
  function deliver(state){
   try{onUpdate(state)}catch(err){console.error('World rendering failed',err)}
  }
@@ -21,6 +21,11 @@ export function connectWorld(profile,onUpdate){
    const command=JSON.parse(body).command
    if(command&&actions[0]?.seq===command.seq&&!(command.game?state.arenaError:state.fairError))actions.shift()
    if(state.arenaError&&cached?.world===state.world)state.arena=cached.arena
+   if(state.arena?.replay&&!state.arena.replay.frames){
+    const old=cached?.arena
+    state.arena.replay=old?.game===state.arena.game&&old?.replay?.at===state.arena.replay.at?old.replay:null
+   }
+   if(state.arena)state.arena.lag=Math.min(250,(performance.now()-start)/2)
    cached=state
    if(state.fair)state.fair.lag=Math.min(350,(performance.now()-start)/2)
    active=!!state.arena
@@ -31,7 +36,7 @@ export function connectWorld(profile,onUpdate){
    errors++;if(errors>=2||!cached)deliver({...cached,peers:cached?.peers||[],retry:true})
   }
   inFlight=false
-  const delay=errors?Math.min(5000,500*2**errors):document.hidden?4000:actions.length?0:active?200:idle>6?550:200
+  const delay=errors?Math.min(5000,500*2**errors):document.hidden?4000:actions.length?0:active?(cached?.arena?.seat>=0?180:350):idle>6?550:200
   sleeping=!errors&&idle>6&&!document.hidden
   timer=setTimeout(tick,Math.max(15,delay-(performance.now()-start)))
  }

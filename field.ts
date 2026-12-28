@@ -1,3 +1,4 @@
+import {pixelRatio} from './renderBudget'
 import { flickHand } from "./flick";
 import { drawHand } from "./hand";
 import { range } from "./positioning.js";
@@ -32,7 +33,7 @@ export function field(el, s, done) {
     light.position.copy(light.target.position).add(new T.Vector3(-1.3,2.6,-.9));
   }
   el.append(renderer.domElement);
-  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  renderer.setPixelRatio(pixelRatio(2));
   const c = document.createElement("canvas");
   c.width = c.height = 1024;
   const g = c.getContext("2d")!;

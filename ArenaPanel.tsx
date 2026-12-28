@@ -1,8 +1,8 @@
 import React from 'react'
-import {venues} from './venues'
+import {venues,canJoin} from './venues'
 import './arena.css'
 
-export default function ArenaPanel({match:a,watch,setWatch,act}){
+export default function ArenaPanel({match:a,x,z,watch,setWatch,act}){
  const {game,seats,scores,start,now,result,queue}=a
  const humans=seats.filter(p=>!p.cpu).length
  const status=result||(now<start?'Starts in '+Math.ceil((start-now)/1000)+'s':humans?'LIVE':'CPU match')
@@ -13,6 +13,6 @@ export default function ArenaPanel({match:a,watch,setWatch,act}){
  <div className="matchButtons">
  <button onClick={()=>setWatch(!watch)}>{watch?'Free view':'Watch 360°'}</button>
  {queue>0?<button onClick={()=>{send('leave');setWatch(false)}}>Leave queue · {queue}</button>:
- <button className="playNow" onClick={()=>{send('join');setWatch(true)}}>{a.open?'Join match':'Join next'}</button>}
+ canJoin(game,x,z)&&<button className="playNow" onClick={()=>{send('join');setWatch(true)}}>{a.open?'Join match':'Join next'}</button>}
  </div></div>
 }

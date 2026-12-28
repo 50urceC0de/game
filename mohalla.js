@@ -7,10 +7,10 @@ import * as T from 'three'
 export const places=[
  ['Mohalla Chowk','Town square',0,0,0,9],
  ['Mela','Fairground',0,-34,0,-25],
- ['Kanche','Mitti Maidan',-34,-34,-34,-25],
+ ['Kanche','Mitti Maidan',-34,-34,-34,-28],
  ['Patang','Rooftop',34,-34,34,-29],
- ['Gilli Danda','School ground',-34,0,-34,10],
- ['Street Fight','Purani Gali',34,0,34,10],
+ ['Gilli Danda','School ground',-34,0,-34,3],
+ ['Street Fight','Purani Gali',34,0,34,1],
  ['Cycle Race','Colony circuit',0,34,0,44],
  ['Boat Race','Monsoon canal',34,34,28,43],
  ['Bagh','Neighbourhood park',-34,34,-34,44],

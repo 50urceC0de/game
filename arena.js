@@ -5,7 +5,7 @@ import {startGilli,playGilli,resolveGilli} from './gilli.js'
 import {launchKites,advance,fly} from './kite.js'
 import {launch,glide,pushBoat,race} from './boats.js'
 import {match,step} from './fight.js'
-import {controls,zoneAt} from './venues.js'
+import {controls,zoneAt,canJoin} from './venues.js'
 
 import {resolveLook} from "./gear.js"
 const bot=i=>({name:'CPU '+(i+1),look:resolveLook(null,i),cpu:true})
@@ -246,15 +246,40 @@ function snapshot(a,id,now){
   glide(copy,Math.min(now,s.end))
   return copy
  })
- return {open:!a.end&&a.seats.filter(p=>!p.cpu).length<capacity&&!a.queue.length,game,s:state,start,now,result,next,deadline,seat,seats,scores:points({...a,s:state}),
+ return {ack:a.seats[seat]?.seq,open:!a.end&&a.seats.filter(p=>!p.cpu).length<capacity&&!a.queue.length,game,s:state,start,now,result,next,deadline,seat,seats,scores:points({...a,s:state}),
   replay:replay&&now<next?replay:null,queue:a.queue.findIndex(p=>p.id===id)+1}
 }
 const local=new Map()
+// Requests hitting one worker for the same venue can share a read and a
+// revision-checked write. Other workers still arbitrate through the database.
+const batches=new WeakMap()
 export async function syncArena(db,session,profile,command){
  const game=zoneAt(profile.x,profile.z)
  if(!game)return null
+ if(command?.op==='join'&&!canJoin(game,profile.x,profile.z))command=null
  const code='arena:'+session.world+':'+game
- const id=session.id
+ const item={id:session.id,profile,command}
+ if(!db)return (await processBatch(null,code,game,[item]))[0]
+ if(!batches.has(db))batches.set(db,new Map())
+ const rooms=batches.get(db)
+ return new Promise((resolve,reject)=>{
+  if(!rooms.has(code)){
+   rooms.set(code,[])
+   setTimeout(async()=>{
+    while(rooms.get(code).length){
+     const items=rooms.get(code).splice(0,100)
+     try{
+      const results=await processBatch(db,code,game,items)
+      items.forEach((r,i)=>r.resolve(results[i]))
+     }catch(e){items.forEach(r=>r.reject(e))}
+    }
+    rooms.delete(code)
+   },5)
+  }
+  rooms.get(code).push({...item,resolve,reject})
+ })
+}
+async function processBatch(db,code,game,items){
  for(let attempt=0;attempt<12;attempt++){
   let row
   if(db){
@@ -262,10 +287,17 @@ export async function syncArena(db,session,profile,command){
    if(error)throw error
    row=data
   }else row=local.get(code)
-  const now=Date.now(),old=row?.state
-  const member=old&&[...old.seats,...old.queue].find(p=>p.id===id)
-  if(old&&!command&&now-old.updated<150&&(!member||now-member.seen<3000))return snapshot(old,id,now)
-  const state=await advanceArena(structuredClone(old),game,{...profile,id},command,now)
+  const old=row?.state,now=Math.max(Date.now(),old?.updated||0)
+  const reply=a=>items.map(({id})=>snapshot(a,id,now))
+  const members=old?[...old.seats,...old.queue]:[]
+  const work=items.filter(({id,command})=>command||members.some(p=>p.id===id&&now-p.seen>=3000))
+  if(!work.length){
+   if(old&&now-old.updated<(game==='fight'?75:150))return reply(old)
+   work.push(items[0])
+  }
+  let state=structuredClone(old)
+  for(const {id,profile,command} of work)
+   state=await advanceArena(state,game,{...profile,id},command,now)
   const record={code,state,revision:(row?.revision||0)+1}
   if(db){
    const table=db.from('nostalgia_rooms')
@@ -276,7 +308,7 @@ export async function syncArena(db,session,profile,command){
    if(local.get(code)!==row)continue
    local.set(code,record)
   }
-  return snapshot(state,id,now)
+  return reply(state)
  }
  throw Error('Arena busy')
 }

@@ -14,7 +14,7 @@ function Marbles({s,a,send}){
  useEffect(()=>{
   if(s.turn<0)return
   return field(board.current,{...s,guide,camera,frames:a.replay?.frames},()=>{})
- },[s.turn,a.replay?.at,s.until])
+ },[s.turn,s.until])
  const mine=s.turn===s.seat&&a.now>=a.next&&!a.result
  function aim(e){
   const d=drag.current
@@ -44,7 +44,7 @@ function Marbles({s,a,send}){
 
 export default function WorldMatch({a,act,retry}){
  const {game,seat,start,seats,now,result}=a
- const s={...a.s,game,seat,code:'world',offset:now-Date.now()}
+ const s={...a.s,game,seat,code:'world',offset:now+(a.lag||0)-Date.now()}
  const send=(op,props={})=>{
   if(op==='leave'||now>=start&&!result)act({...props,game,op,round:start})
  }

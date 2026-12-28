@@ -1,3 +1,4 @@
+import {pixelRatio} from './renderBudget'
 import {observer,stopReaction} from './reactions'
 import {paints} from './gear'
 import {cycleTrack} from './cycle'
@@ -11,7 +12,7 @@ const defaults=[0xff563b,0x236beb,0xf8b921,0x9a42dc,0x00916d,0xff6098,0x00bddd,0
 const bend=d=>1.6*Math.sin(d*.14)+.32*Math.sin(d*.32)
 function river(canvas,s,paint){
  const gl=new T.WebGLRenderer({canvas,antialias:true})
- gl.setPixelRatio(Math.min(1.6,devicePixelRatio))
+ gl.setPixelRatio(pixelRatio(1.6))
  const scene=new T.Scene(),cam=new T.PerspectiveCamera(57,2,.04,120)
  scene.fog=new T.FogExp2(0xc7e5e2,.041)
  scene.add(new T.HemisphereLight(0xfff8ef,0x889ca1,1.85))

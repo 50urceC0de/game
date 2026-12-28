@@ -1,3 +1,4 @@
+import {pixelRatio} from './renderBudget'
 import {character} from './arin'
 import {resolveLook} from './gear'
 import * as T from 'three'
@@ -247,7 +248,7 @@ function thread(scene,color){
 }
 export function arena(canvas,s,colors){
  const renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:'high-performance'})
- renderer.setPixelRatio(Math.min(devicePixelRatio,1.65))
+ renderer.setPixelRatio(pixelRatio(1.65))
  renderer.shadowMap.enabled=true
  renderer.shadowMap.type=T.PCFShadowMap
  const scene=new T.Scene(),camera=new T.PerspectiveCamera(54,2,.025,280)

@@ -1,3 +1,4 @@
+import {pixelRatio} from './renderBudget'
 import {observer,stopReaction} from './reactions'
 import {sportBody} from './arin'
 import {paints} from './gear'
@@ -12,7 +13,7 @@ const clamp=v=>Math.max(0,Math.min(1,v))
 function garden(canvas,model){
  const scene=new T.Scene(),cam=new T.PerspectiveCamera(52,2,.06,150)
  const gl=new T.WebGLRenderer({canvas,antialias:true})
- gl.setPixelRatio(Math.min(devicePixelRatio,1.75))
+ gl.setPixelRatio(pixelRatio(1.75))
  scene.background=new T.Color(0x9ed3ed)
  scene.fog=new T.Fog(0xffe3c2,22,64)
  gl.shadowMap.enabled=true

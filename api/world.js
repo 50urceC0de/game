@@ -2,6 +2,7 @@ import {modelIds} from '../gear.js'
 import {checkFood} from '../streetFood.js'
 import {syncFair} from '../fairServer.js'
 import {inFair} from '../rides.js'
+import {zoneAt} from '../venues.js'
 import {syncArena} from '../arena.js'
 import {createClient} from '@supabase/supabase-js'
 import {createHash,randomUUID} from 'node:crypto'
@@ -30,6 +31,9 @@ export function localWorld(){
  }
 }
 const memory=localWorld()
+// Cache only a verified, stationary participant's world assignment on this
+// worker. Refresh well before the world presence lease expires.
+const playing=new Map()
 export function packet(b){
  if(typeof b?.token!=='string'||!/^[a-f0-9-]{36}$/.test(b.token))throw Error()
  const k=createHash('sha256').update(b.token).digest('hex')
@@ -47,14 +51,33 @@ export default async function handler(req,res){
  try{body=typeof req.body==='string'?JSON.parse(req.body):req.body;params=packet(body)}
  catch{return res.status(400).json({error:'Invalid player'})}
  try{
-  const {data,error}=!db&&!VERCEL?{data:memory(params)}:await db.rpc('mohalla_sync',params)
+  const start=performance.now(),now=Date.now(),{k,p}=params
+  const saved=playing.get(k)
+  const reuse=!params.leaving&&saved&&saved.expires>now&&p.x===saved.x&&p.z===saved.z&&
+    body.command?.op!=='leave'&&body.command?.op!=='join'
+  const {data,error}=reuse?{data:{...saved.identity,peers:[]}}:
+    !db&&!VERCEL?{data:memory(params)}:await db.rpc('mohalla_sync',params)
   if(error||!data)throw Error()
+  const presence=performance.now()
   if(!params.leaving){
-   try{data.fair=await syncFair(db,data,params.p,body.command)}
-   catch{data.fairError=true}
-   try{if(!inFair(params.p))data.arena=await syncArena(db,{world:data.world,id:params.k},params.p,body.command)}
-   catch(e){console.error('Arena',e.message);data.arenaError=true}
-  }
+   const game=zoneAt(p.x,p.z)
+   await Promise.all([
+    !reuse&&syncFair(db,data,p,body.command).then(v=>{data.fair=v}).catch(()=>{data.fairError=true}),
+    game&&!inFair(p)&&syncArena(db,{world:data.world,id:k},p,body.command)
+     .then(v=>{data.arena=v}).catch(e=>{console.error('Arena',e.message);data.arenaError=true})
+   ])
+   const a=data.arena
+   if(a?.seat>=0){
+    data.peers=[]
+    if(!reuse){
+     const {world,id,count}=data
+     if(playing.size>=1000)playing.delete(playing.keys().next().value)
+     playing.set(k,{identity:{world,id,count},x:p.x,z:p.z,expires:now+3500})
+    }
+   }else if(!data.arenaError)playing.delete(k)
+   if(a?.replay&&a.replay.at===body.replayAt)a.replay={at:a.replay.at}
+  }else playing.delete(k)
+  res.setHeader('Server-Timing','presence;dur='+Math.round(presence-start)+', games;dur='+Math.round(performance.now()-presence))
   return res.json(data)
  }catch{return res.status(503).json({error:'World temporarily unavailable'})}
 }

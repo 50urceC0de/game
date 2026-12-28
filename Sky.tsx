@@ -11,7 +11,8 @@ export function Practice({exit,n,asset}){
 }
 export function Sky({s,busy,move,again}){
  const colors=s.players.map((p,i)=>paints[p.asset]??defaults[i])
- const world=useRef<any>(structuredClone(s))
+ const world=useRef<any>(null)
+ if(!world.current)world.current=structuredClone(s)
  const pointer=useRef<any>(null),gesture=useRef({at:0,sign:0,swap:false})
  const [,draw]=useState(0)
  const canvas=useRef<HTMLCanvasElement>(null),view=useRef<any>(null)
@@ -25,24 +26,26 @@ export function Sky({s,busy,move,again}){
    return ()=>{el.removeEventListener("webglcontextlost",lost);view.current?.dispose()}
  },[s.n,s.seat])
  const practice=!s.code
+ const offset=useRef(0)
  useEffect(()=>{
-   const model=structuredClone(s)
-   world.current=model
-   const offset=Date.now()-model.clock
-   let id,last=0
+   world.current=structuredClone(s)
+   offset.current=s.offset??(s.clock-Date.now())
+ },[s])
+ useEffect(()=>{
+   let id,last=0,hud=0
    function frame(t){
-     if(t-last>=24){
+     const model=world.current
+     if(t-last>=15){
        last=t
-       advance(model,Date.now()-offset)
+       advance(model,Date.now()+offset.current)
        view.current?.paint(model,gesture.current)
-       draw(t)
+       if(t-hud>=90||model.turn<0){hud=t;draw(t)}
      }
-     if(model.turn>=0)id=requestAnimationFrame(frame)
+     id=requestAnimationFrame(frame)
    }
-   draw(performance.now())
    id=requestAnimationFrame(frame)
    return ()=>cancelAnimationFrame(id)
- },[s])
+ },[s.n,s.seat])
  const live=world.current
  function point(e){
    const rect=e.currentTarget.getBoundingClientRect()
@@ -63,7 +66,8 @@ export function Sky({s,busy,move,again}){
    const mode=classify(x-pointer.current[0],dy,performance.now()-pointer.current[2])
    pointer.current=null
    gesture.current={at:performance.now(),swap:!gesture.current.swap,sign:mode==='pull'?1:mode==='send'?-.8:mode==='jerk'?1.4:.36}
-   fly(live,s.seat,x,y,mode)
+   if(world.current.turn<0||world.current.players[s.seat].out)return
+   fly(world.current,s.seat,x,y,mode)
    if(!practice)move(x,y,mode)
  }}/>
  {failed&&<section><h2>WebGL 2 unavailable</h2><p>Enable hardware acceleration or try another browser.</p><button onClick={()=>location.reload()}>Retry</button></section>}
