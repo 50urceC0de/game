@@ -37,3 +37,14 @@ test('ten seats can race and an abandoned room times out',()=>{
  race(s,0,null,null,s.end)
  assert.equal(s.turn,-1)
 })
+test('Kainchi cycling retains the race type through finish and rematch',()=>{
+ const s=practiceBoats(4,'Rohit','cycle')
+ assert.equal(s.game,'cycle')
+ const start=s.start
+ for(let i=0;i<110;i++)race(s,0,[start+i*160],start,start+i*160)
+ assert.equal(s.turn,-1)
+ assert.equal(standings(s,s.end)[0].i,0)
+ launch(s,start+20000)
+ assert.equal(s.game,'cycle')
+ assert.equal(s.players[0].d,0)
+})

@@ -1,15 +1,15 @@
 export const distance=75
-export function launch(s,now){
- s.game='boat'
+export function launch(s,now,game=s.game||'boat'){
+ s.game=game
  s.balls=[]
  s.turn=0
  s.start=s.players.length===s.n?now+3500:0
  s.end=s.start+60000
  s.players.forEach(p=>Object.assign(p,{d:0,v:0,t:s.start,last:s.start-200,finish:0}))
 }
-export function practiceBoats(n,name){
+export function practiceBoats(n,name,game='boat'){
  const s={local:true,n,seat:0,players:Array.from({length:n},(_,i)=>({name:i?'CPU '+i:name.trim()||'You',pos:[0,0]}))}
- launch(s,Date.now())
+ launch(s,Date.now(),game)
  return s
 }
 // Integrate linear drag exactly, including a finish between network updates.

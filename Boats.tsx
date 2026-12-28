@@ -1,3 +1,4 @@
+import {cycleTrack} from './cycle'
 import React,{useEffect,useRef,useState} from 'react'
 import * as T from 'three'
 import {distance,pushBoat,standings} from './boats.js'
@@ -181,6 +182,7 @@ function river(canvas,s){
 }
 
 export function Boats({s,send}){
+ const cycle=s.game==="cycle"
  const canvas=useRef(null),current=useRef({s,send}),pending=useRef<number[]>([])
  current.current={s,send}
  const [hud,setHud]=useState<any>(null)
@@ -194,7 +196,7 @@ export function Boats({s,send}){
   if(t-(q.at(-1)??s.start-200)>=120)q.push(t)
  }
  useEffect(()=>{
-  const view=river(canvas.current,s)
+  const view=cycle?cycleTrack(canvas.current,s,paint):river(canvas.current,s)
   let id,last=0,flying=false
   function loop(){
    const {s}=current.current,t=now()
@@ -224,13 +226,13 @@ export function Boats({s,send}){
   return ()=>{clearInterval(timer);cancelAnimationFrame(id);view.dispose()}
  },[])
  return <article className="boats">
-  <canvas ref={canvas} onPointerDown={tap} aria-label="Tap to propel your paper boat"/>
+  <canvas ref={canvas} onPointerDown={tap} aria-label={cycle?"Tap to pedal":"Tap to propel your paper boat"}/>
   {hud&&<>
    <div className="raceInfo"><b style={{background:'#'+paint[s.seat].toString(16).padStart(6,'0')}}/> You · {hud.rank}/{hud.rows.length}　{Math.floor(hud.me.d)} / {distance} m　{hud.seconds}s
     <div><i style={{width:hud.me.d/distance*100+'%'}}/></div>
    </div>
    {!hud.done&&<div className="stroke">{hud.left>0? 'Ready · '+hud.left :hud.me.finish?'Finish!':hud.seconds===0?'Checking results…':hud.me.v<.1?'Tap repeatedly to race':hud.me.v.toFixed(1)+' m/s　·　Keep tapping'}</div>}
-   {hud.done&&<section><small>MONSOON RACE</small><h2>{hud.rows[0].finish?hud.rows[0].name+' wins!':'Time up'}</h2>
+   {hud.done&&<section><small>{cycle?'KAINCHI RACE':'MONSOON RACE'}</small><h2>{hud.rows[0].finish?hud.rows[0].name+' wins!':'Time up'}</h2>
     {hud.rows.map((p,i)=><div key={p.i}>{i+1}. {p.i===s.seat?p.name==='You'?'You':p.name+' (you)':p.name} · {p.finish?((p.finish-s.start)/1000).toFixed(2)+' s':p.d.toFixed(1)+' m'}</div>)}
     {s.seat===s.players.findIndex(p=>!p.left)?<button className="go" onClick={()=>send('again')}>Race again</button>:<p>Waiting for host</p>}
    </section>}
