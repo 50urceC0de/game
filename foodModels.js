@@ -1,6 +1,6 @@
 import * as T from 'three'
 import {stalls,foods,duration,handoff} from './streetFood.js'
-import {avatar} from './residents.js'
+import {extra} from './residents.js'
 const cream=0xffefbb,orange=0xf1650d,green=0x489934,red=0xe03823,brown=0x854322
 const clamp=t=>Math.min(1,Math.max(0,t))
 const ease=t=>{const u=clamp(t);return u*u*(3-2*u)}
@@ -68,7 +68,7 @@ function remove(g){
 }
 export function buildFoodMarket(scene){
  const vendors=stalls.map((s,i)=>{
-  const {player:v}=avatar(i)
+  const {player:v}=extra(i)
   v.position.set(s.x,.48,-28);v.rotation.y=Math.PI
   const shirt=v.children[0]
   shirt.material.color.setHex([0xce4630,0x178670,0x2665ba,0x973480][i])

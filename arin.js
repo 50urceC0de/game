@@ -2,7 +2,7 @@ import * as T from 'three'
 import arinParts from './arinData.js'
 import varsityParts from './varsityData.js'
 import vihaanParts from './vihaanData.js'
-import {arinId,varsityId,vihaanId} from './gear.js'
+import {arinId,varsityId,vihaanId,resolveLook} from './gear.js'
 import look7 from './look7.js'
 import look8 from './look8.js'
 import look9 from './look9.js'
@@ -58,6 +58,18 @@ function buildPiece(id,name,x,y,world=true,half=0){
  const mesh=new T.Mesh(g,new T.MeshStandardMaterial({vertexColors:true,map:uv.length?fabric(id):null}))
  mesh.castShadow=true
  return mesh
+}
+// Keep sport-specific hand targets and pedal motion independent of the outfit.
+export function sportBody(player,seat,withLegs=false){
+ const id=resolveLook(player.look,seat)
+ const torso=buildPiece(id,'body',0,.82)
+ const head=buildPiece(id,'head',0,1.55)
+ const legs=withLegs?[-1,1].map(side=>{
+  const leg=buildPiece(id,'leg'+(-side),-side*.1,.82)
+  leg.position.set(side*.1,.82,0)
+  return leg
+ }):[]
+ return {torso,head,legs}
 }
 export function character(id){
  const piece=buildPiece.bind(null,id)

@@ -9,7 +9,7 @@ import {seatedAvatar} from './fairRiders.js'
 import {fitFighter} from './arin.js'
 
 test('Carry leads both rosters while existing selections keep their IDs',()=>{
- assert.deepEqual(characterOrder.map(i=>looks[i][0]),['Carry','Bhuvan','Mithpad','Mr Indian Hacker', 'Sourav Joshi', 'Ashish Chanchlani', 'Technical Guruji', 'Techno Gamerz','Ajju Bhai','Samay Raina','Veer','Meera','Arjun','Tara'])
+ assert.deepEqual(characterOrder.map(i=>looks[i][0]),['Carry','Bhuvan','Mithpad','Mr Indian Hacker', 'Sourav Joshi', 'Ashish Chanchlani', 'Technical Guruji', 'Techno Gamerz','Ajju Bhai','Samay Raina'])
  assert.equal(fighters[characterOrder[0]],'Carry')
  validateGear(arinId,0,'fight')
  assert.throws(()=>validateGear(14,0,'fight'))
@@ -74,4 +74,15 @@ for(const id of modelIds.slice(3))test(fighters[id]+' is free in both rosters an
  pose(Math.PI/2,4)
  assert.ok(player.children[2].rotation.x>0&&player.children[4].rotation.x<0)
  assert.ok(seatedAvatar(id).children[2].rotation.x>1)
+})
+test('only ten playable models remain and retired choices fall back to Carry',async()=>{
+ const {resolveLook,dress}=await import('./gear.js')
+ assert.equal(characterOrder.length,10)
+ assert.equal(Object.keys(fighters).length,10)
+ for(let id=0;id<4;id++){
+  assert.equal(resolveLook(id),4)
+  assert.throws(()=>validateGear(id,0,'fight'))
+ }
+ const s=dress({players:modelIds.map(()=>({}))},3)
+ assert.deepEqual(s.players.map(p=>p.look),modelIds)
 })

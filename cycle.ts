@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {sportBody} from './arin'
 import dirt from './earth.webp'
 
 type Point=[number,number,number]
@@ -68,6 +69,14 @@ export function cycleTrack(canvas,s,colors){
  put(boxes,0xfff4e1,0,.005,0,half*2,.01,.08)
  const black=0x172129,steel=0xb8c7cd,skin=0xaf6038,shorts=0x223553
  const delta=new T.Vector3(),q=new T.Quaternion()
+ const riders=s.players.map((p,i)=>{
+  const {torso,head}=sportBody(p,i)
+  const group=new T.Group()
+  group.add(torso,head);scene.add(group)
+  group.scale.setScalar(.79);group.rotation.x=-.49
+  head.position.y=.73;head.rotation.x=.38
+  return group
+ })
  function rider(p){
   const x=lane(p.i),z=-p.d,shirt=colors[p.i]
   function oval(c,a:Point,w,h=w,l=w){put(balls,c,x+a[0],a[1],z+a[2],w,h,l)}
@@ -102,15 +111,9 @@ export function cycleTrack(canvas,s,colors){
   // Hips stay outside the left side. The right thigh crosses below the top tube.
   const angle=p.d*1.46+.6,bob=.025*Math.sin(2*angle)
   const hip:Point=[-.247,.774+bob,.012],neck:Point=[-.17,1.153+bob,-.23]
-  rod(shirt,hip,neck,.124);oval(shirt,neck,.147,.092,.112);oval(shorts,hip,.135,.107,.11)
-  rod(skin,neck,[-.17,1.28+bob,-.245],.054)
-  oval(skin,[-.17,1.358+bob,-.26],.128,.15,.13)
-  oval(0x271d1c,[-.17,1.436+bob,-.238],.142,.105,.144)
-  oval(0x271d1c,[-.17,1.387+bob,-.174],.128,.119,.078)
-  oval(skin,[-.17,1.343+bob,-.39],.022)
+  const group=riders[p.i]
+  group.visible=true;group.position.set(x+hip[0],hip[1],z+hip[2])
   for(const side of [-1,1]){
-   oval(skin,[-.17+side*.122,1.34+bob,-.245],.024,.035,.026)
-   oval(black,[-.17+side*.06,1.363+bob,-.375],.012,.017,.01)
    const hand:Point=[side*.298,1.12,-.48],shoulder:Point=[neck[0]+side*.114,neck[1],neck[2]]
    const elbow:Point=[(hand[0]+shoulder[0])/2+side*.055,1+bob,-.319]
    rod(black,[side*.235,1.12,-.48],[side*.346,1.12,-.48],.024)
@@ -144,6 +147,7 @@ export function cycleTrack(canvas,s,colors){
   camera.position.set(x-2.22+pan*1.12,1.04+pan*.64,1.18+pan*2.09-follow)
   camera.lookAt(x,.73,-follow-pan*.91)
   for(const b of [tubes,balls,rims,details])b.count=0
+  for(const group of riders)group.visible=false
   for(const p of rows)if(p.d>follow-3&&p.d<follow+38)rider(p)
   for(const b of [tubes,balls,rims,details]){
    b.instanceMatrix.needsUpdate=true

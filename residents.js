@@ -1,18 +1,13 @@
 import {character} from './arin.js'
-import {modelIds,fighters} from './gear.js'
+import {modelIds,fighters,resolveLook} from './gear.js'
 import {advanceFood,foodPacket} from './streetFood.js'
 import * as T from 'three'
 import {floorAt} from './mohalla.js'
-export const looks=[
- ['Veer','#ec5129','#bc6e43','#352428'],
- ['Meera','#176cba','#aa633e','#221c24'],
- ['Arjun','#008572','#85492e','#211d1a'],
- ['Tara','#90368c','#cf8550','#47241e'],
- ...modelIds.map(id=>[fighters[id],'#262429','#e29a72','#211b20'])
-]
-export function avatar(look){
- if(modelIds.includes(look))return character(look)
- const [,shirt,skin,hair]=looks[look]
+export const looks=Object.fromEntries(modelIds.map(id=>[id,[fighters[id]]]))
+export function avatar(look){return character(resolveLook(look))}
+// Low-poly background visitors and vendors, separate from player models.
+export function extra(look){
+ const shirt=['#ec5129','#176cba','#008572','#90368c'][look],skin='#bc7950',hair='#352428'
  const player=new T.Group(),limbs=[]
  function part(color,x,y,z,w,h,d,round=false){
   const mesh=new T.Mesh(round?new T.SphereGeometry(.5,10,7):new T.BoxGeometry(),new T.MeshStandardMaterial({color}))
@@ -45,18 +40,13 @@ function label(name){
  const tag=new T.Sprite(new T.SpriteMaterial({map,transparent:true,depthWrite:false}))
  tag.scale.set(2.24,.51,1);return tag
 }
-// Two draw calls for all nearby bodies, with separate sprites for readable names.
 export function residents(scene,market){
- const templates=looks.map((_,i)=>avatar(i))
- const groups=[new T.BoxGeometry(),new T.SphereGeometry(.5,10,7)].map(g=>{
-  const m=new T.InstancedMesh(g,new T.MeshStandardMaterial(),1200)
-  m.count=0;m.frustumCulled=false;scene.add(m);return m
- })
+ const templates=Object.fromEntries(modelIds.map(id=>[id,avatar(id)]))
  const rigs=new Map(modelIds.map(id=>[id,templates[id].player.children.map(part=>{
   const batch=new T.InstancedMesh(part.geometry,part.material,100)
   batch.count=0;batch.frustumCulled=false;scene.add(batch);return batch
  })]))
- const batches=groups.concat(...rigs.values())
+ const batches=Array.from(rigs.values()).flat()
  const active=new Map()
  function drop(p){market.clear(p.goal.id);scene.remove(p.tag);p.tag.material.map.dispose();p.tag.material.dispose()}
  return {sync(peers){
@@ -81,7 +71,7 @@ export function residents(scene,market){
    const d=Math.hypot(pos.x-row.x,pos.z-row.z)
    row.tag.visible=d<19
    if(d>34){market.clear(p.id);continue}
-   const {player,pose}=templates[p.look]
+   const {player,pose}=templates[resolveLook(p.look)]
    const y=floorAt(row.x,row.z)+row.j
    player.position.set(row.x,y,row.z);player.rotation.y=p.a
    row.tag.position.set(row.x,y+2.36,row.z)
@@ -92,19 +82,13 @@ export function residents(scene,market){
    player.updateMatrixWorld()
    for(const [i,m] of player.children.entries()){
     if(row.meal&&m===player.children.at(-1))continue
-    if(rigs.has(p.look)){
-     const batch=rigs.get(p.look)[i]
-     batch.setMatrixAt(batch.count++,m.matrixWorld)
-     continue
-    }
-    const batch=groups[Number(m.geometry.type==='SphereGeometry')]
-    batch.setMatrixAt(batch.count,m.matrixWorld)
-    batch.setColorAt(batch.count++,m.material.color)
+    const batch=rigs.get(resolveLook(p.look))[i]
+    batch.setMatrixAt(batch.count++,m.matrixWorld)
    }
   }
   for(const g of batches){g.instanceMatrix.needsUpdate=true;if(g.instanceColor)g.instanceColor.needsUpdate=true}
  },dispose(){
   active.forEach(drop)
-  templates.forEach(t=>t.player.children.forEach(m=>{m.geometry.dispose();m.material.dispose()}))
+  Object.values(templates).forEach(t=>t.player.children.forEach(m=>{m.geometry.dispose();m.material.dispose()}))
  }}
 }

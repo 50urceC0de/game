@@ -1,4 +1,4 @@
-import {validateGear} from "../gear.js"
+import {validateGear,modelIds,resolveLook} from "../gear.js"
 import {fightRoom} from "../fightRoom.js"
 import {launch,race} from "../boats.js"
 import {startGilli,playGilli,resolveGilli,leaveGilli} from "../gilli.js";
@@ -101,7 +101,8 @@ export async function action(body) {
     if(!s.lobby)throw Error('Match already started')
     if(op==='ready'){
       validateGear(body.asset,ground)
-      Object.assign(s.players[seat],{asset:body.asset,soil:ground,confirmed:body.confirmed===true})
+      if(body.look!==undefined&&!modelIds.includes(body.look))throw Error('Choose a character')
+      Object.assign(s.players[seat],{look:resolveLook(body.look,seat),asset:body.asset,soil:ground,confirmed:body.confirmed===true})
     }else{
       if(seat!==0)throw Error('Host only')
       if(s.players.length!==s.n||s.players.some(p=>!p.confirmed))throw Error('Waiting for players')
@@ -202,8 +203,8 @@ export async function action(body) {
           note: "",
           players: s.players
             .filter((p) => !p.left)
-            .map(({ key, name, asset, soil }) => ({
-              asset,soil,confirmed:false,
+            .map(({ key, name, asset, soil, look }) => ({
+              asset,soil,look,confirmed:false,
               name,
               key,
               pos: [0, s.r + 0.45],

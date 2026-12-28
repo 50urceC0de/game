@@ -1,3 +1,5 @@
+import {character} from './arin'
+import {resolveLook} from './gear'
 import * as T from 'three'
 import {mergeGeometries} from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import {cord,terrace} from './kite'
@@ -158,34 +160,13 @@ function limb(parent,material,a,b,r,end=r){
  obj.quaternion.setFromUnitVectors(V(0,1,0),axis.normalize())
  return obj
 }
-function pilot(scene,[x,y,z],color){
- const g=group(scene);g.position.set(x,y,z)
- const skin=stone(0xa55a35),shirt=stone(color),denim=stone(0x213245),hair=stone(0x211918)
- oval(g,shirt,0,1.11,0,.24,.38,.157)
- oval(g,denim,0,.82,0,.21,.16,.14)
- limb(g,skin,V(0,1.3,0),V(0,1.55,0),.085)
- const head=group(g);head.position.y=1.58
- oval(head,skin,0,0,0,.145,.19,.15)
- oval(head,hair,0,.066,.038,.158,.15,.157)
- const arms:any[]=[]
- for(const k of [-1,1]){
-   oval(head,skin,.14*k,0,0,.032,.048,.028)
-   const hip=V(k*.115,.82,0),knee=V(k*.145,.46,-.038),heel=V(k*.2,.09,k*.09)
-   limb(g,denim,hip,knee,.105,.084)
-   limb(g,denim,knee,heel,.087,.06)
-   oval(g,hair,heel.x,.066,heel.z-.045,.08,.065,.15)
-   const arm=group(g);arm.position.set(k*.19,1.31,0)
-   limb(arm,shirt,V(),V(k*.07,-.16,-.12),.092,.079)
-   limb(arm,skin,V(k*.07,-.16,-.12),V(k*.055,-.22,-.18),.075,.063)
-   limb(arm,skin,V(k*.055,-.22,-.18),V(-k*.14,-.08,-.42),.067,.047)
-   oval(arm,skin,-k*.14,-.08,-.42,.065,.072,.057)
-   arms.push(arm)
- }
- g.traverse(o=>{o.castShadow=true})
+function pilot(scene,[x,y,z],player,seat){
+ const {player:g}=character(resolveLook(player.look,seat))
+ scene.add(g);g.position.set(x,y,z)
+ const arms=[g.children[3],g.children[5]]
  return (p,t)=>{
-   head.rotation.x=.35
    g.rotation.y=-Math.atan2((p.xy[0]-500)*.06-x,(p.depth||280)*.11+z)
-   arms.forEach((a,i)=>a.rotation.x=.15+Math.sin(t*3+i*Math.PI)*(p.power>.5?.58:.14))
+   arms.forEach((a,i)=>a.rotation.x=1.45+Math.sin(t*3+i*Math.PI)*(p.power>.5?.58:.14))
    g.visible=!p.left
  }
 }
@@ -281,7 +262,7 @@ export function arena(canvas,s,colors){
  sky(scene);city(scene,s.n)
  const hands=[hand(camera,-1),hand(camera,1)],bridge=thread(scene,0xfff3df)
  const units=s.players.map((p,i)=>({
-  pilot:i===s.seat?null:pilot(scene,terrace(i),colors[i]),
+  pilot:i===s.seat?null:pilot(scene,terrace(i),p,i),
   kite:patang(scene,colors[i]),string:thread(scene,i===s.seat?0xfffdf1:colors[i])
  }))
  const fallen=patang(scene,0xec773b)

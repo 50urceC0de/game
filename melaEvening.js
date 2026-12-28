@@ -1,5 +1,5 @@
 import * as T from 'three'
-import {avatar} from './residents.js'
+import {extra} from './residents.js'
 
 const tau=2*Math.PI
 const smooth=x=>{x=Math.min(1,Math.max(0,x));return x*x*(3-2*x)}
@@ -58,7 +58,7 @@ export function evening(scene,sun,sky,webgl){
  const ribbons=batch(new T.BoxGeometry(),180)
  const balloons=batch(new T.SphereGeometry(.5,10,7),42)
  const people=[batch(new T.BoxGeometry(),150),batch(new T.SphereGeometry(.5,8,6),150)]
- const templates=[0,1,2,3].map(avatar)
+ const templates=[0,1,2,3].map(extra)
  const halo=webgl?new T.InstancedMesh(new T.PlaneGeometry(1,1),new T.ShaderMaterial({
   transparent:true,depthWrite:false,blending:T.AdditiveBlending,
   vertexShader:`varying vec2 v;varying vec3 tint;void main(){

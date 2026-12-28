@@ -1,3 +1,4 @@
+import {sportBody} from './arin'
 import {paints} from './gear'
 import React,{useEffect,useRef,useState} from 'react'
 import * as T from 'three'
@@ -88,31 +89,12 @@ function garden(canvas,model){
    function oval(parent,c,x,y,z,a,b,d){
      const m=sphere(parent,c,x,y,z,1);m.scale.set(a,b,d);return m
    }
-   const torso=shape(body,new T.CylinderGeometry(.395,.312,.74,18),shirt,0,.36,0)
-   torso.scale.z=.65
-   oval(body,shirt,0,.675,0,.405,.135,.24)
-   oval(body,0x202d42,0,-.025,0,.32,.16,.21)
-   oval(body,skin,0,.82,0,.127,.16,.13)
-   const head=new T.Group();body.add(head);head.position.y=1.046
-   oval(head,skin,0,0,0,.226,.281,.238)
-   oval(head,0x261c19,0,.114,.048,.245,.215,.243)
-   oval(head,0x261c19,0,.039,.14,.205,.176,.142)
-   oval(head,skin,0,-.04,-.224,.046,.054,.06)
-   const stripe=shape(body,new T.CylinderGeometry(.355,.35,.045,18),0xf9e9c5,0,.21,0);stripe.scale.z=.68
-   const legs=[],arms=[]
+   const {torso,head,legs}=sportBody(p,i,true)
+   body.position.y=.82;body.add(torso,head);head.position.y=.73
+   root.add(...legs)
+   const arms=[]
    for(const k of [-1,1]){
-     oval(head,skin,k*.215,-.025,0,.04,.067,.052)
-     oval(head,0x251a15,k*.085,.009,-.22,.02,.017,.012)
-     const leg=new T.Group();root.add(leg);leg.position.set(k*.168,.86,0)
-     const thigh=shape(leg,new T.CylinderGeometry(.154,.108,.445,12),0x273953,0,-.194,-.05)
-     thigh.rotation.x=.24
-     oval(leg,0x273953,0,-.408,-.1,.11,.112,.113)
-     const calf=shape(leg,new T.CylinderGeometry(.11,.079,.37,12),0x25364d,0,-.585,-.057)
-     calf.rotation.x=-.25
-     oval(leg,0xe8dfcd,0,-.777,-.056,.109,.079,.204)
-     oval(leg,0x272731,0,-.82,-.056,.11,.033,.207)
-     legs.push(leg)
-     const shoulder=new T.Group();body.add(shoulder);shoulder.position.set(k*.349,.66,0)
+     const shoulder=new T.Group();body.add(shoulder);shoulder.position.set(k*.205,.48,0)
      oval(shoulder,shirt,0,0,0,.135,.132,.141)
      const upper=shape(shoulder,new T.CylinderGeometry(.128,.089,1,14),shirt,0,0,0)
      const fore=shape(shoulder,new T.CylinderGeometry(.094,.061,1,14),skin,0,0,0)

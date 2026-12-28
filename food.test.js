@@ -6,7 +6,7 @@ import {avatar} from './residents.js'
 import {buildFoodMarket} from './foodModels.js'
 import {stalls,foods,counterAt,order,advanceFood,foodPacket,handoff,duration} from './streetFood.js'
 import {localWorld,packet} from './api/world.js'
-const player=(x)=>({x,z:-25,a:0,j:0,look:0,name:'Guest',token:randomUUID()})
+const player=(x)=>({x,z:-25,a:0,j:0,look:4,name:'Guest',token:randomUUID()})
 test('all four menus are reachable only in front of the matching cart',()=>{
  assert.equal(counterAt(0,-25),-1)
  assert.equal(counterAt(5,-29),-1)
@@ -15,7 +15,7 @@ test('all four menus are reachable only in front of the matching cart',()=>{
  assert.deepEqual(stalls.flatMap(s=>s.menu).sort(),Object.keys(foods).sort())
 })
 test('all 11 dishes transition through handoff, carrying and eating or sipping',()=>{
- const scene=new Scene(),market=buildFoodMarket(scene),{player:body}=avatar(2)
+ const scene=new Scene(),market=buildFoodMarket(scene),{player:body}=avatar(6)
  const original=scene.children.length
  for(const s of stalls)for(const item of s.menu){
   body.position.set(s.x,.08,-25)

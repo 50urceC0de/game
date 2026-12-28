@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {advanceArena,syncArena} from './arena.js'
 import {venues} from './venues.js'
-const user=i=>({name:'P'+i,id:'id'+i,look:i%4})
+const user=i=>({name:'P'+i,id:'id'+i,look:4+i%10})
 for(const game of Object.keys(venues)){
  test(game+' CPU plays and ends, next players get separate seats and queue',async()=>{
   let t=Date.now(),a
@@ -32,7 +32,7 @@ for(const game of Object.keys(venues)){
  })
 }
 test('different worlds isolated, spectators share match and cannot steer',async()=>{
- const profile={x:34,z:-34,name:'Host',look:1}
+ const profile={x:34,z:-34,name:'Host',look:5}
  const send=(world,id,command)=>syncArena(null,{world,id},profile,command)
  const initial=await send(1,'a')
  const joined=await send(1,'a',{game:'kite',round:initial.start,op:'join'})

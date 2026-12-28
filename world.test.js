@@ -2,7 +2,7 @@ import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {randomUUID} from 'node:crypto'
 import {packet,localWorld} from './api/world.js'
-const user=(i)=>({token:randomUUID(),name:'Guest '+i,look:i%4,x:0,z:0,a:0,j:0})
+const user=(i)=>({token:randomUUID(),name:'Guest '+i,look:4+i%10,x:0,z:0,a:0,j:0})
 test('101 players, group isolation, capacity reuse and reconnect',()=>{
  const sync=localWorld(),p=Array.from({length:101},(_,i)=>packet(user(i)))
  const result=p.map(x=>sync(x,0))
@@ -25,6 +25,6 @@ test('peer movement, jump, identity privacy and visibility',()=>{
  assert.equal(sync(packet(a)).count,2)
 })
 test('invalid inputs rejected',()=>{
- for(const invalid of [{x:60},{j:Infinity},{look:14},{token:''},{name:' '}])
+ for(const invalid of [{x:60},{j:Infinity},{look:14},{look:0},{look:3},{token:''},{name:' '}])
   assert.throws(()=>packet({...user(0),...invalid}))
 })

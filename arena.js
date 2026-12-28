@@ -6,7 +6,8 @@ import {launch,glide,pushBoat,race} from './boats.js'
 import {match,step} from './fight.js'
 import {controls,zoneAt} from './venues.js'
 
-const bot=i=>({name:'CPU '+(i+1),look:i,cpu:true})
+import {resolveLook} from "./gear.js"
+const bot=i=>({name:'CPU '+(i+1),look:resolveLook(null,i),cpu:true})
 function fresh(game,now,queue=[]){
  const seats=[queue.shift()||bot(0),queue.shift()||bot(1)]
  const start=now+(seats[0].cpu?1000:4500)

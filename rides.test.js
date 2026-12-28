@@ -6,7 +6,7 @@ import {buildTown} from './mohalla.js'
 import {fairRiders} from './fairRiders.js'
 import {Vector3} from 'three'
 
-const p={x:0,z:-25,name:'Guest',look:1}
+const p={x:0,z:-25,name:'Guest',look:5}
 const sit={op:'sit',ride:'wheel',seat:2}
 const send=(id,cmd,world=1)=>syncFair(null,{id,world},p,cmd)
 test('same seat only once, world isolation and immediate release',async()=>{
@@ -34,7 +34,7 @@ test('reconnect preserves the seat within lease, expiry frees it',()=>{
 })
 test('five rides share deterministic moving anchors and attach all 38 riders',()=>{
  const {anchors,animate}=buildTown(),r=fairRiders(anchors)
- const seats=Object.keys(rides).flatMap(ride=>Array.from({length:rides[ride].capacity},(_,seat)=>({ride,seat,id:ride+seat,look:seat%4})))
+ const seats=Object.keys(rides).flatMap(ride=>Array.from({length:rides[ride].capacity},(_,seat)=>({ride,seat,id:ride+seat,look:4+seat%10})))
  assert.equal(seats.length,38)
  r.sync({id:'train0',fair:{seats,now:Date.now(),lag:0}})
  assert.ok(r.seated)

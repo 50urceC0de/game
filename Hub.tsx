@@ -1,11 +1,11 @@
 import React,{useState,useRef,useEffect} from 'react'
-import {games,paints,shades,fighters,arinId,portraits,characterOrder} from './gear'
+import {games,paints,shades,fighters,savedLook,saveLook,portraits,characterOrder} from './gear'
 import {grounds} from './grounds'
 import './hub.css'
 const ids=Object.keys(games)
 const captions=['Glass marbles','Rooftop duels','Lift & strike','Monsoon sprint','Kainchi sprint','Team battle']
 export function useGear(game){
- const [asset,select]=useState(()=>Number(localStorage.getItem('kit:'+game)??(game==='fight'?arinId:0))||0)
+ const [asset,select]=useState(()=>game==='fight'?savedLook():Number(localStorage.getItem('kit:'+game))||0)
  return [asset,(i)=>{localStorage.setItem('kit:'+game,String(i));select(i)}] as const
 }
 function Icon({id,color='#fc7038',index=0}){
@@ -64,16 +64,22 @@ export function Home(){
  <button className="secondary" onClick={()=>location.assign('/?game='+game+'&mode=online')}>Online multiplayer</button></div>:<Wheel go={go}/>}
  </Shell>
 }
-export function Gear({game,asset,select,soil=0,ground=null,locked=false}){
+export function Gear({game,asset,select,soil=0,ground=null,locked=false,roomLook=null,onLook=null}){
  const fight=game==='fight'
+ const [localLook,choose]=useState(savedLook)
+ const look=roomLook??localLook
+
  return <div className="gear">
  {game==='kancha'&&<label>Soil <select disabled={locked} value={soil} onChange={e=>ground(+e.target.value)}>{grounds.map(([name],i)=><option key={i} value={i}>{name}</option>)}</select></label>}
+ {['cycle','gilli','kite'].includes(game)&&<label className="playerLook"><img src={portraits[look]} width="38" height="38" alt=""/>Character
+ <select disabled={locked} value={look} onChange={e=>{const id=Number(e.target.value);choose(id);onLook?.(id);saveLook(id)}}>
+ {characterOrder.map(id=><option key={id} value={id}>{fighters[id]}</option>)}</select></label>}
  <div className="preview">
  {!fight&&<div className="sample" style={{background:game==='kancha'?grounds[soil][1]:'#ffe2ac'}}>
  {game==='gilli'?<svg viewBox="0 0 100 100"><path fill={paints[asset]} d="M33 12Q50 30 67 12L94 31 82 50 72 44V90H28V44L18 50 6 31Z"/></svg>:<Icon id={game} color={paints[asset]}/>}
  </div>}
- <b>{({kancha:'Kancha color',kite:'Patang',boat:'Paper boat',cycle:'Cycle & jersey',gilli:'Jersey',fight:'Fighter'})[game]} · {fight?fighters[asset]:shades[asset]}</b></div>
- <div className={fight?"swatches fighters":"swatches"}>{(fight?characterOrder:shades.map((_,i)=>i)).map(i=>{const n=(fight?fighters:shades)[i];return <button key={n} title={n} aria-label={n} disabled={locked} aria-pressed={asset===i} onClick={()=>select(i)} style={{'--tone':paints[i]} as any}>{fight?<>{portraits[i]?<svg viewBox="0 0 100 100"><image href={portraits[i]} width="100" height="100"/></svg>:<Icon id="fight" index={i}/>}{n}</>:<span/>}</button>})}</div>
+ <b>{({kancha:'Kancha color',kite:'Patang',boat:'Paper boat',cycle:'Cycle',gilli:'Team color',fight:'Fighter'})[game]} · {fight?fighters[asset]:shades[asset]}</b></div>
+ <div className={fight?"swatches fighters":"swatches"}>{(fight?characterOrder:shades.map((_,i)=>i)).map(i=>{const n=(fight?fighters:shades)[i];return <button key={n} title={n} aria-label={n} disabled={locked} aria-pressed={asset===i} onClick={()=>select(i)} style={{'--tone':paints[i]} as any}>{fight?<>{<svg viewBox="0 0 100 100"><image href={portraits[i]} width="100" height="100"/></svg>}{n}</>:<span/>}</button>})}</div>
  </div>
 }
 export function Setup({game,online,name,N,n,M,asset,select,soil,ground,play,join,code,C,busy,err}){
@@ -90,6 +96,7 @@ export function Lobby({s,send,busy,err,copy}){
  const game=s.game||'kancha',me=s.players[s.seat]
  const [saved,save]=useGear(game)
  const [asset,setAsset]=useState(me.asset??saved)
+ const [roomLook,setRoomLook]=useState(()=>characterOrder.includes(me.look)?me.look:savedLook())
  function select(i){setAsset(i);save(i)}
  const [soil,ground]=useState(me.soil??Number(localStorage.soil||0))
  const count=s.players.filter(p=>p.confirmed).length
@@ -99,8 +106,8 @@ export function Lobby({s,send,busy,err,copy}){
  <div className="roomcode">{s.code}<button onClick={copy}>Copy invite link</button></div>
  <div className="progress"><b>{count} of {s.n} ready</b><progress value={count} max={s.n}/></div>
  <div className="roll">{s.players.map((p,i)=><span key={i} className={p.confirmed?'ok':''}>{p.confirmed?'✓ ':'○ '}{p.name}{!i?' · Host':''}{i===s.seat?' (you)':''}{p.confirmed?' · '+shades[p.asset]+(game==='kancha'?' · '+grounds[p.soil][0]:''):''}</span>)}</div>
- <Gear game={game} locked={busy||me.confirmed} asset={me.confirmed?me.asset:asset} select={select} soil={me.confirmed?me.soil:soil} ground={i=>{ground(i);localStorage.soil=i}}/>
- <button disabled={busy} className={me.confirmed?'secondary':'primary'} onClick={()=>send('ready',{asset,ground:soil,confirmed:!me.confirmed})}>{me.confirmed?'Change selection':'Ready to play'}</button>
+ <Gear game={game} roomLook={me.confirmed?me.look:roomLook} onLook={setRoomLook} locked={busy||me.confirmed} asset={me.confirmed?me.asset:asset} select={select} soil={me.confirmed?me.soil:soil} ground={i=>{ground(i);localStorage.soil=i}}/>
+ <button disabled={busy} className={me.confirmed?'secondary':'primary'} onClick={()=>send('ready',{asset,look:roomLook,ground:soil,confirmed:!me.confirmed})}>{me.confirmed?'Change selection':'Ready to play'}</button>
  {!s.seat&&<button className="primary" disabled={busy||!ready} onClick={()=>send('start')}>Play</button>}
  <p role="status">{err||(ready?s.seat?'Waiting for host to start':'Everyone is ready':s.players.length<s.n?'Waiting for more players':'Waiting for everyone to get ready')}</p>
  </div></Shell>

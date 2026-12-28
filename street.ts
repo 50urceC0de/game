@@ -1,5 +1,5 @@
 import {fitFighter} from './arin'
-import {modelIds} from './gear'
+import {resolveLook} from './gear'
 import {ragdoll} from './ragdoll'
 import * as T from 'three'
 import {mergeGeometries} from 'three/examples/jsm/utils/BufferGeometryUtils.js'
@@ -42,70 +42,12 @@ function bake(p){
 }
 function model(scene,p){
  const root=group(scene),body=group(root,0,.93),chest=group(body),head=group(chest,0,.73)
- const look=p.asset??p.i
- const skin=[0xad623e,0x925336,0xbd7750,0x894b33][look%4],hair=0x211b1b
- const shirt=(p.team?[0xb32621,0xd4432a,0x942a2f]:[0x215b95,0x167caa,0x273f76])[look%3],jeans=p.team?0x292631:0x22304a
- const trim=p.team?0xffc781:0xb0e2ef,shade=p.team?0x721b20:0x132b4a
- const torso=shape(chest,shirt,[[-.03,0],[-.03,.183],[.065,.176],[.1,.168],[.19,.163],[.36,.205],[.46,.218],[.51,.195],[.57,.091],[.57,0]])
- torso.scale.set(1.1,1,.68)
- for(const [height,width,depth] of [[.065,.2,.123],[.087,.192,.12],[.32,.217,.14],[.478,.236,.15]]){
-  const seam=shape(chest,height>.4?trim:shade,[[height,1],[height+.009,1]])
-  seam.scale.set(width,1,depth)
- }
- const collar=shape(chest,shade,[[.533,.125],[.569,.099],[.575,.078]])
- collar.scale.z=.82
- box(chest,trim,.091,.397,.127,.05,.052,.009)
- box(chest,shade,.091,.4,.134,.033,.028,.008)
- box(chest,0x785539,0,.012,0,.37,.041,.219)
- box(chest,0xbca783,0,.015,.116,.057,.034,.013)
- for(let k=0;k<3;k++)box(chest,trim,(k-1)*.042,.4,-.14,.022,.089,.009).rotation.z=-.31
-
- oval(chest,skin,0,.588,0,.074,.117,.079)
- oval(chest,jeans,0,-.018,0,.194,.106,.127)
- const face=shape(head,skin,[[-.126,0],[-.119,.058],[-.068,.091],[.015,.1],[.084,.092],[.128,.052],[.139,0]])
- face.scale.z=1.12
- oval(head,hair,0,.075,-.023,.108,.084,.114)
- for(let j=0;j<11;j++){
-  const a=j*.58
-  oval(head,look%3===1?0x30201a:hair,.073*Math.sin(a),.102+Math.sin(3*a)*.008,.059*Math.cos(a),.036,look%3===0?.058:.035,.048).rotation.z=.32
- }
- oval(head,hair,0,.014,-.074,.098,.106,.058)
- oval(head,skin,0,-.02,.106,.019,.036,.022)
- if(look%3!==2)oval(head,0x35231d,0,-.086,.053,.079,.048,.051)
- oval(head,0x39261e,0,-.046,.111,.039,.009,.007)
- oval(head,0x713d32,0,-.06,.108,.035,.006,.006)
+ const look=resolveLook(p.asset,p.i)
  const limbs=[-1,1].map(side=>{
-  oval(head,skin,side*.099,-.009,0,.017,.032,.023)
-  oval(head,0xcdb7a1,side*.042,.006,.101,.016,.006,.005)
-  oval(head,0x211817,side*.04,.006,.106,.006,.006,.004)
-  oval(head,skin,side*.058,-.021,.078,.025,.022,.017)
-  if(look%3!==2)oval(head,hair,side*.079,-.055,.042,.016,.053,.026).rotation.z=-side*.25
-  box(head,hair,side*.043,.025,.101,.045,.009,.006).rotation.z=side*.16
-  const arm=group(chest,side*.218,.455),fore=group(arm,0,-.307)
-  oval(arm,shirt,0,0,0,.087,.083,.091)
-  shape(arm,shirt,[[-.176,0],[-.176,.077],[-.16,.081],[-.04,.088],[0,.081]])
-  shape(arm,trim,[[-.168,.08],[-.153,.082]])
-  oval(arm,skin,0,-.217,0,.065,.14,.068)
-  oval(fore,skin,0,0,0,.052,.057,.052)
-  shape(fore,skin,[[-.256,.037],[-.19,.042],[-.075,.061],[0,.05]])
-  oval(fore,skin,0,-.289,.01,.052,.073,.054)
-  oval(fore,skin,-side*.04,-.284,.037,.024,.042,.027)
-  for(let k=0;k<4;k++)oval(fore,skin,(k-1.5)*.021,-.333,.028,.014,.024,.027)
-  oval(fore,0xf1debd,0,-.223,0,.043,.03,.044)
-  const thigh=group(body,side*.101,-.03),shin=group(thigh,0,-.43)
-  shape(thigh,jeans,[[-.43,.067],[-.35,.077],[-.16,.1],[0,.099],[.036,.08]])
-  oval(shin,jeans,0,0,0,.071,.082,.073)
-  shape(shin,jeans,[[-.403,.061],[-.366,.067],[-.34,.061],[-.16,.077],[0,.067]])
-  oval(shin,0x29292b,0,-.407,.052,.073,.061,.147)
-  for(let a=0;a<4;a++)box(shin,0xc5c2bb,0,-.352-a*.005,.055+a*.018,.076,.006,.008)
-  oval(shin,0xe7decc,0,-.444,.053,.074,.022,.148)
-  ;[arm,fore,thigh,shin].forEach(bake)
+  const arm=group(chest),fore=group(arm),thigh=group(body),shin=group(thigh)
   return {side,arm,fore,thigh,shin}
  })
- bake(head);bake(chest)
- if(modelIds.includes(p.asset))fitFighter(chest,head,limbs,p.asset)
- const height=[1.03,.99,1.06,1][look%4]
- root.scale.set(1+(look%3)*.055,height,1)
+ fitFighter(chest,head,limbs,look)
  let fall=null
  return (t,dt)=>{
   if(!p.hp){

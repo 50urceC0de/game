@@ -105,7 +105,7 @@ function strength(p,q,hit){
  return sweep*.38+p.power*.58+p.slack*105+bonus+(p.action==='glide'?0:90)
 }
 export function practiceMatch(n){
- const names=['You','Meera','Kabir','Tara','Arjun','Zoya','Dev','Asha','Ishaan','Riya']
+ const names=['You',...Array.from({length:9},(_,i)=>'CPU '+(i+1))]
  if(!Number.isInteger(n)||n<2||n>names.length)throw Error('Choose 2–10 players')
  const players=names.slice(0,n).map((name,i)=>({name,wallet:0,cpu:i!==0,nextMove:30+i*5}))
  return launchKites({n,players,seat:0,rev:0})

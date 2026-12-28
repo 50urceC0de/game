@@ -75,3 +75,6 @@
 .gear .swatches.fighters{max-height:36cqh;overflow-y:auto;touch-action:pan-y;align-items:stretch;gap:4px}
 .gear .swatches.fighters button{align-content:start;overflow-wrap:anywhere;line-height:1.12}
 .swatches.fighters svg{width:40px;border-radius:8px;margin-bottom:3px}
+.gear .playerLook{display:flex;gap:8px;align-items:center;margin:8px 0;font-size:13px}
+.playerLook img{border-radius:10px}
+.gear .playerLook select{flex:1;min-width:0;width:0}
