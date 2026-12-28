@@ -1,3 +1,4 @@
+import {neighbourhood} from './neighbourhood'
 import {magician,stage} from './magic'
 import {evening} from './melaEvening'
 import {ambience} from './melaAudio'
@@ -40,6 +41,7 @@ function explore(canvas,stick,report,paused,profile,update,run,jump,orbit,audio)
  const sky=new T.HemisphereLight(0xfff6e1,0xffdbc0,1.64)
  scene.add(town,sun,sky)
  const festival=evening(scene,sun,sky,!!context)
+ const streetLife=neighbourhood(scene)
  const perform=magician(scene,audio.speak)
  signs.push(['Jaadu Show',stage[0],3.52,stage[1],4])
  const markers=[]
@@ -170,7 +172,7 @@ function explore(canvas,stick,report,paused,profile,update,run,jump,orbit,audio)
    markers.forEach(m=>m.visible=false)
   }
   if(now>=next){next=now+100;report({magic,x:pos.x,z:pos.z,yaw,food,nav:guide.update(pos.x,pos.z,now)})}
-  const time=riders.clock(now);animate(time);audio.volume(festival.draw(time,pos,magic)*(magic ? .17 : 1))
+  const time=riders.clock(now);animate(time);streetLife(time,pos);audio.volume(festival.draw(time,pos,magic)*(magic ? .17 : 1))
   if(riders.seated){
    player.visible=false
    markers.forEach(m=>m.visible=false)
