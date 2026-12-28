@@ -1,5 +1,5 @@
 export function startGilli(s){
- Object.assign(s,{game:'gilli',turn:0,balls:[],flight:null,note:'',shots:0,serial:(s.serial||0)+1})
+ Object.assign(s,{game:'gilli',turn:0,balls:[],toss:null,flight:null,note:'',shots:0,serial:(s.serial||0)+1})
  for(const p of s.players) Object.assign(p,{wallet:0,catches:0})
  return s
 }
@@ -24,20 +24,43 @@ function next(s){
 export function leaveGilli(s,i){
  s.players[i].left=true
  if(s.turn===i||s.players.filter(p=>!p.left).length<2){
-   s.flight=null;next(s);s.serial++
+   s.flight=null;s.toss=null;next(s);s.serial++
  }
+}
+// Shared by the server, the renderer and the CPU. The tip meets the danda
+// after the short downward stroke. Times are milliseconds since the first tap.
+export const impact=180, apex=960, drop=1740
+export function tossHeight(ms){
+ const u=(ms-apex)/(apex-impact)
+ return .14+1.86*Math.max(0,1-u*u)
+}
+function miss(s){
+ s.note=s.players[s.turn].name+' missed · 0 runs'
+ s.toss=null;s.serial++
+ if(++s.shots===3)next(s)
 }
 export function playGilli(s,i,{mode,x,y,serial},now){
  if(s.turn<0||s.players.length!==s.n||!s.players[i]||s.players[i].left||serial!==s.serial)throw Error('Wait for current shot')
- if(![x,y].every(Number.isFinite)||Math.abs(x)>60||Math.abs(y)>60)throw Error('Invalid aim')
- if(mode==='hit'&&i===s.turn&&!s.flight){
-   if(Math.abs(x)>1||y<0||y>1)throw Error('Invalid shot')
-   const distance=7+13*y,angle=x*1.03
-   const start=now+(s.local?250:750)
-   s.flight={start,end:start+3100+600*y,x:distance*Math.sin(angle),z:8-distance*Math.cos(angle),distance,runs:{}}
+ if(mode==='lift'&&i===s.turn&&!s.flight&&!s.toss){
+   s.toss={start:now,end:now+drop}
    s.note=''
    return
  }
+ if(mode==='hit'&&i===s.turn&&!s.flight&&s.toss){
+   if(!Number.isFinite(x)||Math.abs(x)>1)throw Error('Invalid direction')
+   const elapsed=now-s.toss.start
+   // Allow for transit time while bounding the correction on the server.
+   const ms=Number.isFinite(y)?Math.min(elapsed,Math.max(elapsed-300,y)):elapsed
+   if(elapsed>=drop||ms<impact+115||ms>drop-100)return miss(s)
+   const power=1-Math.abs(ms-apex)/(apex-impact)
+   const distance=7+13*power,angle=x*1.03
+   const start=now+120
+   s.flight={start,end:start+3100+600*power,x:distance*Math.sin(angle),z:8-distance*Math.cos(angle),distance,runs:{},height:tossHeight(ms),ms}
+   s.toss=null
+   return
+ }
+ if(mode!=='catch')throw Error('Shot unavailable')
+ if(![x,y].every(Number.isFinite)||Math.abs(x)>60||Math.abs(y)>60)throw Error('Invalid aim')
  const f=s.flight
  if(mode!=='catch'||i===s.turn||!f||now>=f.end||f.runs[i])throw Error('Catch unavailable')
  const [a,b]=station(s,i)
@@ -46,6 +69,7 @@ export function playGilli(s,i,{mode,x,y,serial},now){
  f.runs[i]={x,z:y,start,arrival}
 }
 export function resolveGilli(s,now){
+ if(s.toss&&now>=s.toss.end){miss(s);return true}
  const f=s.flight
  if(!f||now<f.end)return false
  const batter=s.players[s.turn]
@@ -71,7 +95,7 @@ export function resolveGilli(s,now){
 export function practiceHit(s,shot,now){
  const next=structuredClone(s)
  playGilli(next,s.seat,{...shot,serial:s.serial},now)
- if(shot.mode==='hit')sendBots(next)
+ if(shot.mode==='hit'&&next.flight)sendBots(next)
  return next
 }
 function sendBots(s){
@@ -84,10 +108,15 @@ function sendBots(s){
 }
 export function practiceStep(s,now){
  const next=structuredClone(s)
- if(next.flight)resolveGilli(next,now)
+ if(next.flight||next.toss&&next.turn===0)resolveGilli(next,now)
  else if(next.turn>0){
-   playGilli(next,next.turn,{mode:'hit',serial:s.serial,x:Math.random()*1.5-.75,y:.15+Math.random()*.81},now)
-   sendBots(next)
+   if(!next.toss){
+     playGilli(next,next.turn,{mode:'lift',serial:s.serial},now)
+     next.toss.strike=now+apex+Math.round((Math.random()-.5)*1100)
+   }else{
+     playGilli(next,next.turn,{mode:'hit',serial:s.serial,x:Math.random()*1.7-.85},next.toss.strike)
+     if(next.flight)sendBots(next)
+   }
  }
  return next
 }

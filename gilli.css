@@ -11,3 +11,5 @@
 main section:has(.gamepick) aside{display:none}
 @media(max-height:450px),(pointer:coarse){.gscore{font-size:10px}.gscore div{padding:3px 6px}}
 .gtime{height:3px;background:#77ffec;transform-origin:left;margin-top:5px;border-radius:3px}
+.timing{position:relative;height:8px;margin:9px 2px 4px;border-radius:9px;background:linear-gradient(90deg,#d57645,#ffcc58 35%,#58e891 36% 64%,#ffcc58 65%,#d57645)}
+.timing div{position:absolute;top:-4px;left:0;height:16px;width:4px;border-radius:4px;background:white;box-shadow:0 0 4px #222}

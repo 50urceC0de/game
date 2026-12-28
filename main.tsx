@@ -261,8 +261,9 @@ function App() {
     return () => clearInterval(id);
   }, [s, moving, busy]);
   useEffect(() => {
-    if(!s?.local||s.game!=="gilli"||busy||s.turn<0||(!s.flight&&s.turn===0))return
-    const timer=setTimeout(()=>set(practiceStep(s,Date.now())),s.flight?Math.max(0,s.flight.end-Date.now()+25):1700)
+    if(!s?.local||s.game!=="gilli"||busy||s.turn<0||(!s.flight&&!s.toss&&s.turn===0))return
+    const deadline=s.flight?.end??s.toss?.strike??s.toss?.end
+    const timer=setTimeout(()=>set(practiceStep(s,Date.now())),deadline?Math.max(0,deadline-Date.now()+20):1500)
     return ()=>clearTimeout(timer)
   },[s,busy])
   useEffect(() => {
@@ -414,7 +415,7 @@ function App() {
                 />
               </nav>
               <div className="grounds intro">
-                {gilli?<p>Swipe up to hit. Everyone else taps the blue ring to catch. A catch ends the innings. Distance earns runs.</p>:kite?<p>Tap to turn · Double tap to pull · Hold and release for a jerk · ↓ Pull · ↑ Give line · 3 pulls then ↑ for a rush.</p>
+                {gilli?<p>Tap to lift. Tap left, centre or right near the peak to hit. Fielders tap the blue ring to catch.</p>:kite?<p>Tap to turn · Double tap to pull · Hold and release for a jerk · ↓ Pull · ↑ Give line · 3 pulls then ↑ for a rush.</p>
                   :<GroundPicker ground={ground} selectGround={selectGround} />}
                 <button className="practice" disabled={busy||!Number.isInteger(n)||n<2||n>10}
                   onClick={()=>gilli?set(gilliPractice(n,name)):kite?train(true):startCPU()}>
