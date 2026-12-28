@@ -41,3 +41,6 @@ body:has(.world) #root{transform:none;position:static;width:auto;height:auto}
 .actions button[aria-pressed=true]{background:#ffbe4b;color:#122e36}
 .world .atlasBtn{bottom:auto;top:calc(max(16px,env(safe-area-inset-top)) + 48px)}
 @media(max-width:760px),(max-height:490px){.world .hint{display:none}.world .atlasBtn svg{width:70px}.district strong{font-size:17px}}
+.world .district strong{position:static;text-shadow:none;color:inherit;line-height:1.25}
+.world .stick i{filter:none;margin:0}
+@media(max-width:375px){.world .district{padding:8px 10px}.world .actions button{padding:8px 10px}}

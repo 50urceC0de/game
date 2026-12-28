@@ -39,6 +39,8 @@ export function software(canvas){
     const a=clip.elements
     const radius=Math.abs(a[3])+Math.abs(a[7])+Math.abs(a[11])
     if(a[15]+radius<.12||a[15]-radius>65)continue
+    if(Math.abs(a[12])>a[15]+radius+Math.abs(a[0])+Math.abs(a[4])+Math.abs(a[8])||
+       Math.abs(a[13])>a[15]+radius+Math.abs(a[1])+Math.abs(a[5])+Math.abs(a[9]))continue
     const shade=[1,.84,.7].map(k=>{
      const hex=color.clone().multiplyScalar(k).lerp(scene.background,Math.min(.72,Math.max(0,a[15]/80))).getHex()
      return 0xff000000|((hex&255)<<16)|(hex&65280)|(hex>>16)
