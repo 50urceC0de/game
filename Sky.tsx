@@ -1,7 +1,7 @@
 import {observer,stopReaction} from './reactions'
 import {dress,paints} from './gear'
 import React,{useEffect,useState,useRef} from "react"
-import {advance,fly,practiceMatch,kiteInput} from "./kite"
+import {advance,fly,practiceMatch,kiteInput,predictKite} from "./kite"
 import "./sky.css"
 import {arena} from "./rooftops"
 const defaults=["#d92e4a","#1549a4","#00856c","#88389c","#ce5100","#15364d","#bf227e","#736222","#5131c9","#0084ae"]
@@ -13,7 +13,8 @@ export function Sky({s,busy,move,again}){
  const colors=s.players.map((p,i)=>paints[p.asset]??defaults[i])
  const world=useRef<any>(null)
  if(!world.current)world.current=structuredClone(s)
- const pointer=useRef<any>(null),gesture=useRef({at:0,sign:0,swap:false})
+ const pending=useRef<any[]>([])
+ const pointer=useRef(new Map()),gesture=useRef({at:0,sign:0,swap:false})
  const [stamp,draw]=useState(0)
  const ended=useRef(0)
  const canvas=useRef<HTMLCanvasElement>(null),view=useRef<any>(null)
@@ -30,6 +31,7 @@ export function Sky({s,busy,move,again}){
  const offset=useRef(0)
  useEffect(()=>{
    world.current=structuredClone(s)
+   if(!practice)pending.current=predictKite(world.current,pending.current,performance.now())
    offset.current=s.offset??(s.clock-Date.now())
  },[s])
  useEffect(()=>{
@@ -60,17 +62,22 @@ export function Sky({s,busy,move,again}){
  useEffect(()=>stopReaction,[])
  return <article className="sky">
  <canvas ref={canvas} style={{position:'absolute',inset:0,width:'100%',height:'100%',touchAction:'none'}}
- onPointerDown={e=>{if(me.out||live.turn<0||!e.isPrimary)return;e.currentTarget.setPointerCapture(e.pointerId);pointer.current={start:point(e),at:performance.now()}}}
- onPointerCancel={()=>{pointer.current=null}}
+ onPointerDown={e=>{if(me.out||live.turn<0||e.button!==0)return;e.currentTarget.setPointerCapture(e.pointerId);pointer.current.set(e.pointerId,{start:point(e),at:performance.now()})}}
+ onPointerCancel={e=>pointer.current.delete(e.pointerId)}
  onPointerUp={e=>{
-   if(!pointer.current||me.out||live.turn<0||!e.isPrimary)return
-   const [x,y]=point(e),[sx,sy,width]=pointer.current.start
-   const mode=kiteInput(x-sx,y-sy,performance.now()-pointer.current.at,sx,width)
-   pointer.current=null
+   const down=pointer.current.get(e.pointerId)
+   pointer.current.delete(e.pointerId)
+   if(!down||me.out||live.turn<0)return
+   const [x,y]=point(e),[sx,sy,width]=down.start
+   const mode=kiteInput(x-sx,y-sy,performance.now()-down.at,sx,width)
    gesture.current={at:performance.now(),swap:mode==='left'?false:mode==='right'?true:!gesture.current.swap,sign:mode==='pull'?1:mode==='send'?-.8:mode==='jerk'?1.4:.36}
    if(world.current.turn<0||world.current.players[s.seat].out)return
    fly(world.current,s.seat,x,y,mode)
-   if(!practice)move(x,y,mode)
+   if(!practice){
+    const p=world.current.players[s.seat]
+    pending.current.push({mode,count:p.inputCount,lives:p.lives,at:performance.now()})
+    move(x,y,mode)
+   }
  }}/>
  {failed&&<section><h2>WebGL 2 unavailable</h2><p>Enable hardware acceleration or try another browser.</p><button onClick={()=>location.reload()}>Retry</button></section>}
  <div className="pilots">{live.players.map((p,i)=><div key={i} style={{background:colors[i],opacity:p.out?.55:1}}>{i+1} {p.name.slice(0,11)}{i===s.seat&&p.name!=='You'?' • You':''}　{p.out?'OUT':'♦ '+p.lives}</div>)}</div>

@@ -1,13 +1,13 @@
 import * as T from 'three'
 
 // Sample a wind-blown curve into a persistent vertex buffer. Both ends stay pinned.
-export function shapeThread(out,a,b,t,slack,phase=0,scale=1){
+export function shapeThread(out,a,b,t,slack,phase=0,scale=1,tension=0){
  const n=out.length/3-1
  const length=Math.min(1,a.distanceTo(b)/12)
- const bow=length*scale*(.18+2.4*slack)
+ const bow=length*scale*(.34+2.4*slack)*(1-tension)
  for(let i=0;i<=n;i++){
   const u=i/n,f=4*u*(1-u),wave=t*4.6-u*10+phase
-  const drift=f*length*scale*(.12+.46*slack)
+  const drift=f*length*scale*(.16+.46*slack)*(1-tension)
   out[i*3]=a.x+(b.x-a.x)*u+drift*(Math.sin(wave)+.36*Math.sin(wave*1.9))
   out[i*3+1]=a.y+(b.y-a.y)*u-f*bow+drift*.62*Math.cos(wave)
   out[i*3+2]=a.z+(b.z-a.z)*u
@@ -19,10 +19,10 @@ export function thread(scene,color){
  geo.setAttribute('position',attr)
  const l=new T.Line(geo,new T.LineBasicMaterial({color}))
  scene.add(l);l.frustumCulled=false;l.visible=false
- return (a=null,b=null,time=0,slack=0,phase=0,scale=1)=>{
+ return (a=null,b=null,time=0,slack=0,phase=0,scale=1,tension=0)=>{
   l.visible=!!a&&!!b
   if(!l.visible)return
-  shapeThread(attr.array,a,b,time,slack,phase,scale)
+  shapeThread(attr.array,a,b,time,slack,phase,scale,tension)
   attr.needsUpdate=true
  }
 }

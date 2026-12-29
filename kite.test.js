@@ -162,3 +162,46 @@ test('world spectators see both cut ends and intact kite without invalid vertice
  view.sync(null)
  assert.equal(scene.children.length,0)
 })
+
+import {rotateToward,tension,predictKite} from './kite.js'
+for(const [mode,sign] of [['left',-1],['right',1]]){
+ test(mode+' full revolution stays directional at boundaries and across slow taps',()=>{
+  const s=game(),p=s.players[0]
+  p.safe=9999;p.xy=[44,70]
+  for(let i=1;i<=36;i++){
+   fly(s,0,0,0,mode)
+   advance(s,s.clock+350)
+   assert.ok(Math.abs(p.heading-(1+sign*i*turnAngle))<1e-8)
+  }
+  for(const fps of [30,60,120]){
+   let angle=1
+   for(let frame=0;frame<fps*3;frame++){
+    const next=rotateToward(angle,p.heading,1/fps)
+    assert.ok(sign*(next-angle)>=0&&Math.abs(next-angle)<=4.8/fps+1e-8)
+    angle=next
+   }
+   assert.equal(angle,p.heading)
+  }
+ })
+}
+test('pull takes up all slack, holds tension then lets wind return',()=>{
+ const s=game(),p=s.players[0]
+ fly(s,0,0,0,'send')
+ fly(s,0,0,0,'pull')
+ assert.equal(p.slack,0)
+ const a=new Vector3(0,0,0),b=new Vector3(4,10,-30),out=new Float32Array(99)
+ shapeThread(out,a,b,.2,0,0,1,tension(p,s.tick+10))
+ assert.deepEqual([...out.slice(48,51)],[2,5,-15])
+ assert.equal(tension(p,s.tick+35),0)
+ fly(s,0,0,0,'send')
+ assert.equal(tension(p,s.tick),0)
+})
+test('online snapshots do not rewind or double count rapid turns',()=>{
+ const s={...game(),seat:0},pending=Array.from({length:36},(_,i)=>({count:i+1,mode:'left',lives:3,at:100}))
+ for(const n of [0,7,13,29,36]){
+  const copy=structuredClone(s)
+  for(let i=0;i<n;i++)fly(copy,0,0,0,'left')
+  assert.equal(predictKite(copy,pending,200).length,36-n)
+  assert.ok(Math.abs(copy.players[0].heading-(1-2*Math.PI))<1e-8)
+ }
+})

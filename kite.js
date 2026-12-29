@@ -19,15 +19,28 @@ export function launchKites(s){
   s.cut=null
   s.notice=0
   s.note=''
-  s.players.forEach((p,i)=>Object.assign(p,{heading:null,ready:0,xy:[280+440*i/(s.n-1),155+65*(i%3)],lives:3,vx:i%2?-75:75,vy:-18,safe:80}))
+  s.players.forEach((p,i)=>Object.assign(p,{heading:null,inputCount:0,ready:0,xy:[280+440*i/(s.n-1),155+65*(i%3)],lives:3,vx:i%2?-75:75,vy:-18,safe:80}))
   return s
 }
 function rig(p,i){
  if(p.heading!=null)return
  Object.assign(p,{heading:i%2?-1:1,side:i%2?1:-1,depth:280,slack:0,
-  power:0,steerUntil:0,chain:0,lastTap:-100,lastPull:-100,until:0,action:'glide',spin:0})
+  power:0,manual:false,inputCount:0,chain:0,lastTap:-100,lastPull:-100,until:0,action:'glide',spin:0})
 }
 export const turnAngle=Math.PI/18
+// Heading is unwrapped. A backlog of 36 taps must travel through a whole
+// revolution, even if several network updates arrive in a single frame.
+export function rotateToward(angle,target,dt){
+ const delta=target-angle,remaining=Math.abs(delta)
+ if(remaining<1e-6)return target
+ const step=Math.min(remaining*(1-Math.exp(-dt*13)),dt*4.8)
+ return angle+Math.sign(delta)*step
+}
+export function tension(p,tick){
+ const age=tick-p.lastPull
+ if(!Number.isFinite(age)||age<0||p.slack>.01)return 0
+ return clamp((32-age)/15,0,1)
+}
 export function kiteInput(dx,dy,ms,localX,width){
  const mode=gesture(dx,dy,ms)
  if(mode!=='move')return mode
@@ -42,6 +55,7 @@ export function fly(s,i,x,y,mode='move'){
  if(s.turn<0||!p||p.out||s.players.length!==s.n||![x,y].every(Number.isFinite))throw Error('Invalid kite move')
  rig(p,i)
  const t=s.tick
+ if(!p.cpu)p.inputCount=(p.inputCount||0)+1
  if(mode==='move'){
    if(t-p.lastTap<8)mode='pull'
    p.lastTap=t
@@ -51,7 +65,7 @@ export function fly(s,i,x,y,mode='move'){
    p.heading+=turnAngle*p.side
    p.spin=0
    p.chain=0
-   p.steerUntil=t+10
+   p.manual=true
    mode='turn'
  }else if(mode==='move'){
    p.heading+=p.side*1.22
@@ -64,7 +78,7 @@ export function fly(s,i,x,y,mode='move'){
    p.lastPull=t
    p.spin=0
    p.power=mode==='jerk'?350:Math.min(230,p.power+108)
-   p.slack*=.25
+   p.slack=0
  }else if(mode==='send'){
    if(p.chain>=3&&t-p.lastPull<28&&t>=(p.ready||0)){
      mode='release'
@@ -72,8 +86,9 @@ export function fly(s,i,x,y,mode='move'){
    }
    p.chain=0
    p.power=0
+   p.lastPull=-100
    p.slack=mode==='release'?1:.65
-   p.spin=p.side*(mode==='release'?.012:.055)
+   p.spin=p.manual?0:p.side*(mode==='release'?.012:.055)
    p.vy-=30
  }else throw Error('Unknown control')
  p.action=mode
@@ -153,7 +168,7 @@ export function advance(s,now){
    if(p.cpu&&s.tick>=p.nextMove)steerCPU(s,p,i)
    const [x,y]=p.xy
    if(s.tick>=p.until)p.action='glide'
-   p.heading+=p.spin+(s.tick<=p.steerUntil?0:.013*Math.sin(time*2+i))
+   if(!p.manual)p.heading+=p.spin+.013*Math.sin(time*2+i)
    p.spin*=.96
    p.power*=.935
    p.slack*=.965
@@ -163,10 +178,15 @@ export function advance(s,now){
    const ay=-Math.cos(p.heading)*speed+45*p.slack+(212-y)*.35+16*Math.sin(time+i)
    p.vx+=(ax-p.vx)*.14
    p.vy+=(ay-p.vy)*.14
-   // Bank progressively back into the wind at the edges.
+   // At the boundary wind pushes a manually steered kite inward without turning it.
    if(x<115||x>885||y<100||y>325){
-     const target=Math.atan2(500-x,y-212)-p.heading
-     p.heading+=Math.atan2(Math.sin(target),Math.cos(target))*.12
+     if(p.manual){
+      p.vx+=clamp(115-x,0,73)*.34-clamp(x-885,0,73)*.34
+      p.vy+=clamp(100-y,0,34)*.64-clamp(y-325,0,39)*.64
+     }else{
+      const target=Math.atan2(500-x,y-212)-p.heading
+      p.heading+=Math.atan2(Math.sin(target),Math.cos(target))*.12
+     }
    }
    p.xy=[clamp(x+p.vx*.025,42,958),clamp(y+p.vy*.025,66,364)]
   }
@@ -201,4 +221,14 @@ export function advance(s,now){
   }
   s.contacts=contacts
  }
+}
+
+// Preserve local input while an older online snapshot is in flight. Server
+// confirmation retires each command once. Never replay across a lost life.
+export function predictKite(model,pending,now){
+ const p=model.players[model.seat],ack=p.inputCount||0
+ if(p.out||model.turn<0)return []
+ const waiting=pending.filter(item=>item.count>ack&&item.lives===p.lives&&now-item.at<1800)
+ for(const item of waiting)fly(model,model.seat,0,0,item.mode)
+ return waiting
 }

@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {rotateToward,tension} from './kite.js'
 import {thread,cutMotion} from './kiteThread.js'
 import {raceMotion} from './raceMotion.js'
 import {glide} from './boats.js'
@@ -119,12 +120,12 @@ function build(scene,a){
     move(lane*14/s.n,0,2)
     prop.position.lerp(new T.Vector3((p.xy[0]-500)/51,4+(364-p.xy[1])/40,-(p.depth||280)/54),blend)
     const grip=new T.Vector3(lane*14/s.n,1,2)
-    const delta=-(p.heading||0)-prop.rotation.z
-    prop.rotation.z+=Math.atan2(Math.sin(delta),Math.cos(delta))*blend
+    const target=-(p.heading??(i%2?-1:1))
+    prop.rotation.z=blend===1||!prop.visible?target:p.manual?rotateToward(prop.rotation.z,target,dt):prop.rotation.z+(target-prop.rotation.z)*blend
     const {x,z}=prop.position
     const dropped=fall&&s.cut.index===i
     prop.visible=!p.out&&!(dropped&&fall.age<1.25)
-    line(prop.visible?grip:null,prop.position,time,p.slack||0,i,.55)
+    line(prop.visible?grip:null,prop.position,time,p.slack||0,i,.55,tension(p,s.tick))
     if(dropped){
      const {age}=fall
      fallen.position.copy(fromSky(s.cut.world)).add(new T.Vector3(age,-age*age*2.8,age*.5))

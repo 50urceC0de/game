@@ -4,7 +4,7 @@ import {character} from './arin'
 import {resolveLook} from './gear'
 import * as T from 'three'
 import {mergeGeometries} from 'three/examples/jsm/utils/BufferGeometryUtils.js'
-import {cord,terrace} from './kite'
+import {cord,terrace,rotateToward,tension} from './kite'
 const V=(...a:number[])=>new T.Vector3(...a)
 const group=(parent:any)=>{const g=new T.Group(); parent.add(g);return g}
 function mesh(parent,geo,mat,x=0,y=0,z=0){
@@ -256,7 +256,7 @@ export function arena(canvas,s,colors){
  const hands=[hand(camera,-1),hand(camera,1)],bridge=thread(scene,0xfff3df),end=thread(scene,0xfff3df),sever=cutMotion(scene)
  const units=s.players.map((p,i)=>({
   pilot:i===s.seat?null:pilot(scene,terrace(p.roof??i),p,i),
-  slack:0,heading:null,initial:true,kite:patang(scene,colors[i]),string:thread(scene,i===s.seat?0xfffdf1:colors[i])
+  slack:0,tension:0,heading:null,initial:true,kite:patang(scene,colors[i]),string:thread(scene,i===s.seat?0xfffdf1:colors[i])
  }))
  const fallen=patang(scene,0xec773b)
  const aim=V()
@@ -286,22 +286,26 @@ export function arena(canvas,s,colors){
     camera.position.set(rx,ry+1.75+.027*Math.sin(t*2),rz+.65)
     camera.lookAt(target[0],target[1],target[2])
    }
-   const pulse=Math.sin(Math.PI*Math.min(1,(performance.now()-gesture.at)/510))*gesture.sign
+   const since=(performance.now()-gesture.at)/1000
+   const pulling=gesture.sign>=1
+   const tug=pulling?Math.min(1,since/.095)*Math.max(0,1-(since-.095)/.42):0
+   const pulse=pulling?tug:Math.sin(Math.PI*Math.min(1,since/.51))*gesture.sign
+   const taut=tension(me,state.tick)
    const scale=Math.tan(camera.fov*Math.PI/360)*.84
    hands.forEach(({root,pose},i)=>{
     const sign=i?1:-1,active=Number(gesture.swap)===i
     root.visible=!me.out||!!followCut
     root.scale.setScalar(scale*1.52)
     root.position.set(sign*scale*(.29+(active?.28:-.13)*pulse),
-     scale*(-.79-i*.045-(active?.095:-.12)*pulse+.016*Math.sin(t*3+i)), -.84+(active?.066:-.05)*pulse)
+     scale*(-.79-i*.045-(active?.095:-.12)*pulse+.016*Math.sin(t*3+i)), -.84+(active?.066:-.05)*pulse+(i?-.025:.115)*tug)
     root.rotation.z=sign*(.09+.19*pulse)
-    pose(active?0:Math.abs(pulse))
+    pose(pulling?Math.max(tug,taut*.65):active?0:Math.abs(pulse))
    })
    camera.updateMatrixWorld()
    const [left,right]=hands.map(h=>h.pinch.getWorldPosition(V()))
    const first=left,second=right
    const grip=!me.out||followCut
-   bridge(grip?first:null,second,t,.4+(me.slack||0)*2)
+   bridge(grip?first:null,second,t,.4+(me.slack||0)*2,0,1,taut)
    end(grip?second:null,second.clone().add(V(.045*Math.sin(t*6),-.45,.02)),t,.3)
    units.forEach(({pilot,kite,string},i)=>{
     const p=state.players[i]
@@ -311,19 +315,20 @@ export function arena(canvas,s,colors){
     if(!kite.visible){unit.initial=true;string();return}
     const pts=cord(p,i,s.n).map(v=>V(...v))
     const alpha=unit.initial?1:mix
+    if(unit.initial)unit.heading=null
     unit.initial=false
     kite.position.lerp(pts[2],alpha)
     unit.slack+=((p.slack||0)-unit.slack)*alpha
     const heading=p.heading??(i%2?-1:1)
     unit.heading??=heading
-    const delta=heading-unit.heading
-    unit.heading+=Math.atan2(Math.sin(delta),Math.cos(delta))*alpha
+    unit.heading=p.manual?rotateToward(unit.heading,heading,dt):unit.heading+(heading-unit.heading)*alpha
+    unit.tension+=(tension(p,state.tick)-unit.tension)*(1-Math.exp(-dt*36))
     kite.getObjectByName('tassel').rotation.z=.32*Math.sin(t*11+i)
     kite.rotation.set(.2+.12*Math.sin(t*4+i),-.28*Math.sin(t*3+i),-unit.heading,'ZXY')
     if(i===s.seat){
       pts[0]=first
     }
-    string(pts[0],kite.position,t,unit.slack,i)
+    string(pts[0],kite.position,t,unit.slack,i,1,unit.tension)
    })
    if(fall){
     const {age}=fall
