@@ -6,7 +6,7 @@ export const shades=['Teal','Blue','Green','Purple','Red','Gold']
 export const arinId=4, varsityId=5, vihaanId=6
 export const modelIds=[arinId,varsityId,vihaanId,7,8,9,10,11,12,13]
 export const characterOrder=modelIds
-export const fighters={4:'Carry',5:'Bhuvan',6:'Mithpad',7:'Mr Indian Hacker',8:'Sourav Joshi',9:'Ashish Chanchlani',10:'Technical Guruji',11:'Techno Gamerz',12:'Ajju Bhai',13:'Samay Raina'}
+export const fighters={4:'Raxor',5:'Veyro',6:'Zyko',7:'Invento',8:'Vloggy',9:'Chuckle',10:'Tekron',11:'Nexor',12:'Blaze',13:'Checkzo'}
 export const resolveLook=(id,seat=0)=>modelIds.includes(id)?id:modelIds[seat%modelIds.length]
 export function savedLook(){
  if(typeof localStorage==='undefined')return arinId

@@ -8,14 +8,14 @@ import {packet} from './api/world.js'
 import {seatedAvatar} from './fairRiders.js'
 import {fitFighter} from './arin.js'
 
-test('Carry leads both rosters while existing selections keep their IDs',()=>{
- assert.deepEqual(characterOrder.map(i=>looks[i][0]),['Carry','Bhuvan','Mithpad','Mr Indian Hacker', 'Sourav Joshi', 'Ashish Chanchlani', 'Technical Guruji', 'Techno Gamerz','Ajju Bhai','Samay Raina'])
- assert.equal(fighters[characterOrder[0]],'Carry')
+test('Raxor leads both rosters while existing selections keep their IDs',()=>{
+ assert.deepEqual(characterOrder.map(i=>looks[i][0]),['Raxor','Veyro','Zyko','Invento', 'Vloggy', 'Chuckle', 'Tekron', 'Nexor','Blaze','Checkzo'])
+ assert.equal(fighters[characterOrder[0]],'Raxor')
  validateGear(arinId,0,'fight')
  assert.throws(()=>validateGear(14,0,'fight'))
  assert.equal(packet({token:randomUUID(),name:'Test',look:arinId,x:0,z:0,a:0,j:0}).p.look,arinId)
 })
-test('Carry has a grounded mesh, walking limbs and a seated pose',()=>{
+test('Raxor has a grounded mesh, walking limbs and a seated pose',()=>{
  const {player,pose}=avatar(arinId)
  const bounds=new Box3().setFromObject(player)
  assert.ok(Math.abs(bounds.min.y)<.01&&bounds.max.y>1.8)
@@ -33,8 +33,8 @@ for(const id of modelIds)test(fighters[id]+' fight rig keeps separate hand, foot
   assert.ok(g.attributes.normal.array.every(Number.isFinite))
  }
 })
-test('Bhuvan uses its own mesh in the second slot, online and on rides',()=>{
- assert.equal(fighters[characterOrder[1]],'Bhuvan')
+test('Veyro uses its own mesh in the second slot, online and on rides',()=>{
+ assert.equal(fighters[characterOrder[1]],'Veyro')
  validateGear(varsityId,0,'fight')
  assert.equal(packet({token:randomUUID(),name:'Test',look:varsityId,x:0,z:0,a:0,j:0}).p.look,varsityId)
  const {player,pose}=avatar(varsityId)
@@ -45,8 +45,8 @@ test('Bhuvan uses its own mesh in the second slot, online and on rides',()=>{
  assert.ok(player.children[2].rotation.x>0&&player.children[4].rotation.x<0)
  assert.ok(seatedAvatar(varsityId).children[2].rotation.x>1)
 })
-test('Mithpad is third, with texture coordinates, walking and ride poses',()=>{
- assert.equal(fighters[characterOrder[2]],'Mithpad')
+test('Zyko is third, with texture coordinates, walking and ride poses',()=>{
+ assert.equal(fighters[characterOrder[2]],'Zyko')
  validateGear(vihaanId,0,'fight')
  assert.equal(packet({token:randomUUID(),name:'Test',look:vihaanId,x:0,z:0,a:0,j:0}).p.look,vihaanId)
  const {player,pose}=avatar(vihaanId)
@@ -75,7 +75,7 @@ for(const id of modelIds.slice(3))test(fighters[id]+' is free in both rosters an
  assert.ok(player.children[2].rotation.x>0&&player.children[4].rotation.x<0)
  assert.ok(seatedAvatar(id).children[2].rotation.x>1)
 })
-test('only ten playable models remain and retired choices fall back to Carry',async()=>{
+test('only ten playable models remain and retired choices fall back to Raxor',async()=>{
  const {resolveLook,dress}=await import('./gear.js')
  assert.equal(characterOrder.length,10)
  assert.equal(Object.keys(fighters).length,10)
