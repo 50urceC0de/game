@@ -92,3 +92,8 @@
 .world .magicRoute{width:100%;padding:9px 4px;margin-top:8px;color:#ffda79;background:#49234b}
 .world .actions button,.world .stick{touch-action:none;-webkit-touch-callout:none;user-select:none}
 .world .actions button:first-child{min-width:86px}
+
+.world .nearMic{position:absolute;left:var(--edge);top:calc(max(16px,env(safe-area-inset-top)) + 94px);font-size:12px;padding:8px 11px;touch-action:manipulation}
+.world .nearMic[aria-pressed=true]{background:#146044;color:#fff;border-color:#65ed9a}
+.world .nearMic:disabled{opacity:.7}
+@container game (max-height:410px){.world .nearMic{top:calc(max(16px,env(safe-area-inset-top)) + 78px)}}

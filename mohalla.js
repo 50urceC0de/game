@@ -1,3 +1,5 @@
+import {floorAt} from './proximity.js'
+export {floorAt}
 import {townBirds} from './townBirds.js'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import {mountains} from "./horizon.js"
@@ -268,12 +270,6 @@ export function buildTown(textured=true){
  }
  const birds=townBirds(town)
  return {town,walls,signs,...fair,animate(t){fair.animate(t);birds(t)}}
-}
-export function floorAt(x,z){
- if(Math.abs(x-34)<9.5&&z>-43.5&&z<-26)return 4
- if(Math.abs(x-34)<1.75&&z>=-26&&z<-18)return (-18-z)*.5
- if(Math.abs(x-34)<5&&Math.abs(z-34)<1.4)return .32
- return .08
 }
 export function canStep(walls,x,z,y){
  if(Math.max(Math.abs(x),Math.abs(z))>50||Math.abs(floorAt(x,z)-y)>.46)return false

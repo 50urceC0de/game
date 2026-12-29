@@ -1,3 +1,4 @@
+import {nearbyVoice} from './nearbyVoice.js'
 import {soundtrack} from './reactions.js'
 import {movement,runHold} from './worldMovement.js'
 import {pixelRatio} from './renderBudget'
@@ -27,7 +28,7 @@ import {savedLook,saveLook,portraits,characterOrder} from './gear'
 import {avatar,residents,looks,nameplates} from './residents'
 import {connectWorld} from './worldNet'
 
-function explore(canvas,stick,report,paused,profile,update,run,jump,orbit,audio){
+function explore(canvas,stick,report,paused,profile,update,run,jump,orbit,audio,voice){
  const context=canvas.getContext('webgl2',{antialias:true})
  const gl=context?new T.WebGLRenderer({canvas,context,antialias:true}):software(canvas)
  if(context){
@@ -93,7 +94,7 @@ function explore(canvas,stick,report,paused,profile,update,run,jump,orbit,audio)
   games.sync(state.arena)
   if(!wasSeated&&riders.seated){guide.select(-1);reset();height=velocity=0}
   update(state)
- })
+ },voice)
  function resize(){
   const w=canvas.clientWidth,h=canvas.clientHeight
   if(!w||!h)return
@@ -262,6 +263,8 @@ export default function World(){
 }
 function Town({profile,audio}){
  const [muted,setMuted]=useState(audio.muted)
+ const [mic,setMic]=useState({text:'Mic off',on:false})
+ const [voice]=useState(()=>nearbyVoice(setMic))
  const [state,update]=useState<any>({peers:[]})
  const orbit=useRef(false)
  const [watch,setWatch]=useState(false)
@@ -274,9 +277,9 @@ function Town({profile,audio}){
  const view=useRef(null),world=useRef(null),stick=useRef([0,0]),paused=useRef(false)
  const [open,show]=useState(false),[failed,fail]=useState(false)
  const [{x,z,yaw,nav,food,magic},report]=useState<any>({x:0,z:9,yaw:0,nav:null})
- function toggle(v){if(v)audio.speak(null);paused.current=v;show(v)}
+ function toggle(v){if(v){audio.speak(null);voice.stop()}paused.current=v;show(v)}
  useEffect(()=>{
-  try{world.current=explore(view.current,stick,report,paused,profile,update,run,jump,orbit,audio)}catch(e){console.error(e);fail(true)}
+  try{world.current=explore(view.current,stick,report,paused,profile,update,run,jump,orbit,audio,voice)}catch(e){console.error(e);fail(true)}
   const shortcut=e=>{if(view.current?.parentElement?.hidden)return;if(e.code==='Escape')toggle(false);if(e.code==='KeyM'&&!e.repeat)toggle(!paused.current)}
   window.addEventListener('keydown',shortcut)
   return ()=>{window.removeEventListener('keydown',shortcut);world.current?.dispose()}
@@ -332,7 +335,8 @@ function Town({profile,audio}){
  <canvas ref={view} aria-label="Apna Mohalla 3D world"/>
  <div className="district"><small>APNA MOHALLA</small><strong>{magic?'Jaadu Show':area?.[0]||'Colony Road'}</strong><div className="onlineCount">{state.retry?'Reconnecting…':state.world?'World '+state.world+' · '+state.count+'/4 online':'Joining…'}</div></div>
  <a href="/">Exit</a>
- <button className="melaAudio" aria-label="Mute world sounds" aria-pressed={muted} onClick={()=>setMuted(audio.toggle())}>{muted?'🔇':'🔊'}</button>
+ <button className="melaAudio" aria-label="Mute world sounds" aria-pressed={muted} onClick={()=>{voice.stop();setMuted(audio.toggle())}}>{muted?'🔇':'🔊'}</button>
+ {!failed&&!open&&!riding&&<button className="nearMic" aria-pressed={mic.on} aria-label="Nearby voice chat within 6 metres" disabled={muted||!state.id||state.retry} onClick={()=>voice.toggle()}>🎙 {muted?'Unmute first':mic.text} · 6 m</button>}
  {failed?<div className="atlas">3D view unavailable. Enable WebGL 2 and reload.</div>:<>
  {!riding&&<button className="atlasBtn" onClick={()=>toggle(true)}>{chart}Map</button>}
  {nav&&<div className="waypoint" role="status">

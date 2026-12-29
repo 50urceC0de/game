@@ -1,7 +1,7 @@
 import {validateGear} from "./gear.js"
 import {randomBytes,createHmac} from 'node:crypto'
 const id=()=>randomBytes(12).toString('hex')
-function ice(){
+export function ice(){
  const servers=[{urls:'stun:stun.l.google.com:19302'}]
  const {TURN_URL,TURN_SECRET}=process.env
  if(TURN_URL&&TURN_SECRET){
