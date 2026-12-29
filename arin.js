@@ -127,7 +127,7 @@ export function fitFighter(chest,head,limbs,id=arinId){
     joint.position.x=side*offset
     joint.children[0].geometry.translate(-joint.position.x,0,0)
     const upper=joint===fore?arm:thigh
-    const colors=upper.children[0].geometry.attributes.color
+    const colors = upper.children.find(m => m.isMesh).geometry.attributes.color
     const color=new T.Color().fromBufferAttribute(colors,0)
     joint.add(new T.Mesh(new T.SphereGeometry(r,10,8),new T.MeshStandardMaterial({color})))
    }
