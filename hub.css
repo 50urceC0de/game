@@ -83,3 +83,16 @@
 .instaBadge svg{width:18px;height:18px;flex:none}
 .instaBadge:hover{background:#102f3ecc;transform:translateY(-1px)}
 .instaBadge:active{transform:translateY(1px)}
+
+.instaWrap{position:relative;display:inline-block}
+.instaQr{position:absolute;left:50%;bottom:calc(100% + 12px);transform:translate(-50%,6px);width:196px;padding:14px 14px 11px;border-radius:20px;background:#fff8ec;color:#173b42;box-shadow:0 18px 45px #06222b66;border:1px solid #fff1c980;text-align:center;opacity:0;visibility:hidden;pointer-events:none;transition:opacity .18s ease,transform .18s ease,visibility .18s;z-index:30}
+.instaQr img{display:block;width:168px;height:auto;margin:0 auto 9px;border-radius:12px}
+.instaQr strong{display:block;font:800 14px system-ui,sans-serif}
+.instaQr small{display:block;margin-top:2px;color:#b23a6b;font:700 12px system-ui,sans-serif}
+.instaQr:after{content:"";position:absolute;left:50%;top:100%;transform:translateX(-50%);border:8px solid transparent;border-top-color:#fff8ec}
+@media (hover:hover) and (pointer:fine){
+.instaWrap:hover .instaQr,.instaWrap:focus-within .instaQr{opacity:1;visibility:visible;transform:translate(-50%,0)}
+}
+@media (hover:none),(pointer:coarse){
+.instaQr{display:none}
+}
