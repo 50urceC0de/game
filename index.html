@@ -86,17 +86,21 @@
     <style>
       #root:not(:empty) + #how-to-play{display:none}
       #how-to-play{background:#123440;color:#fff2d5;padding:clamp(24px,6vw,80px);font:16px/1.6 system-ui,sans-serif}
-      #how-to-play article{max-width:760px;margin:auto}
+      #how-to-play .guideContent{max-width:760px;margin:auto}
       #how-to-play h1{font:700 clamp(28px,5vw,44px)/1.14 Georgia,serif}
       #how-to-play h2{font:700 24px Georgia,serif;color:#ffcb62;margin:1.3em 0 .25em}
       #how-to-play p{margin:.4em 0 1em}
-      .welcome .guideLink{display:block;color:#fff2cd;font:bold 15px system-ui;margin:14px auto;text-underline-offset:4px}
+      .playGuide summary{cursor:pointer;color:#fff2cd;font:bold 15px system-ui;margin:14px auto}
+      .playGuide:not([open])>div{display:none}
+      .playGuide #how-to-play{position:static;text-align:left;padding:18px;border-radius:16px;max-height:42dvh;overflow:auto;overscroll-behavior:contain}
+      .playGuide #how-to-play h1{font-size:23px;margin-top:0}
+      .playGuide #how-to-play h2{font-size:20px}
     </style>
   </head>
   <body>
     <div id="root"></div>
-    <aside id="how-to-play" aria-labelledby="guide-title">
-      <article>
+    <div id="how-to-play" role="region" aria-labelledby="guide-title">
+      <div class="guideContent">
         <h1 id="guide-title">Play Indian Childhood Street Games Online – Nostalgia Game</h1>
         <p>Walk through Apna Mohalla in Open World to find a match or visit the mela. Choose Play Individual to practise against the computer or invite friends to an online room. All six games are free to play in your browser.</p>
         <h2>Patang</h2>
@@ -111,8 +115,8 @@
         <p>Pedal through the neighbourhood by tapping the controls. Keep your rhythm through the bends and sprint for the finish line.</p>
         <h2>Street Fight</h2>
         <p>Choose a fighter and challenge your friends. Block an incoming punch, then counter with a well-timed kick.</p>
-      </article>
-    </aside>
+      </div>
+    </div>
     <script type="module" src="/main.tsx"></script>
   </body>
 </html>
