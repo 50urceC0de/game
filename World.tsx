@@ -35,7 +35,7 @@ function explore(canvas,stick,report,paused,profile,update,run,jump,orbit,audio)
  }
  const scene=new T.Scene(),camera=new T.PerspectiveCamera(59,1,.12,240)
  scene.background=new T.Color(0xffe2b4)
- scene.fog=new T.FogExp2(0xffdeb1,.014)
+ scene.fog=new T.FogExp2(0xffdeb1,.0095)
  const sun=new T.DirectionalLight(0xffe2aa,2.1)
  sun.position.set(-42,68,-26);sun.castShadow=true
  Object.assign(sun.shadow.camera,{left:-76,right:76,top:76,bottom:-76,far:190})
@@ -48,6 +48,7 @@ function explore(canvas,stick,report,paused,profile,update,run,jump,orbit,audio)
  const festival=evening(scene,sun,sky,!!context)
  let fairPeers=0
  const streetLife=neighbourhood(scene)
+ const right=new T.Vector3()
  const perform=magician(scene,audio.speak)
  signs.push(['Jaadu Show',stage[0],3.52,stage[1],4])
  const markers=[]
@@ -122,6 +123,7 @@ function explore(canvas,stick,report,paused,profile,update,run,jump,orbit,audio)
  gl.setAnimationLoop(now=>{
   const dt=Math.min(.075,(now-last)/1000);last=now
   if(paused.current){
+   audio.street(null)
    if(!suspended){perform(now,pos,false);reset();suspended=true}
    return
   }
@@ -190,12 +192,13 @@ function explore(canvas,stick,report,paused,profile,update,run,jump,orbit,audio)
    markers.forEach(m=>m.visible=false)
   }
   if(now>=next){next=now+100;report({magic,x:pos.x,z:pos.z,yaw,food,nav:guide.update(pos.x,pos.z,now)})}
-  const time=riders.clock(now);animate(time);streetLife(time,pos);audio.volume(festival.draw(time,pos,magic,fairPeers+Number(inFair(pos)))*(magic ? .17 : 1))
+  const time=riders.clock(now);animate(time);const sounds=streetLife(time,pos);audio.volume(festival.draw(time,pos,magic,fairPeers+Number(inFair(pos)))*(magic ? .17 : 1))
   if(riders.seated){
    player.visible=false
    markers.forEach(m=>m.visible=false)
    riders.view(camera,dir)
   }
+  audio.street(sounds,pos,right.set(1,0,0).applyQuaternion(camera.quaternion))
   gl.render(scene,camera)
  })
  return {act:net.act,navigate:guide.select,
@@ -206,7 +209,7 @@ function explore(canvas,stick,report,paused,profile,update,run,jump,orbit,audio)
   },
   eat(){if(meal?.phase==='hold'){meal=advanceFood(meal,performance.now(),true);reset();player.rotation.y=Math.PI;height=velocity=0;next=0}},
   dispose(){
-  festival.dispose();net.close();crowd.dispose();gl.setAnimationLoop(null)
+  audio.street(null);festival.dispose();net.close();crowd.dispose();gl.setAnimationLoop(null)
   observer.disconnect();window.removeEventListener('resize',reset);window.removeEventListener('keydown',down)
   window.removeEventListener('keyup',up);window.removeEventListener('blur',reset)
   scene.traverse((m:any)=>{m.geometry?.dispose();m.material?.map?.dispose();m.material?.dispose();if(m.isInstancedMesh)m.dispose()})
@@ -298,7 +301,7 @@ function Town({profile,audio}){
  <canvas ref={view} aria-label="Apna Mohalla 3D world"/>
  <div className="district"><small>APNA MOHALLA</small><strong>{magic?'Jaadu Show':area?.[0]||'Colony Road'}</strong><div className="onlineCount">{state.retry?'Reconnecting…':state.world?'World '+state.world+' · '+state.count+'/4 online':'Joining…'}</div></div>
  <a href="/">Exit</a>
- <button className="melaAudio" aria-label="Mute Mela and magic show" aria-pressed={muted} onClick={()=>setMuted(audio.toggle())}>{muted?'🔇':'🔊'}</button>
+ <button className="melaAudio" aria-label="Mute world sounds" aria-pressed={muted} onClick={()=>setMuted(audio.toggle())}>{muted?'🔇':'🔊'}</button>
  {failed?<div className="atlas">3D view unavailable. Enable WebGL 2 and reload.</div>:<>
  {!riding&&<button className="atlasBtn" onClick={()=>toggle(true)}>{chart}Map</button>}
  {nav&&<div className="waypoint" role="status">

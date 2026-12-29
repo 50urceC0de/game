@@ -1,5 +1,7 @@
+import {streetSounds} from "./streetSounds.js"
 // Unlock playback from Enter World. Web Audio gain also works on mobile Safari.
 export function ambience(){
+ let street
  let ctx,source,gain,loading=false,level=0,closed=false,muted=localStorage.melaMuted==='1'
  let voice=null,line=null,track=null,pending=false
  function stopVoice(){
@@ -28,6 +30,7 @@ export function ambience(){
   if(line){preload();play()}
  }
  function apply(){
+  if(document.hidden||muted)street?.clear()
   if(document.hidden||muted)stopVoice()
   else if(line)play()
   if(!gain)return
@@ -48,6 +51,7 @@ export function ambience(){
    if(!ctx){
     ctx=new (window.AudioContext||window.webkitAudioContext)()
     gain=ctx.createGain();gain.gain.value=0;gain.connect(ctx.destination)
+    if(ctx.createStereoPanner)street=streetSounds(ctx)
    }
    if(ctx.state!=='running')ctx.resume().catch(()=>{})
    apply()
@@ -56,8 +60,8 @@ export function ambience(){
  unlock()
  document.addEventListener('visibilitychange',apply)
  document.addEventListener('pointerdown',unlock)
- return {muted,speak,volume(v){if(Math.abs(level-v)>.002||(!v&&level)){level=v;apply()}},
+ return {muted,speak,street(items,pos,right){if(!items)street?.clear();else if(!muted&&!document.hidden)street?.frame(items,pos,right)},volume(v){if(Math.abs(level-v)>.002||(!v&&level)){level=v;apply()}},
   toggle(){muted=!muted;localStorage.melaMuted=muted?'1':'0';if(muted)apply();else {unlock();preload();play()}return muted},
-  close(){closed=true;stopVoice();document.removeEventListener('visibilitychange',apply);document.removeEventListener('pointerdown',unlock);source?.stop();ctx?.close()}
+  close(){closed=true;street?.clear();stopVoice();document.removeEventListener('visibilitychange',apply);document.removeEventListener('pointerdown',unlock);source?.stop();ctx?.close()}
  }
 }

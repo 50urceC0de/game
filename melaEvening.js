@@ -1,3 +1,4 @@
+import {cloudNoise} from "./horizon.js"
 import {stage} from './magic.js'
 import * as T from 'three'
 import {extra} from './residents.js'
@@ -34,16 +35,24 @@ export function evening(scene,sun,sky,webgl){
  const daylight=scene.background.clone(),fog=scene.fog.color.clone(),hemi=sky.color.clone()
  const violet=new T.Color(0x514371),rose=new T.Color(0xc16c82),blue=new T.Color(0xaca5ff)
  const gradient=webgl?new T.Mesh(new T.SphereGeometry(165,32,16),new T.ShaderMaterial({
-  side:T.BackSide,depthWrite:false,uniforms:{mixDusk:{value:0}},
+  side:T.BackSide,depthWrite:false,uniforms:{mixDusk:{value:0},clouds:{value:cloudNoise()},drift:{value:0}},
   vertexShader:'varying vec3 dir;void main(){dir=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-  fragmentShader:`varying vec3 dir;uniform float mixDusk;
+  fragmentShader:`varying vec3 dir;uniform float mixDusk; uniform sampler2D clouds; uniform float drift;
   void main(){
     vec3 d=normalize(dir);
     vec3 sky=mix(vec3(1.,.30,.11),vec3(.23,.072,.27),smoothstep(.0,.28,d.y));
     sky=mix(sky,vec3(.018,.021,.11),smoothstep(.2,.62,d.y));
     float r=distance(d,normalize(vec3(.37,.48,-1.)));
     sky+=vec3(1.,.80,.49)*(.12*exp(-r*12.)+1.-smoothstep(.048,.051,r));
-    gl_FragColor=vec4(mix(vec3(1.,.76,.456),sky,mixDusk),1.);
+    vec3 day=mix(vec3(1.,.76,.456),vec3(.19,.56,.89),smoothstep(.0,.42,d.y));
+    day=mix(day,vec3(.052,.24,.56),smoothstep(.36,.94,d.y));
+    day+=vec3(1.,.86,.57)*(.33*exp(-r*7.)+1.-smoothstep(.044,.048,r));
+    vec2 uvCloud=.042*d.xz/max(.13,d.y)+vec2(drift,0.);
+    float n=.52*texture2D(clouds,uvCloud).r+.27*texture2D(clouds,uvCloud*2.1).r
+           +.14*texture2D(clouds,uvCloud*4.3).r+.07*texture2D(clouds,uvCloud*9.).r;
+    float cover=smoothstep(.47,.69,n)*smoothstep(.08,.29,d.y);
+    vec3 cloud=mix(vec3(1.,.96,.88),vec3(.85,.32,.26),mixDusk);
+    gl_FragColor=vec4(mix(mix(day,sky,mixDusk),cloud,cover*(.89-.5*mixDusk)),1.);
     #include <colorspace_fragment>
   }`
  })):null
@@ -102,7 +111,7 @@ export function evening(scene,sun,sky,webgl){
   sky.color.copy(hemi).lerp(blue,dusk);sky.intensity=1.64-dusk*.73
   sun.intensity=2.1-1.52*dusk
   lamps.forEach(l=>l.intensity=27*dusk)
-  if(gradient){gradient.position.copy(pos);gradient.material.uniforms.mixDusk.value=dusk}
+  if(gradient){gradient.position.copy(pos);gradient.material.uniforms.mixDusk.value=dusk;gradient.material.uniforms.drift.value=(t*.00045)%10}
   group.visible=Math.hypot(pos.x,pos.z+34)<47
   if(!group.visible)return volume
   for(const m of group.children)m.count=0
@@ -145,7 +154,7 @@ export function evening(scene,sun,sky,webgl){
   for(const m of group.children){m.instanceMatrix.needsUpdate=true;if(m.instanceColor)m.instanceColor.needsUpdate=true}
   return volume
  }
- return {draw,dispose(){templates.forEach(({player})=>player.children.forEach(m=>{m.geometry.dispose();m.material.dispose()}))}}
+ return {draw,dispose(){gradient?.material.uniforms.clouds.value.dispose();templates.forEach(({player})=>player.children.forEach(m=>{m.geometry.dispose();m.material.dispose()}))}}
 }
 
 // Spectators approach from the side, pause to watch, then walk on.

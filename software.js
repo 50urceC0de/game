@@ -46,13 +46,13 @@ export function software(canvas){
   pv.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse)
   depth.fill(0)
   const dusk=scene.userData.dusk||0
-  if(!dusk)pixels.fill(0xffb4e2ff)
-  else{
+  const horizon=new T.Color(0xffe2b4),zenith=new T.Color(0x5fa9e3)
+  {
    const sky=new T.Color(),sunset=new T.Color(0xff985d),night=new T.Color(0x382859)
    const e=camera.matrixWorld.elements
    for(let y=0;y<h;y++){
     const elevation=(1-2*y/h)*e[5]/camera.projectionMatrix.elements[5]-e[9]
-    const hex=sky.copy(sunset).lerp(night,T.MathUtils.smoothstep(elevation,0,.46)).lerp(color.set(0xffe2b4),1-dusk).getHex()
+    const hex=sky.copy(sunset).lerp(night,T.MathUtils.smoothstep(elevation,0,.46)).lerp(color.copy(horizon).lerp(zenith,T.MathUtils.smoothstep(elevation,0,.6)),1-dusk).getHex()
     pixels.fill(0xff000000|((hex&255)<<16)|(hex&65280)|(hex>>16),y*w,(y+1)*w)
    }
   }

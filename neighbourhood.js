@@ -221,6 +221,7 @@ export function neighbourhood(scene){
  const travel=fleet.map(([,offset])=>offset), animalTimes=[]
  let previous=null
  return (time,pos)=>{
+  const sounds=[]
   const dt=previous===null?0:Math.min(.1,Math.max(0,time-previous));previous=time
   for(const m of group.children)m.count=0
   const near=(x,z)=>Math.hypot(pos.x-x,pos.z-z)<30
@@ -238,10 +239,12 @@ export function neighbourhood(scene){
    const {x,z,yaw}=animalPath(i,animalTimes[i])
    const dx=pos.x-x,dz=pos.z-z
    if(Math.hypot(dx,dz)>(routes[i][0]?2.35:1.6)||dx*sin(yaw)+dz*cos(yaw)<=0)animalTimes[i]+=dt
+   if(near(x,z))sounds.push({id:i,kind:routes[i][0]?"cow":"dog",x,z})
    if(near(x,z))animal(i,animalTimes[i])
   }
   fleet.forEach(([outer,,c],i)=>{
    const length=104+2*pi*(outer?5.25:2.75)
+   const before=travel[i]
    const p=lane(travel[i],outer)
    const dx=pos.x-p.x,dz=pos.z-p.z,forward=dx*sin(p.yaw)+dz*cos(p.yaw)
    const blocked=forward>0&&forward<(i<2?3.4:2.1)&&Math.abs(dx*cos(p.yaw)-dz*sin(p.yaw))<(i<2?1.28:.8)
@@ -249,6 +252,7 @@ export function neighbourhood(scene){
     travel[i]+=dt*(outer?5.5:3.25)
    const d=travel[i],{x,z,yaw}=lane(d,outer)
    if(!near(x,z))return
+   sounds.push({id:"v"+i,kind:i<2?"car":i===2?"bike":"cycle",x,z,moving:before!==d})
    start(x,z,yaw,.035)
    if(i<2)car(c,d)
    else bike(i===2,c,d)
@@ -257,5 +261,6 @@ export function neighbourhood(scene){
    m.instanceMatrix.needsUpdate=true
    if(m.instanceColor)m.instanceColor.needsUpdate=true
   }
+  return sounds
  }
 }

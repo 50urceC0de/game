@@ -1,3 +1,4 @@
+import {mountains} from "./horizon.js"
 import {stage} from './magic.js'
 import {stalls} from './streetFood.js'
 import {buildFair} from './fairModel.js'
@@ -69,9 +70,9 @@ export function buildTown(){
   house(i,s*55,7.8,8,4+Math.floor(rand()*3)*3,plaster[Math.floor(rand()*6)])
   house(s*55,i,8,7.8,4+Math.floor(rand()*3)*3,plaster[Math.floor(rand()*6)])
   if(i%16===0){if((s<0&&i!==0)||i>0)tree(i,s*49);tree(s*49,i)}
-  ball(0x78a083,i*2,0,s*93,55,19+rand()*28,35)
-  ball(0x78a083,s*93,0,i*2,35,25,55)
+  rand() // preserve the town layout seed
  }
+ town.add(mountains())
  for(const x of [-13,13])for(const z of [-46,-23,-11,11,23,46])tree(x,z)
  for(const z of [-13,13])for(const x of [-45,-24,24,45])tree(x,z)
  // Courtyard, fountain and radial paving
