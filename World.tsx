@@ -24,7 +24,7 @@ import {liveScene} from './liveScene'
 import {directions} from './directions'
 import {software} from './software'
 import {savedLook,saveLook,portraits,characterOrder} from './gear'
-import {avatar,residents,looks} from './residents'
+import {avatar,residents,looks,nameplates} from './residents'
 import {connectWorld} from './worldNet'
 
 function explore(canvas,stick,report,paused,profile,update,run,jump,orbit,audio){
@@ -66,9 +66,10 @@ function explore(canvas,stick,report,paused,profile,update,run,jump,orbit,audio)
  }
  const {player,pose}=avatar(profile.look);scene.add(player)
  const market=buildFoodMarket(scene)
- const crowd=residents(scene,market)
+ const tags=nameplates(scene)
+ const crowd=residents(scene,market,tags.mark)
  let meal=null
- const games=liveScene(scene)
+ const games=liveScene(scene,tags.mark)
  let height=0,velocity=0
  let yaw=0,pitch=.24,step=0,last=performance.now(),next=0,drag=null
  const keys=new Set<string>()
@@ -205,6 +206,9 @@ function explore(canvas,stick,report,paused,profile,update,run,jump,orbit,audio)
    riders.view(camera,dir)
   }
   audio.street(sounds,pos,right.set(1,0,0).applyQuaternion(camera.quaternion))
+  tags.mark(player,profile.name,player)
+  riders.names(tags.mark)
+  tags.draw(camera)
   gl.render(scene,camera)
  }
  gl.setAnimationLoop(renderTown)

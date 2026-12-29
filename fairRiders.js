@@ -41,10 +41,12 @@ export function fairRiders(anchors){
     const anchor=anchors[p.ride][p.seat]
     if(!guests.has(p.id))guests.set(p.id,seatedAvatar(p.look))
     const rider=guests.get(p.id)
+    rider.userData.nickname=p.name
     if(rider.parent!==anchor)anchor.add(rider)
     if(p.id===data.id)current=anchor
    }
   },
+  names(mark){for(const rider of guests.values())mark(rider,rider.userData.nickname,rider,2.04)},
   clock:now=>(synced?offset+now:Date.now())/1000,
   get seated(){return !!current},
   view(camera,dir){

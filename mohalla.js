@@ -1,3 +1,4 @@
+import {townBirds} from './townBirds.js'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import {mountains} from "./horizon.js"
 import {stage} from './magic.js'
@@ -84,13 +85,33 @@ export function buildTown(textured=true){
     box(ink,x+s*(w/2+.03),j+.64,z+side*d*.25,.12,1.46,1.3)
   }
  }
- box(0xb0ba66,0,-.45,0,240,.8,240)
- box(0xb19270,0,-.18,0,104,.36,104)
- for(const [, ,x,z] of places.slice(0,9))box(0xe2b779,x,.008,z,28,.016,28)
+ // Keep the old collision heights. Bake the surface colours and metre-scale UVs into one batch.
+ const surfaces=[]
+ function soil(c,x,y,z,w,h,d,round=false){
+  if(!textured)return (round?disc:box)(c,x,y,z,w,h,d)
+  const g=(round?shapes.disc:shapes.box).clone().scale(w,h,d).translate(x,y,z)
+  const {position:p,uv}=g.attributes,colors=new T.BufferAttribute(new Float32Array(p.count*3),3)
+  const tint=new T.Color(c)
+  for(let i=0;i<p.count;i++){
+   uv.setXY(i,p.getX(i)/12,p.getZ(i)/12)
+   colors.setXYZ(i,tint.r,tint.g,tint.b)
+  }
+  g.setAttribute('color',colors)
+  surfaces.push(g)
+ }
+ soil(0xb4b879,0,-.45,0,240,.8,240)
+ soil(0xe7c39c,0,-.18,0,104,.36,104)
+ for(const [, ,x,z] of places.slice(0,9))soil(0xffdfac,x,.008,z,28,.016,28)
  for(const i of [-17,17]){
-  box(0x796b61,i,.013,0,6,.02,103);box(0x796b61,0,.014,i,103,.02,6)
+  soil(0x988e83,i,.013,0,6,.02,103);soil(0x988e83,0,.014,i,103,.02,6)
+  for(const k of [-1,1]){
+   soil(0xc2a787,i+k*2.74,.024,0,.52,.002,103)
+   soil(0xc2a787,0,.026,i+k*2.74,103,.002,.52)
+  }
   for(let j=-48;j<50;j+=4){
-   box(cream,i,.03,j,.12,.02,1.8);box(cream,j,.03,i,1.8,.02,.12)
+   if(Math.abs(Math.abs(j)-17)<4)continue
+   const len=1.1+.48*Math.sin(j*7+i)
+   soil(0xdecda8,i,.03,j,.095,.01,len);soil(0xdecda8,j,.03,i,len,.01,.095)
   }
  }
  for(let i=-48;i<=48;i+=8)for(const s of [-1,1]){
@@ -103,7 +124,7 @@ export function buildTown(textured=true){
  for(const x of [-13,13])for(const z of [-46,-23,-11,11,23,46])tree(x,z)
  for(const z of [-13,13])for(const x of [-45,-24,24,45])tree(x,z)
  // Courtyard, fountain and radial paving
- disc(0xbb6250,0,.035,0,20,.035,20);disc(cream,0,.06,0,18,.025,18)
+ soil(0xcf8667,0,.035,0,20,.035,20,true);soil(0xffeac4,0,.06,0,18,.025,18,true)
  disc(blue,0,.36,0,6,.67,6);disc(0x5dd0d6,0,.71,0,5.6,.05,5.6)
  disc(cream,0,1.3,0,.7,2,.7);disc(blue,0,2.1,0,2.6,.36,2.6);ball(gold,0,2.6,0,.85,.85,.85)
  wall(0,0,6,6,2.9)
@@ -126,9 +147,9 @@ export function buildTown(textured=true){
  house(-34,-10,22,5,4.1,0xe69b47)
  for(let i=-43;i<=-25;i+=3)disc(cream,i,1.72,-6,.36,3.44,.36)
  box(red,-34,3.6,-6.5,22,.33,3.6)
- box(0xbd8050,-34,.035,1,17,.035,11)
+ soil(0xe3aa73,-34,.035,1,17,.035,11)
  box(cream,-34,.06,4,5,.025,.12)
- disc(0xbd8050,-34,.04,-34,22,.04,22)
+ soil(0xe3aa73,-34,.04,-34,22,.04,22,true)
  for(const r of [5,9])put(town,'ring',cream,-34,.09,-34,r,r,.9,0,0,Math.PI/2)
  for(const x of [-44,-24]){tree(x,-43);bench(x,-39)}
  // Rooftop with a continuous sloped approach from the south
@@ -212,10 +233,21 @@ export function buildTown(textured=true){
   put(carousel,'round',cream,x+.74*Math.cos(a),1.99,z-.74*Math.sin(a),.59,.92,.52,0,a)
   ball(cream,7+x*1.6,3.92,-39+z*1.6,.5,.5,.5)
  }
- box(0x91b857,-34,.033,34,27,.04,27)
+ soil(0xa9bc6f,-34,.033,34,27,.04,27)
  for(const x of [-44,-38,-30,-24])for(const z of [25,39]){tree(x,z);bench(x,z+2)}
  for(const [name,,x,z] of places.slice(0,9))signs.push([name,x,name==='Patang'?6.5:name==='Mela'?5.2:3.6,name==='Mela'?-22.5:z+7,5.6])
  if(textured){
+  const dust=!globalThis.document?.createElementNS?null:new T.TextureLoader().load('/assets/mohalla-dust.webp')
+  if(dust){
+   dust.colorSpace=T.SRGBColorSpace
+   dust.wrapS=dust.wrapT=T.RepeatWrapping
+   dust.anisotropy=4
+  }
+  const ground=new T.Mesh(mergeGeometries(surfaces),new T.MeshStandardMaterial({map:dust,vertexColors:true,roughness:1}))
+  ground.name='Dusty lanes'
+  ground.receiveShadow=true
+  town.add(ground)
+  surfaces.forEach(g=>g.dispose())
   const map=!globalThis.document?.createElementNS?null:new T.TextureLoader().load('/assets/mohalla-brick.webp')
   if(map){
    map.colorSpace=T.SRGBColorSpace
@@ -234,7 +266,8 @@ export function buildTown(textured=true){
   items.forEach(([m,c],i)=>{mesh.setMatrixAt(i,m);mesh.setColorAt(i,c)})
   mesh.castShadow=mesh.receiveShadow=true;parent.add(mesh)
  }
- return {town,walls,signs,...fair}
+ const birds=townBirds(town)
+ return {town,walls,signs,...fair,animate(t){fair.animate(t);birds(t)}}
 }
 export function floorAt(x,z){
  if(Math.abs(x-34)<9.5&&z>-43.5&&z<-26)return 4

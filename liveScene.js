@@ -69,7 +69,7 @@ function build(scene,a){
  const fromSky=([x,y,z])=>new T.Vector3(x/(.06*51),4+(y/.055-41)/40,z/(.11*54))
  const smoothRace=raceMotion()
  let first=true
- function frame(data,now,dt){
+ function frame(data,now,dt,mark){
   const {s,game,replay}=data
   const blend=first?1:1-Math.exp(-dt*11)
   first=false
@@ -162,11 +162,13 @@ function build(scene,a){
      rod(stick,.35,1,4.4,.58,s.toss?1.65:f?1.45:.15,f?3.25:4.1)
     }
    }
+   const seat=data.seats[i]
+   if(!seat.cpu)mark(b,seat.name,b,game==='fight'&&!s.bout.people[i].hp ? .72 : 2.38)
   }
  }
  return {frame,focus,radius,game:a.game,dispose:()=>dispose(root)}
 }
-export function liveScene(scene){
+export function liveScene(scene,mark=()=>{}){
  let data,received,model,key
  return {sync(a){
   const next=a&&[a.game,a.start,...a.seats.map(p=>p.look)].join(':')
@@ -174,7 +176,7 @@ export function liveScene(scene){
   data=a;received=performance.now()
  },draw(now,dt){
   if(!model)return null
-  model.frame(data,data.now+Math.min(600,now-received),dt)
+  model.frame(data,data.now+Math.min(600,now-received),dt,mark)
   return model
  }}
 }
