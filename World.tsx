@@ -1,3 +1,4 @@
+import {movement,runHold} from './worldMovement.js'
 import {pixelRatio} from './renderBudget'
 import {nearby} from './worldAudio.js'
 import {listener,stopReaction} from './reactions.js'
@@ -103,7 +104,9 @@ function explore(canvas,stick,report,paused,profile,update,run,jump,orbit,audio)
   keys.add(e.code)
  }
  const up=e=>keys.delete(e.code)
- const reset=()=>{keys.clear();stick.current=[0,0];drag=null}
+ const travel=movement()
+ const reset=()=>{keys.clear();stick.current=[0,0];drag=null;run.reset();jump.current=false;travel(0,0,yaw,false,false,false,false,true)}
+ document.addEventListener('visibilitychange',reset)
  const observer=new ResizeObserver(()=>{
   if(canvas.clientWidth&&canvas.clientHeight)resize()
  })
@@ -132,16 +135,17 @@ function explore(canvas,stick,report,paused,profile,update,run,jump,orbit,audio)
   const sz=stick.current[1]+key('KeyS','ArrowDown')-key('KeyW','ArrowUp')
   meal=advanceFood(meal,now)
   const serving=meal&&meal.phase!=='hold'
-  const speed=serving||riders.seated||orbit.current?0:Math.min(Math.hypot(sx,sz),1)*(run.current||keys.has('ShiftLeft')||keys.has('ShiftRight')?7.6:4.3)
+  const blocked=serving||riders.seated||orbit.current
+  const takeoff=!blocked&&jump.current&&height===0
+  const {speed,angle:a}=travel(sx,sz,yaw,run.active,keys.has('ShiftLeft')||keys.has('ShiftRight'),height>0,takeoff,blocked)
   if(speed>.2){
-   const a=yaw+Math.atan2(sx,sz)
    const x=pos.x+Math.sin(a)*dt*speed,z=pos.z+Math.cos(a)*dt*speed
    if(canStep(walls,x,pos.z,floorAt(pos.x,pos.z)))pos.x=x
    if(canStep(walls,pos.x,z,floorAt(pos.x,pos.z)))pos.z=z
 
-   player.rotation.y=a+Math.PI;step+=dt*11
+   player.rotation.y=a+Math.PI;step+=dt*(speed>4.3?15:11)
   }
-  if(!serving&&!riders.seated&&jump.current&&height===0)velocity=6.15
+  if(takeoff)velocity=6.15
   jump.current=false
   velocity-=15*dt;height=Math.max(0,height+velocity*dt)
   if(!height)velocity=0
@@ -225,6 +229,7 @@ function explore(canvas,stick,report,paused,profile,update,run,jump,orbit,audio)
   eat(){if(meal?.phase==='hold'){meal=advanceFood(meal,performance.now(),true);reset();player.rotation.y=Math.PI;height=velocity=0;next=0}},
   dispose(){
   audio.street(null);festival.dispose();net.close();crowd.dispose();gl.setAnimationLoop(null)
+  document.removeEventListener('visibilitychange',reset)
   observer.disconnect();window.removeEventListener('resize',reset);window.removeEventListener('keydown',down)
   window.removeEventListener('keyup',up);window.removeEventListener('blur',reset)
   scene.traverse((m:any)=>{m.geometry?.dispose();m.material?.map?.dispose();m.material?.dispose();if(m.isInstancedMesh)m.dispose()})
@@ -256,8 +261,10 @@ function Town({profile,audio}){
  const [watch,setWatch]=useState(false)
  function focus(v){orbit.current=v;setWatch(v)}
  useEffect(()=>{if(!state.arena)focus(false)},[state.arena?.game])
- const run=useRef(false),jump=useRef(false)
+ const jump=useRef(false)
  const [fast,change]=useState(false)
+ const [run]=useState(()=>runHold(change))
+ const releaseRun=e=>run.release(e.pointerId)
  const view=useRef(null),world=useRef(null),stick=useRef([0,0]),paused=useRef(false)
  const [open,show]=useState(false),[failed,fail]=useState(false)
  const [{x,z,yaw,nav,food,magic},report]=useState<any>({x:0,z:9,yaw:0,nav:null})
@@ -326,7 +333,15 @@ function Town({profile,audio}){
  <button aria-label="Clear route" onClick={()=>world.current.navigate(-1)}>×</button></div>}
  <button className="stick" aria-label="Drag to walk" onPointerDown={e=>{e.currentTarget.setPointerCapture(e.pointerId);move(e)}} onPointerMove={move}
  onLostPointerCapture={e=>{stick.current=[0,0];e.currentTarget.firstChild.style.transform='none'}}><i/></button>
- <div className="actions"><button aria-pressed={fast} onClick={()=>{run.current=!run.current;change(run.current)}}>{fast?'Running':'Run'}</button><button onClick={()=>jump.current=true}>Jump</button></div>
+ <div className="actions" onContextMenu={e=>e.preventDefault()}>
+  <button aria-label="Hold to run" aria-pressed={fast}
+   onPointerDown={e=>{if(e.button!==0)return;e.preventDefault();e.currentTarget.setPointerCapture(e.pointerId);run.press(e.pointerId)}}
+   onPointerUp={releaseRun} onPointerCancel={releaseRun} onLostPointerCapture={releaseRun}
+   onKeyDown={e=>{if(e.key==='Enter'){e.preventDefault();run.press('enter')}}}
+   onKeyUp={e=>{if(e.key==='Enter')run.release('enter')}} onBlur={()=>run.release('enter')}>{fast?'Running':'Run'}</button>
+  <button onPointerDown={e=>{if(e.button===0){e.preventDefault();jump.current=true}}}
+   onClick={e=>{if(e.detail===0)jump.current=true}}>Jump</button>
+ </div>
  {(food||(fair&&!riding))&&<FoodPanel stall={counterAt(x,z)} meal={food} order={item=>world.current.order(item)} eat={()=>world.current.eat()}/>}
  {magic?<div className="hint">Jaadu Show · {muted?"Sound off":"Live"}</div>:food?null:fair?<RidePanel state={state} act={cmd=>world.current?.act(cmd)}/>:state.arena?<ArenaPanel x={x} z={z} key={state.arena.game} match={state.arena} watch={watch} setWatch={focus} act={cmd=>world.current?.act(cmd)}/>:<div className="hint">{state.arenaError?'Match reconnecting…':'Walk to a game zone to watch or play'}</div>}
  {open&&<div className="veil"><div className="atlas guideMap" role="dialog" aria-label="Town map">

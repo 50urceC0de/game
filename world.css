@@ -90,3 +90,5 @@
 .arrival .portraits svg{height:clamp(44px,9cqh,78px);margin-bottom:3px}
 .arrival .portraits image,.fighters image{clip-path:inset(0 round 10px)}
 .world .magicRoute{width:100%;padding:9px 4px;margin-top:8px;color:#ffda79;background:#49234b}
+.world .actions button,.world .stick{touch-action:none;-webkit-touch-callout:none;user-select:none}
+.world .actions button:first-child{min-width:86px}
