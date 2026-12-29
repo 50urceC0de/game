@@ -10,7 +10,7 @@
 .hub .primary{color:#37290e;background:#ffb534;box-shadow:0 4px #bf6120}
 .hub button:not(:disabled):active{transform:translateY(2px)}
 .welcome{text-align:center;color:#ffefd2;width:min(92cqw,440px)}
-.welcome h1{font:1000 clamp(54px,10cqw,93px)/.93 Georgia,serif;color:#fff2cd;letter-spacing:-.065em;margin:18px 0 44px;text-shadow:0 5px #103544,0 10px 25px #102e38aa}
+.welcome .brandTitle{font:1000 clamp(54px,10cqw,93px)/.93 Georgia,serif;color:#fff2cd;letter-spacing:-.065em;margin:18px 0 44px;text-shadow:0 5px #103544,0 10px 25px #102e38aa}
 .welcome em{color:#ffc151}
 .kicker{font-size:11px;font-weight:800;letter-spacing:3px}
 .welcome button{max-width:315px;margin:13px auto;border:1px solid #fff1c940;box-shadow:0 5px #102c32}
@@ -42,7 +42,7 @@
 .wheel button{scroll-snap-align:center;display:flex;align-items:center;gap:18px;padding:0 11%;background:transparent;color:#173940;height:var(--row);width:100%;font-size:clamp(18px,5cqw,24px);transform:scale(.82);opacity:.64;transition:transform .15s,opacity .15s}
 .wheel button[aria-selected=true]{transform:none;opacity:1}
 .wheel svg{width:46px}
-@container game (max-height:540px) and (min-width:600px){.shell{padding:13px 0 21px}.sheet{padding:14px 23px}.sheet h2{font-size:26px;margin:5px 0}.welcome h1{font-size:60px;margin:9px 0 18px}.hubbar span{display:none}.hub .primary,.hub .secondary{padding:9px 13px}.sheet label{margin:8px 0}.gear select,.sheet select,.sheet input{padding:8px}.sheet p{margin-top:9px}.badge{width:72px}}
+@container game (max-height:540px) and (min-width:600px){.shell{padding:13px 0 21px}.sheet{padding:14px 23px}.sheet h2{font-size:26px;margin:5px 0}.welcome .brandTitle{font-size:60px;margin:9px 0 18px}.hubbar span{display:none}.hub .primary,.hub .secondary{padding:9px 13px}.sheet label{margin:8px 0}.gear select,.sheet select,.sheet input{padding:8px}.sheet p{margin-top:9px}.badge{width:72px}}
 .preview,.progress{display:flex;align-items:center;gap:12px}
 .sample{width:62px;height:62px;border-radius:18px;padding:3px;box-shadow:inset 0 2px 5px #52250023}
 .sample svg{filter:drop-shadow(0 3px 2px #41281133)}
@@ -59,7 +59,7 @@
 .hub :focus-visible{outline:3px solid #00867f;outline-offset:2px}
 @container game (max-width:370px){.sheet{padding:14px}.roomcode button{padding:10px 7px}.wheel button{padding:0 6%}.swatches{gap:1px}}
 @container game (max-height:350px){
- .welcome h1{font-size:45px;margin:8px 0}
+ .welcome .brandTitle{font-size:45px;margin:8px 0}
  .welcome button,.welcome .primary{padding:9px;margin:8px auto}
  .sheet{padding:8px 14px}
  .dial{--row:42px;margin-bottom:3px}

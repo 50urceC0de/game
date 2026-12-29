@@ -26,11 +26,13 @@ createServer(async (req, res) => {
     return (path === "/api/world" ? world : handler)(req, res);
   }
   try {
-    if (path !== "/" && !/^\/assets\/[\w.-]+$/.test(path)) throw Error();
+    if (path !== "/" && !/^\/(?:favicon\.ico|icon-(?:96|180|192|512)\.png)$/.test(path) && !/^\/assets\/[\w.-]+$/.test(path)) throw Error();
     res.setHeader(
       "Content-Type",
       path === "/"
         ? "text/html; charset=utf-8"
+        : path.endsWith(".ico") ? "image/x-icon"
+        : path.endsWith(".json") ? "application/manifest+json"
         : path.endsWith(".png") ? "image/png"
         : path.endsWith(".mp3") ? "audio/mpeg"
         : path.endsWith(".webp")
