@@ -48,3 +48,6 @@ main.match.duel:has(.fightLobby){touch-action:pan-y}
 .duel .fightLobby .go{width:100%}
 .duel .fightLobby button:disabled{opacity:.55}
 .duel .gear .swatches button{padding:3px}
+.duelKeys,.duelKeys button,.duelStick{touch-action:none;-webkit-touch-callout:none;user-select:none}
+.comboGuide{position:absolute;bottom:calc(6% + 215px);right:3%;background:#101823cb;color:#ffe092;font:700 11px system-ui;padding:5px 8px;border-radius:8px;white-space:pre;pointer-events:none}
+@media(max-height:480px){.comboGuide{bottom:calc(6% + 177px);font-size:10px}}

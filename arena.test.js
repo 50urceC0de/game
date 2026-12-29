@@ -145,3 +145,17 @@ test('expired visitors do not leave CPU fillers in multiplayer',async()=>{
  a=await advanceArena(a,'cycle',user(3),null,23000)
  assert.equal(a.seats.filter(p=>p.cpu).length,1)
 })
+
+test('world fighter retains two taps through a same-time poll and ignores replay',async()=>{
+ let a,t=100000
+ const run=async(i,op,seq,attacks)=>{a=await advanceArena(a,'fight',user(i),{game:'fight',round:a?.start,op,seq,attacks},t)}
+ await run(0,'join',1);await run(1,'join',2)
+ t=a.start
+ await run(0,'punch',3,['punch','kick'])
+ await run(0,'punch',3,['punch','kick'])
+ assert.deepEqual(a.s.bout.people[0].buffer,['punch','kick'])
+ t+=400
+ await run(1,'block',4)
+ assert.equal(a.s.bout.people[0].action,'leap')
+ assert.equal(a.s.bout.people[0].buffer.length,0)
+})

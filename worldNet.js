@@ -3,6 +3,7 @@ export function connectWorld(profile,onUpdate){
  const token=crypto.randomUUID()
  let sleeping=false,active=false,seq=0,inFlight=false
  const actions=[]
+ let locked=0
  let cached=null
  let position={x:0,z:9,a:0,j:0},closed=false,timer,errors=0,last='',idle=0
  const payload=()=>JSON.stringify({...profile,...position,token,replayAt:cached?.arena?.replay?.at,command:actions[0]})
@@ -13,6 +14,7 @@ export function connectWorld(profile,onUpdate){
   if(closed||inFlight)return
   inFlight=true; sleeping=false
   const start=performance.now(),body=payload()
+  locked=actions[0]?.seq||0
   try{
    const r=await fetch('/api/world',{method:'POST',headers:{'Content-Type':'application/json'},body,signal:AbortSignal.timeout(8500)})
    if(!r.ok)throw Error()
@@ -52,8 +54,13 @@ export function connectWorld(profile,onUpdate){
  tick()
  return {act(cmd){
   if(closed)return
-  if(cmd.op==='leave')actions.splice(inFlight?1:0)
-  else if(cmd.game==='fight'&&['move','block'].includes(cmd.op)&&actions.length>Number(inFlight)&&['move','block'].includes(actions.at(-1).op))actions.pop()
+  const tail=actions.at(-1)
+  if(cmd.game==='fight'&&Array.isArray(cmd.attacks)&&tail?.game==='fight'&&Array.isArray(tail.attacks)&&tail.round===cmd.round&&tail.seq!==locked){
+   cmd={...cmd,attacks:[...tail.attacks,...cmd.attacks].slice(0,5)}
+   actions.pop()
+  }
+  if(cmd.op==='leave')actions.splice(actions[0]?.seq===locked?1:0)
+  else if(!cmd.attacks&&cmd.game==='fight'&&['move','block'].includes(cmd.op)&&actions.length>Number(inFlight)&&['move','block'].includes(actions.at(-1).op))actions.pop()
   else if(actions.length>=5)return
   actions.push({...cmd,seq:++seq})
   if(!inFlight){clearTimeout(timer);tick()}

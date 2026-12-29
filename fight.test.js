@@ -73,3 +73,24 @@ test('remote human controls are independent of CPU and host movement',()=>{
  tick(g,10,{seats:{0:{x:1},2:{x:-1}}})
  assert.ok(g.people[0].x>0&&g.people[2].x<0)
 })
+
+test('two taps in one frame chain once even with a held guard',()=>{
+ for(const [keys,move] of [[['punch','punch'],'power'],[['kick','kick'],'spin'],[['punch','kick'],'leap']]){
+  const g=duel(),seats={0:{attacks:keys,block:true},1:{}}
+  tick(g,1,{seats})
+  assert.equal(g.people[0].action,keys[0])
+  tick(g,keys[0]==='kick'?37:24,{seats})
+  assert.equal(g.people[0].action,move)
+  tick(g,55,{seats})
+  assert.ok(g.people[0].block)
+  assert.equal(g.people[0].buffer.length,0)
+  assert.equal(g.people[1].hp,100-(keys[0]==='kick'?21:12)-({power:25,spin:27,leap:23})[move])
+ }
+})
+test('three simultaneous escape taps free a pinned player',()=>{
+ const g=duel(),seats={0:{attack:'grab'},1:{}}
+ tick(g,16,{seats})
+ seats[1].attacks=['escape','escape','escape']
+ tick(g,1,{seats})
+ assert.equal(g.people[1].heldBy,-1)
+})

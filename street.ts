@@ -61,17 +61,21 @@ function model(scene,p){
   const a=m?Math.sin(Math.PI*.5*Math.min(p.age/m.hit||0,1,(m.total-p.age)/(m.total-m.hit))):0
   const grip=p.holding>=0?1:p.action==='grab'?a:0
   const struggle=p.heldBy>=0?Math.sin(t*19)*.21:0
-  const kick=p.action==='kick'?a:0,punch=p.action==='punch'?a:0,duck=p.action==='dodge'?Math.sin(p.age*7):0
+  const spin=p.action==='spin',power=p.action==='power',leap=p.action==='leap'
+  const kick=spin||leap||p.action==='kick'?a:0,punch=power||p.action==='punch'?a:0,duck=p.action==='dodge'?Math.sin(p.age*7):0
+  if(spin)root.rotation.y+=2*Math.PI*Math.min(1,p.age/m.hit)
+  if(leap)root.position.y+=.4*Math.sin(Math.PI*p.age/m.total)
+  if(power)root.translateZ(.24*a)
   const stride=Math.sin(p.stride)*p.walk
   body.position.y=.891+breath-.18*duck-.76*down+.023*Math.abs(stride)
   body.rotation.x=-down*1.56
-  chest.rotation.set(.14+.18*duck-.35*kick-p.stun*2,-.34+.94*punch+.34*grip+struggle,.12*kick)
+  chest.rotation.set(.14+.18*duck-.35*kick-p.stun*2,-.34+(power?-1.2:.94)*punch+.34*grip+struggle,.12*kick)
   head.rotation.y=-chest.rotation.y
   for(const {side,arm,fore,thigh,shin} of limbs){
-   const jab=side===-1?punch:0,k=side===1?kick:0
+   const jab=side===(power?1:-1)?punch:0,k=side===1?kick:0
    arm.rotation.set(-.66-.74*grip+struggle-jab*1.02-(p.block?.47:0)+stride*side*.19+down*.67,0,side*(.19+.35*kick))
    fore.rotation.x=-1.68+1.29*grip+1.58*jab-(p.block?.35:0)+down*1.49
-   thigh.rotation.set(-.29+side*(.21+stride*.56)-1.47*k,0,side*(.19-.16*k))
+   thigh.rotation.set(-.29+side*(.21+stride*.56)-1.47*k,0,side*(.19-.16*k)+(spin?.65*k:0))
    shin.rotation.x=.44+Math.max(0,-stride*side)*.5-.39*k-.39*down
   }
  }
@@ -124,13 +128,14 @@ function street(scene){
  bake(set)
 }
 export function view(canvas,g,seat=0){
- const gl=new T.WebGLRenderer({canvas,antialias:true})
- gl.setPixelRatio(pixelRatio(1.5));gl.shadowMap.enabled=true
+ const mobile=matchMedia("(pointer:coarse)").matches
+ const gl=new T.WebGLRenderer({canvas,antialias:!mobile})
+ gl.setPixelRatio(pixelRatio(mobile?1.25:1.5));gl.shadowMap.enabled=true
  const scene=new T.Scene(),cam=new T.PerspectiveCamera(46,2,.05,75)
  scene.background=new T.Color(0xffdeb4);scene.fog=new T.FogExp2(0xffdaa9,.06)
  scene.add(new T.HemisphereLight(0xfff7ed,0xaa8c86,1.62))
  const sun=new T.DirectionalLight(0xffe4b8,2.65)
- sun.position.set(-5,12,-6);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024)
+ sun.position.set(-5,12,-6);sun.castShadow=true;sun.shadow.mapSize.setScalar(mobile?512:1024)
  Object.assign(sun.shadow.camera,{left:-11,right:11,top:11,bottom:-11,far:40})
  sun.shadow.normalBias=.018;scene.add(sun)
  street(scene)
@@ -155,6 +160,6 @@ export function view(canvas,g,seat=0){
  }
  return {draw,dispose(){
   scene.traverse((o:any)=>{o.geometry?.dispose();o.material?.map?.dispose();o.material?.dispose()})
-  gl.dispose()
+  sun.shadow.dispose();gl.dispose()
  }}
 }

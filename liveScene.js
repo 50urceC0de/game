@@ -114,8 +114,8 @@ function build(scene,a){
     pose(q.stride,q.walk*4)
     b.rotation.x=q.hp?0:1.45
     const arm=b.children.at(-1),leg=b.children.at(-2)
-    if(q.action==='punch'||q.action==='grab'||q.block)arm.rotation.x=1.45
-    if(q.action==='kick')leg.rotation.x=1.3
+    if(q.action==='punch'||q.action==='power'||q.action==='grab'||q.block)arm.rotation.x=1.45
+    if(['kick','spin','leap'].includes(q.action))leg.rotation.x=1.3
     focus.x+=q.x/s.n;focus.z+=q.z/s.n
    }
    if(game==='gilli'){

@@ -108,3 +108,34 @@ export function listener(play=reactTo){
   if(delay>=-1000&&delay<=1500)play(line.event,name,Math.max(0,delay))
  }
 }
+
+// Share the context unlocked on the first gesture, including mobile Safari.
+let beat
+export function boutMusic(){
+ let loop,gain,requested=false,check=0
+ function stop(){
+  loop?.stop();loop?.disconnect();gain?.disconnect()
+  loop=gain=null
+ }
+ function update(g,started,now){
+  if(!started||g.winner!==null||document.hidden||muted()){stop();return}
+  if(!ctx||now<check)return
+  check=now+100
+  if(!beat&&!requested){
+   requested=true
+   fetch('/assets/duel-beat.mp3').then(r=>r.arrayBuffer()).then(b=>ctx.decodeAudioData(b))
+    .then(b=>{beat=b}).catch(()=>{requested=false;check=performance.now()+10000})
+  }
+  if(!beat)return
+  if(!loop){
+   loop=ctx.createBufferSource();loop.buffer=beat;loop.loop=true
+   gain=ctx.createGain();gain.gain.value=0
+   loop.connect(gain);gain.connect(ctx.destination);loop.start()
+  }
+  const danger=g.people.some(p=>p.hp>0&&p.hp<=25)
+  gain.gain.setTargetAtTime(now<until?.045:danger?.19:.125,ctx.currentTime,.12)
+  loop.playbackRate.setTargetAtTime(danger?1.085:1,ctx.currentTime,.35)
+ }
+ document.addEventListener('visibilitychange',stop)
+ return {update,close(){stop();document.removeEventListener('visibilitychange',stop)}}
+}

@@ -51,9 +51,9 @@ export default function WorldMatch({a,act,retry}){
  const roster=seat+":"+seats.map(p=>p.look).join(',')
  const exit=()=>send('leave')
  const net=useRef<any>({world:true,seat}).current
- net.seat=seat;net.latest=s.bout
+ net.seat=seat;net.latest=s.bout;net.started=now>=start
  net.slots=seats.map(p=>({asset:p.look}))
- net.send=(_,data)=>send(data.attack||(data.block?'block':'move'),{x:data.x,z:data.z,block:data.block})
+ net.send=(_,data)=>send(data.attack||(data.block?'block':'move'),{x:data.x,z:data.z,block:data.block,attacks:data.attacks})
  const status=retry?'Reconnecting…':result|| (now<start?'Starts in '+Math.ceil((start-now)/1000)+'s':game==='kite'?'Roof '+(s.players[seat].roof+1):games[game])
  return <main className={'match worldMatch'+(game==='fight'?' duel':'')}>
  <header><b>{status}</b><span>{seats.filter(p=>!p.cpu).length} online{seats.some(p=>p.cpu)?' + 1 CPU':''}</span><ReactionToggle/><button onClick={exit}>Leave</button></header>

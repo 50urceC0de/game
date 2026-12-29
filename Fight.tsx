@@ -1,12 +1,12 @@
 import {listener} from './reactions.js'
 import {matchAudio} from './matchAudio.js'
 import {ReactionToggle} from './ReactionToggle'
-import {observer,stopReaction} from './reactions'
+import {boutMusic,stopReaction} from './reactions'
 import {Shell,Gear,useGear} from './Hub'
 import {fighters} from './gear'
 import {connect} from './fightNet'
 import React,{useEffect,useRef,useState} from 'react'
-import {match,step} from './fight.js'
+import {match,step,moves} from './fight.js'
 import {view} from './street'
 import './fight.css'
 
@@ -18,7 +18,8 @@ function point(e){
 export function Bout({size,exit,again,net,asset}){
  const canvas=useRef(null),[g]=useState(()=>net?.world?structuredClone(net.latest):match(size))
  const seat=net?.seat||0,team=g.people[seat].team
- const input=useRef({x:0,z:0,attack:'',block:false,orbit:0,drag:null}).current
+ const input=useRef({x:0,z:0,attacks:[] as string[],block:false,orbit:0,drag:null}).current
+ const tap=(key:string)=>{if(input.attacks.length<5)input.attacks.push(key)}
  const [,render]=useState(0)
  const [results,showResults]=useState(false)
  useEffect(()=>{
@@ -30,42 +31,54 @@ export function Bout({size,exit,again,net,asset}){
   }
   for(const p of g.people)p.asset=net?net.slots[p.i]?.asset:p.i===0?asset:undefined
   const scene=view(canvas.current,g,seat)
-  const sound=observer('fight'),hear=listener()
+  const music=boutMusic(),hear=listener()
   const shared:any={game:'fight',bout:g}
-  if(net&&!net.world&&!seat)matchAudio(shared,Date.now(),false,180)
-  let sent=0,ended=0
+  if(!net||(!net.world&&!seat))matchAudio(shared,Date.now(),false,180)
+  let sent=0,ended=0,prior=null,lastSnapshot=null
   let id,last=performance.now(),angle=(team?0:Math.PI)-.72,update=0
   const keys=new Set<string>()
   const down=e=>{
    if(e.repeat)return
    keys.add(e.code)
    if(['KeyJ','KeyK','KeyG','KeyE','Space'].includes(e.code)){
-    e.preventDefault();input.attack=({KeyJ:'punch',KeyK:'kick',KeyG:'grab',KeyE:'escape',Space:'dodge'})[e.code]
+    e.preventDefault();tap(({KeyJ:'punch',KeyK:'kick',KeyG:'grab',KeyE:'escape',Space:'dodge'})[e.code])
    }
   }
   const up=e=>keys.delete(e.code)
-  const clear=()=>{keys.clear();input.x=input.z=0;input.block=false;input.drag=null}
+  const clear=()=>{keys.clear();input.attacks.length=0;input.x=input.z=0;input.block=false;input.drag=null}
   function frame(now){
    const dt=Math.min(.1,(now-last)/1000);last=now
    const x=input.x+Number(keys.has('KeyD'))-Number(keys.has('KeyA'))
    const y=input.z+Number(keys.has('KeyW'))-Number(keys.has('KeyS'))
-   const data={attack:input.attack,block:input.block||keys.has('KeyL'),x:y*Math.sin(angle)-x*Math.cos(angle),z:y*Math.cos(angle)+x*Math.sin(angle)}
+   const attacks=input.attacks.splice(0)
+   const data={attacks,attack:attacks[0],block:input.block||keys.has('KeyL'),x:y*Math.sin(angle)-x*Math.cos(angle),z:y*Math.cos(angle)+x*Math.sin(angle)}
    const n=Math.max(1,Math.ceil(dt*60))
    if(!net){
     for(let i=0;i<n;i++)step(g,data,dt/n)
    }else if(seat||net.world){
-    if(net.latest){
+    if(net.latest&&net.latest!==lastSnapshot){
+     lastSnapshot=net.latest
      net.latest.people.forEach((p,i)=>{
       const actor=g.people[i],{x,z,yaw}=actor
       Object.assign(actor,p)
-      if(!net.world)return
-      const mix=1-Math.exp(-dt*18)
+      actor.x=x;actor.z=z;actor.yaw=yaw
+     })
+     g.winner=net.latest.winner;g.impact=net.latest.impact
+    }else{
+     g.impact=Math.max(0,g.impact-dt)
+     for(const actor of g.people){
+      if(actor.action)actor.age=Math.min(moves[actor.action].total,actor.age+dt)
+      actor.stride+=actor.walk*dt*10
+     }
+    }
+    net.latest?.people.forEach((p,i)=>{
+      const actor=g.people[i],{x,z,yaw}=actor
+      const mix=1-Math.exp(-dt*(net.world?16:30))
       actor.x=x+(p.x-x)*mix;actor.z=z+(p.z-z)*mix
       actor.yaw=yaw+Math.atan2(Math.sin(p.yaw-yaw),Math.cos(p.yaw-yaw))*mix
      })
-     g.winner=net.latest.winner;g.impact=net.latest.impact
-    }
-    if(data.attack||now-sent>(net.world?180:35)){net.send(0,{...data,order:g.changed?g.order:undefined});sent=now}
+    const changed=!prior||prior.block!==data.block||Math.hypot(prior.x-data.x,prior.z-data.z)>.22
+    if(data.attack||changed||now-sent>(net.world?150:35)){net.send(0,{...data,order:g.changed?g.order:undefined});sent=now;prior=data}
    }else{
     const seats={0:{...data,order:g.changed?g.order:undefined}}
     for(const id of net.players){
@@ -80,8 +93,9 @@ export function Bout({size,exit,again,net,asset}){
      sent=now
     }
    }
-   if(!net)sound({hp:g.people[seat].hp,win:g.winner===team})
-   else if(!net.world){
+   music.update(g,!net?.world||net.started,now)
+   if(!net)matchAudio(shared,Date.now(),false,40)
+   if(!net?.world){
     const packet=seat?net.latest:shared
     hear(packet?.dialogue,seat?packet?.sentAt:Date.now())
    }
@@ -89,7 +103,7 @@ export function Bout({size,exit,again,net,asset}){
     if(!ended)ended=now
     if(now-ended>1450)showResults(true)
    }
-   input.attack=''
+
    angle=scene.draw(now/1000,dt,input.orbit)??angle
    if(!input.drag)input.orbit*=Math.exp(-dt*3)
    if(now-update>70){render(v=>v+1);update=now}
@@ -97,7 +111,7 @@ export function Bout({size,exit,again,net,asset}){
   }
   id=requestAnimationFrame(frame)
   window.addEventListener('keydown',down);window.addEventListener('keyup',up);window.addEventListener('blur',clear)
-  return ()=>{stopReaction();cancelAnimationFrame(id);scene.dispose();window.removeEventListener('keydown',down);window.removeEventListener('keyup',up);window.removeEventListener('blur',clear)}
+  return ()=>{music.close();stopReaction();cancelAnimationFrame(id);scene.dispose();window.removeEventListener('keydown',down);window.removeEventListener('keyup',up);window.removeEventListener('blur',clear)}
  },[])
  const me=g.people[seat],watch=me.hp?me:g.people.find(p=>p.team===team&&p.hp)||me
  function stick(e){
@@ -119,8 +133,9 @@ export function Bout({size,exit,again,net,asset}){
  {g.winner===null&&me.hp>0&&<>
  <div className="duelStick" onPointerDown={e=>{capture(e);stick(e)}} onPointerMove={stick} onLostPointerCapture={()=>{input.x=input.z=0}}>
  <i style={{transform:'translate('+input.x*32+'px,'+(-input.z*32)+'px)'}}/></div>
+ <div className="comboGuide">{({power:'POWER PUNCH',spin:'SPIN KICK',leap:'FLYING KICK'})[me.action]||'P P · Power   /   K K · Spin   /   P K · Fly'}</div>
  <div className="duelKeys">{['punch','kick','dodge','block',me.heldBy>=0?'escape':'grab'].map(a=>
- <button key={a} onPointerDown={e=>{capture(e);if(a==='block')input.block=true;else input.attack=a}}
+ <button key={a} onPointerDown={e=>{capture(e);if(a==='block')input.block=true;else tap(a)}}
  onLostPointerCapture={()=>{if(a==='block')input.block=false}}>{a}</button>)}</div>
  {me.heldBy>=0&&<div className="gripHint">Escape × {3-me.escapes}</div>}
  {size>1&&(!net||seat===net.captain)&&<div className="duelOrders">{['Auto','Follow','Guard','Focus'].map(o=><button key={o} className={g.order===o?'on':''} onClick={()=>{g.order=o;g.changed=true}}>{o}</button>)}</div>}
@@ -162,7 +177,7 @@ export default function Fight({FullScreen}){
  {online?<><input placeholder="Online nickname" maxLength={18} value={name} onChange={e=>{N(e.target.value);localStorage.nickname=e.target.value}}/>
  <button className="primary" disabled={busy} onClick={enter}>{busy?'Connecting…':code?'Join team':'Create room'}</button></>:
  <><Gear game="fight" asset={asset} select={select}/><button className="primary" onClick={()=>set(1)}>Play</button></>}
- <p>Left stick to move · Drag to look · Tap Escape 3 times to break a grab.</p>
+ <p>Punch ×2 = Power · Kick ×2 = Spin · Punch + Kick = Flying kick · Drag to look · Tap Escape 3 times to break a grab.</p>
  {err&&<p>{err}</p>}</div></Shell>
  return <main className="match duel">
  <header>{room&&<>

@@ -1,3 +1,4 @@
+import {strikes} from './fight.js'
 const token=localStorage.guest
 async function request(body){
  const res=await fetch('/api/room',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...body,token}),signal:AbortSignal.timeout(12000)})
@@ -17,6 +18,7 @@ export async function connect(options,update,report){
   queue=res.catch(()=>{})
   return res
  }
+ let history=[],tapId=0
  let relayTimer,outgoing=null,sequence=0,received={}
  async function relay(){
   if(closed)return
@@ -55,10 +57,17 @@ export async function connect(options,update,report){
    }catch{report('Microphone unavailable. Check site permissions.')}
   },
   send(to,payload){
+   if(seat){
+    const now=performance.now()
+    history=history.filter(x=>now-x.time<950)
+    for(const key of strikes(payload.attacks))history.push({key,id:++tapId,time:now})
+    history=history.slice(-5)
+    payload={...payload,taps:history.map(({key,id})=>({key,id}))}
+   }
    const ch=channels.get(to)
    if(ch?.readyState==='open'){
     if(ch.bufferedAmount<60000)ch.send(JSON.stringify({...payload,round:net.round}))
-   }else outgoing={...payload,attack:payload.attack||outgoing?.attack,round:net.round,seq:++sequence}
+   }else outgoing={...payload,round:net.round,seq:++sequence}
   },
   close(){
    if(closed)return
@@ -82,8 +91,16 @@ export async function connect(options,update,report){
     if(m.round!==net.round)return
     if(seat===0){
      const old=net.inputs[to]
+     let lastTap=old?.lastTap||0
+     const attacks=old?.attacks||[]
+     if(Array.isArray(m.taps)){
+      for(const t of m.taps.slice(-5)){
+       if(!Number.isSafeInteger(t?.id)||t.id<=lastTap)continue
+       lastTap=t.id;attacks.push(...strikes([t.key]))
+      }
+     }else attacks.push(...strikes([m.attack]))
      net.inputs[to]={x:Number.isFinite(m.x)?Math.max(-1,Math.min(1,m.x)):0,z:Number.isFinite(m.z)?Math.max(-1,Math.min(1,m.z)):0,
-      block:!!m.block,attack:['punch','kick','grab','dodge','escape'].includes(m.attack)?m.attack:old?.attack,
+      block:!!m.block,attacks:attacks.slice(0,5),lastTap,
       order:['Auto','Guard','Focus','Follow'].includes(m.order)?m.order:undefined,stamp:performance.now()}
     }else if(m.state?.people?.length===n*2)net.latest=m.state
  }
@@ -128,7 +145,7 @@ export async function connect(options,update,report){
  net.listen=()=>{for(const p of peers.values())p.audio?.play().catch(()=>{})}
  function accept(data){
   if(closed||data.rev<last.rev)return
-  if(data.round!==last.round){net.latest=null;net.inputs={};net.round=data.round;outgoing=null;received={}}
+  if(data.round!==last.round){history=[];net.latest=null;net.inputs={};net.round=data.round;outgoing=null;received={}}
   last=data;net.slots=data.slots;net.setup=data.setup;net.captain=data.captain
   net.players=data.slots.flatMap((p,i)=>p&&i!==seat&&(!seat||!i)?[i]:[])
   for(const p of peers.values())if(p.peer!==last.slots[p.to]?.session)drop(p)

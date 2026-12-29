@@ -82,3 +82,12 @@ test('spectators hear their own venue, Mela hears rides and food instead',()=>{
  assert.deepEqual(local.line,guest.line)
  assert.equal(nearby(state,p,false,true),null)
 })
+
+test('fight commentary matches a guard, combo and low health',()=>{
+ for(const [hp,event] of [[98,'guarded'],[73,'combo'],[20,'danger']]){
+  const s={game:'fight',bout:{people:[{hp:100},{hp:100}],winner:null}}
+  matchAudio(s,10);s.bout.people[1].hp=hp;matchAudio(s,100)
+  assert.equal(s.dialogue.event,event)
+  assert.ok(clips[event].includes(s.dialogue.name))
+ }
+})

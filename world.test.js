@@ -67,3 +67,27 @@ test('retries keep session, opponent snapshot and queued input until acknowledge
   for(const [k,d] of saved)if(d)Object.defineProperty(globalThis,k,d);else delete globalThis[k]
  }
 })
+
+test('fight batches retain ordered taps and latest stick while request is busy',async()=>{
+ const {connectWorld}=await import('./worldNet.js')
+ const saved=new Map(['window','document','fetch'].map(k=>[k,Object.getOwnPropertyDescriptor(globalThis,k)]))
+ const bus=new EventTarget(),sent=[]
+ let net
+ try{
+  globalThis.window=globalThis.document=bus
+  globalThis.fetch=async(url,{body})=>{
+   sent.push(JSON.parse(body).command)
+   return {ok:true,json:async()=>({peers:[],arena:{seat:0}})}
+  }
+  net=connectWorld({name:'Player',look:4},()=>{})
+  for(const op of ['punch','kick','block'])net.act({game:'fight',round:5,op,attacks:op==='block'?[]:[op],block:op==='block',x:op==='block'?1:0})
+  await new Promise(resolve=>setImmediate(resolve))
+  bus.dispatchEvent(new Event('online'))
+  assert.deepEqual(sent[1].attacks,['punch','kick'])
+  assert.equal(sent[1].block,true)
+  assert.equal(sent[1].x,1)
+ }finally{
+  net?.close()
+  for(const [k,d] of saved)if(d)Object.defineProperty(globalThis,k,d);else delete globalThis[k]
+ }
+})

@@ -62,6 +62,11 @@ const panic=[
  'you-promised-my-son-free-robux_qKzNKvZ',
 ]
 export const clips={
+ opening:['jaihind-dosto-hindustani-bhau','indian-crowd-screaming'],
+ combo:['good-shot-bhaiya','wow-beautiful','are-baap-re-yaad-aya','indian-chappal-attack-scream-sound-byte'],
+ guarded:['aayein-meme','indian-guy-meme-laugh','shakal-dekhi-hai-gian'],
+ danger:['gote-gale-mein-indian-reaction','beta-help-me-indian','please-leave-me-alone-indian'],
+ knockout:['indian-crowd-screaming','good-shot-bhaiya','indian-guy-laughing'],
  ride:['indian-crowd-screaming','wow-beautiful','indian-guy-laughing','honey-singh-ab-tayyari-ho-gayi-hai'],
  snack:['wow-beautiful','prince-burp-dheeraj-bairagi-2','prince-burp-dheeraj-bairagi-3','modi-sab-changasi'],
  shot:[...cheer,...laugh,'honey-singh-ab-tayyari-ho-gayi-hai'],

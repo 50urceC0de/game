@@ -4,7 +4,7 @@ import {placeStarters} from './positioning.js'
 import {startGilli,playGilli,resolveGilli} from './gilli.js'
 import {launchKites,advance,fly} from './kite.js'
 import {launch,glide,pushBoat,race} from './boats.js'
-import {match,step} from './fight.js'
+import {match,step,enqueue} from './fight.js'
 import {controls,zoneAt,canJoin} from './venues.js'
 
 import {resolveLook} from "./gear.js"
@@ -37,6 +37,7 @@ function fresh(game,now,queue=[]){
 }
 function replace(a,i,p){
  a.seats[i]=p
+ if(a.s.bout)Object.assign(a.s.bout.people[i],{buffer:[],input:null,guard:0,chainUntil:0})
  if(p.cpu&&a.s.players[i].pushAt)a.s.players[i].pushAt=Math.max(a.last,a.s.players[i].pushAt)
  Object.assign(a.s.players[i],{cpu:!!p.cpu,name:p.name,look:p.look})
 }
@@ -172,20 +173,20 @@ async function play(a,now,seat,cmd){
    const p=g.people[seat]
    if([cmd.x,cmd.z].every(Number.isFinite))p.input={x:Math.max(-1,Math.min(1,cmd.x)),z:Math.max(-1,Math.min(1,cmd.z)),until:now+450}
    p.guard=op==='block'||cmd.block===true?now+550:0
-   if(op!=='block'&&op!=='move')p.pending=op
+
   }
   const total=Math.min(1400,now-a.last)
+  const accept=()=>{if(seat>=0&&op)enqueue(g.people[seat],Array.isArray(cmd.attacks)?cmd.attacks:[op])}
+  if(total<=0)accept()
   for(let ms=0;ms<total;ms+=25){
+   if(ms+25>=total)accept()
    const seats={}
    a.seats.forEach((user,i)=>{
     if(user.cpu)return
-    const p=g.people[i],q=g.people[p.target],d=Math.hypot(q.x-p.x,q.z-p.z)
-    const attack=p.pending
-    const ready=p.heldBy>=0||d<1.4||attack==="dodge"
-    seats[i]={x:p.input?.until>now?p.input.x:0,z:p.input?.until>now?p.input.z:0,block:p.guard>now,attack:ready?attack:''}
+    const p=g.people[i]
+    seats[i]={x:p.input?.until>now?p.input.x:0,z:p.input?.until>now?p.input.z:0,block:p.guard>now}
    })
    step(g,{seats},Math.min(25,total-ms)/1000)
-   for(const [i,c] of Object.entries(seats))if(!c.attack&&(g.people[i].heldBy>=0||g.people[i].action))delete g.people[i].pending
   }
   if(g.winner!==null)s.turn=-1
  }else{
