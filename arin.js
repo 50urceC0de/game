@@ -30,6 +30,23 @@ function buildPiece(id,name,x,y,world=true,half=0){
     px=dx*Math.cos(angle)-dy*Math.sin(angle)
     py=1580+dx*Math.sin(angle)+dy*Math.cos(angle)
    }
+   if(name==='head'&&id===arinId){
+    // Sharper brows, narrow frames and an angular chin.
+    if(hex===0x211b20&&py<1645&&vertices[j+2]>90)py+=(Math.abs(px)-15)*.34
+    if(py>1524&&py<1591&&vertices[j+2]>105)py=1561+(py-1561)*.84
+    if(py<1490)px*=1-.14*(1490-py)/90
+    if(hex===0x422a21)py+=px*.10
+   }
+   if(name==='head'&&id===varsityId){
+    if(hex===0x211b20||hex===0x33272a){
+     py-=Math.max(0,1610-py)*.27
+     px+=Math.sign(px)*Math.max(0,1580-py)*.09
+    }
+    if(hex===0xefa875&&py>1710)py-=.17*(py-1710)
+    if(hex===0x382522)py-=Math.max(0,1510-py)*.27
+    if(hex===0x422a21)px*=1.15
+    if(py<1510)px*=1-.06*Math.min(1,(1510-py)/82)
+   }
    xyz.push(px/1000-x,py/1000-y,vertices[j+2]/1000)
    colors.push(tone.r,tone.g,tone.b)
    if(id>=vihaanId){

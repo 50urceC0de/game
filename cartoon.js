@@ -48,8 +48,16 @@ export function cartoon(id){
   rings(c,rows,n,0,roll)
  }
  const sides=[-1,1]
- const wide=[.97,1,.98,1.07,1.06,.97,.94,1.02][id-6]
- rings(skin,[[1400,0,0],[1413,64,78],[1445,112*wide,114],[1500,143*wide,137],[1570,158*wide,149],[1640,159*wide,147],[1710,145,131],[1760,94,93],[1790,0,0]],24,1)
+ // Chin height and half widths at chin, jaw, cheeks and temples.
+ const [chin,tip,jaw,cheek,temple]=[
+  [1392,46,94,143,155], [1402,72,124,150,160],
+  [1418,53,107,149,155], [1396,70,130,166,170],
+  [1379,91,153,165,157], [1395,59,115,146,155],
+  [1410,68,109,137,146], [1399,57,110,145,161]
+ ][id-6]
+ const wide=temple/158
+ rings(skin,[[chin,0,0],[chin+12,tip,85],[1448,jaw,117],[1500,cheek,139],
+  [1570,temple,149],[1640,temple,147],[1710,145,131],[1760,94,93],[1790,0,0]],32,1)
  const hair=id===10?0x221e23:0x251c25,lock=0x382932
  oval(hair,0,1650,-67,174,158,120,0,16)
  for(const s of sides){
@@ -58,23 +66,36 @@ export function cartoon(id){
   oval(hair,s*147*wide,1652,0,25,82,78,s*.14)
  }
  oval(hair,0,1730,0,182,92,151,0,18)
+ // Layer the locks in depth so the front and profile have the same silhouette.
  if(id===13){
-  for(let i=0;i<17;i++){
-   const a=i*2.4,x=147*Math.sin(a)
-   oval(i%3?hair:lock,x,1786-55*(x/150)**2+22*Math.cos(a*4),65+34*Math.cos(a),54,57,69,a)
+  for(let i=0;i<23;i++){
+   const a=i*2.4,x=159*Math.sin(a)
+   oval(i%3?hair:lock,x,1783-79*(x/160)**2+22*Math.cos(a*3),83+48*Math.cos(a),47,58,60,a,14)
   }
  }else if(id===9){
-  for(let i=-4;i<=4;i++){
-   const x=i*39
-   oval(i%2?hair:lock,x,1762-54*(x/160)**2,83-Math.abs(x)*.32,56,52+(i%3)*6,71,i*.14)
-   oval(hair,x*.92,1797-42*(x/160)**2,-5,58,49,83)
+  for(let i=-3;i<=3;i++){
+   oval(i%2?hair:lock,i*44,1776-8*i*i,74-9*Math.abs(i),58,86,86,-.72-i*.08)
   }
+  oval(lock,-109,1717,94,101,40,49,.85)
+  oval(hair,-141,1671,78,84,39,58,1.08)
  }else if(id===11){
-  for(let i=0;i<6;i++)oval(i%2?hair:lock,-113+i*39,1758+9*Math.cos(i),90,43,90,69,-.61+i*.032)
- }else if(id===8||id===12){
-  for(let i=-3;i<=3;i++)oval(i%2?hair:lock,i*43,(id===8?1721:1734)+18*Math.sin(i*2),110-Math.abs(i)*.26,46,91,49,.63+i*.035)
+  for(let i=0;i<6;i++)oval(i%2?hair:lock,-101+i*26,1743+i*8,93,111-i*6,33,62,.56-i*.11)
+  oval(hair,99,1741,53,65,47,83,-.34)
+ }else if(id===8){
+  for(let i=0;i<7;i++)oval(i%2?hair:lock,79-i*28,1693+14*i,122-i*8,105-i*7,40,43,-.57+i*.034)
+  oval(hair,-121,1701,77,44,112,61,-.44)
+ }else if(id===12){
+  for(let i=0;i<6;i++)oval(i%2?lock:hair,-74+28*i,1686+i*18,117-i*9,110-i*9,36,52,.35+i*.05)
+  oval(hair,113,1714,63,56,83,54,.64)
+ }else if(id===6){
+  for(let i=0;i<7;i++){
+   oval(i%2?lock:hair,-125+39*i,1750+48*Math.sin(i*.58),93-7*i,84,69,72,.37+i*.18)
+  }
+  oval(hair,-115,1717,106,104,46,53,.54)
+ }else if(id===10){
+  for(let i=0;i<6;i++)oval(i%2?hair:lock,-20+6*i,1727+i*15,108-i*14,156-4*i,35,56,.24)
  }else{
-  for(let i=0;i<5;i++)oval(i%2?lock:hair,-64+29*i,1738+i*(id===6?22:14),85-i*15,128-i*9,47,70,(id===6 ? .46 : .28)-i*.07)
+  for(let i=0;i<5;i++)oval(i%2?lock:hair,-64+29*i,1738+i*14,85-i*15,128-i*9,47,70,.28-i*.07)
  }
  if(id===7){
   oval(dark,0,1730,140,48,16,12)
