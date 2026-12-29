@@ -335,8 +335,16 @@ function Town({profile,audio}){
  <canvas ref={view} aria-label="Apna Mohalla 3D world"/>
  <div className="district"><small>APNA MOHALLA</small><strong>{magic?'Jaadu Show':area?.[0]||'Colony Road'}</strong><div className="onlineCount">{state.retry?'Reconnecting…':state.world?'World '+state.world+' · '+state.count+'/4 online':'Joining…'}</div></div>
  <a href="/">Exit</a>
+ <div className="worldSound">
+  {!failed&&!open&&!riding&&<button className="nearMic" aria-pressed={mic.on} aria-label={`Nearby voice chat within 6 metres, ${muted?'unmute speaker first':mic.text}`} disabled={muted||!state.id||state.retry} onClick={()=>voice.toggle()}>
+   <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+    <rect x="9" y="2" width="6" height="13" rx="3"/>
+    <path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v3M9 22h6"/>
+    {!mic.on&&<path d="M2 2l20 20"/>}
+   </svg>
+  </button>}
  <button className="melaAudio" aria-label="Mute world sounds" aria-pressed={muted} onClick={()=>{voice.stop();setMuted(audio.toggle())}}>{muted?'🔇':'🔊'}</button>
- {!failed&&!open&&!riding&&<button className="nearMic" aria-pressed={mic.on} aria-label="Nearby voice chat within 6 metres" disabled={muted||!state.id||state.retry} onClick={()=>voice.toggle()}>🎙 {muted?'Unmute first':mic.text} · 6 m</button>}
+ </div>
  {failed?<div className="atlas">3D view unavailable. Enable WebGL 2 and reload.</div>:<>
  {!riding&&<button className="atlasBtn" onClick={()=>toggle(true)}>{chart}Map</button>}
  {nav&&<div className="waypoint" role="status">

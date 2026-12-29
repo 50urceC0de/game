@@ -78,7 +78,8 @@
  .world .atlasBtn svg{width:52px}
  .world .atlasBtn{font-size:11px}
 }
-.world .melaAudio{position:absolute;right:calc(var(--edge) + 70px);top:max(16px,env(safe-area-inset-top));padding:9px 11px}
+.world .worldSound{position:absolute;right:calc(var(--edge) + 70px);top:max(16px,env(safe-area-inset-top));display:flex;gap:6px}
+.world .worldSound button{display:grid;place-items:center;width:42px;height:42px;padding:0;touch-action:manipulation}
 .arrival .portraits{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
 .arrival .portraits button{min-width:0;font-size:clamp(11px,2.8cqw,14px)}
 @container game (max-width:520px) and (min-height:511px){
@@ -93,7 +94,5 @@
 .world .actions button,.world .stick{touch-action:none;-webkit-touch-callout:none;user-select:none}
 .world .actions button:first-child{min-width:86px}
 
-.world .nearMic{position:absolute;left:var(--edge);top:calc(max(16px,env(safe-area-inset-top)) + 94px);font-size:12px;padding:8px 11px;touch-action:manipulation}
 .world .nearMic[aria-pressed=true]{background:#146044;color:#fff;border-color:#65ed9a}
 .world .nearMic:disabled{opacity:.7}
-@container game (max-height:410px){.world .nearMic{top:calc(max(16px,env(safe-area-inset-top)) + 78px)}}
