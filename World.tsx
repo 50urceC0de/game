@@ -43,7 +43,7 @@ function explore(canvas,stick,report,paused,profile,update,run,jump,orbit,audio)
  Object.assign(sun.shadow.camera,{left:-76,right:76,top:76,bottom:-76,far:190})
  const shadowSize=matchMedia("(pointer:coarse)").matches?1024:2048
  sun.shadow.mapSize.set(shadowSize,shadowSize);sun.shadow.normalBias=.055
- const {town,signs,walls,animate,anchors}=buildTown()
+ const {town,signs,walls,animate,anchors}=buildTown(!!context)
  const riders=fairRiders(anchors)
  const sky=new T.HemisphereLight(0xfff6e1,0xffdbc0,1.64)
  scene.add(town,sun,sky)

@@ -1,3 +1,4 @@
+import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import {mountains} from "./horizon.js"
 import {stage} from './magic.js'
 import {stalls} from './streetFood.js'
@@ -17,7 +18,7 @@ export const places=[
  ['Bagh','Neighbourhood park',-34,34,-34,44],
  ['Jaadu Show','Mela east road',...stage,17,-30]
 ]
-export function buildTown(){
+export function buildTown(textured=true){
  const town=new T.Group(),walls=[],batches=new Map()
  let seed=486
  const rand=()=>((seed=seed*16807%2147483647)/2147483647)
@@ -40,17 +41,43 @@ export function buildTown(){
   disc(wood,x,h/2,z,.54,h,.54);wall(x,z,.55,.55,h)
   for(let i=0;i<5;i++)ball([0x477d46,0x68a342,0x8db347,0x39785a,0x87ac46][i],x+Math.sin(i*5)*1.2,h+i*.39,z+Math.cos(i*5),3.6,3.4,3.7)
  }
+ // Use metre-based UVs so a school wall and a narrow parapet have the same brick size.
+ const masonry=[]
+ function bricks(x,y,z,w,h,d,tint){
+  if(!textured)return box(tint.clone().multiply(new T.Color(0xb77558)),x,y,z,w,h,d)
+  const g=new T.BoxGeometry(w,h,d),{position,normal,uv}=g.attributes
+  const color=new T.BufferAttribute(new Float32Array(position.count*3),3)
+  const offset=masonry.length*.381966
+  for(let i=0;i<position.count;i++){
+   const side=normal.getX(i)!==0,top=normal.getY(i)!==0
+   uv.setXY(i,offset+uv.getX(i)*(side?d:w)/8.8,offset+uv.getY(i)*(top?d:h)/9.6)
+   const light=top ? .83 : position.getY(i)<0 ? .62 : 1
+   color.setXYZ(i,tint.r*light,tint.g*light,tint.b*light)
+  }
+  g.setAttribute('color',color)
+  masonry.push(g.translate(x,y,z))
+ }
+ const lime=0xbca789
  function house(x,z,w,d,h,c){
-  box(c,x,h/2,z,w,h,d);wall(x,z,w,d,h)
-  box(cream,x,h,z,w+.35,.29,d+.35)
+  const paint=[0x386562,0x535f47,0x764833,0x435964][Math.abs(x+z)%4|0]
+  bricks(x,h/2,z,w,h,d,new T.Color(c).lerp(new T.Color(0xffffff),.71))
+  wall(x,z,w,d,h)
+  box(0x706050,x,.15,z,w+.08,.3,d+.08)
+  box(0x655446,x,h-.19,z,w+.12,.14,d+.12)
+  box(lime,x,h,z,w+.35,.29,d+.35)
   box(ink,x+1,h+.85,z,1.1,1.5,1.1)
   for(const s of [-1,1]){
    const f=z+s*(d/2+.04)
-   box(wood,x,1.22,f,1.48,2.44,.13)
+   box(0x473329,x,1.22,f,1.48,2.44,.13)
+   for(const leaf of [-1,1])box(paint,x+leaf*.335,1.18,f+s*.08,.64,2.26,.08)
+   box(0x292425,x,1.2,f+s*.14,.45,.065,.05)
+   box(lime,x,2.52,f,1.82,.16,.48)
    for(let j=0;j<h-1;j+=3.3)for(const side of [-1,1]){
     const a=x+side*w*.31
-    box(blue,a,j+1.82,f,1.34,1.57,.14)
-    box(cream,a,j+2.66,f,1.7,.15,.62)
+    box(paint,a,j+1.82,f,1.34,1.57,.14)
+    box(0x332e29,a,j+1.82,f+s*.075,1.15,1.34,.03)
+    for(const v of [-.39,0,.39])box(0x847668,a,j+1.82+v,f+s*.11,1.22,.043,.045)
+    box(lime,a,j+2.66,f,1.7,.15,.62)
     box(ink,a,j+1.82,f,.1,1.57,.2)
    }
    for(let j=1;j<h-1;j+=3.3)for(const side of [-1,1])
@@ -105,7 +132,7 @@ export function buildTown(){
  for(const r of [5,9])put(town,'ring',cream,-34,.09,-34,r,r,.9,0,0,Math.PI/2)
  for(const x of [-44,-24]){tree(x,-43);bench(x,-39)}
  // Rooftop with a continuous sloped approach from the south
- box(0xef996e,34,2,-35,20,4,18)
+ bricks(34,2,-35,20,4,18,new T.Color(0xf5e4cb))
  box(cream,34,3.97,-35,20.2,.1,18.2)
  box(0xd89457,34,1.9,-22,4,.2,Math.sqrt(80),0,0,Math.atan(.5))
  for(const s of [-1,1]){
@@ -125,8 +152,8 @@ export function buildTown(){
  for(const s of [-1,1])for(let i=-1;i<=1;i++){
   const x=34+s*9,z=i*8
   house(x,z,7,7.9,5+(i+1)*1.6,plaster[i+2+s])
-  box(blue,x-s*3.56,1.5,z,.2,3,4.7)
-  for(let k=0;k<9;k++)box(k%2?red:cream,x-s*4.15,3.24,z+(k-4)*.57,1.6,.15,.58,s*.18)
+  box(0x516967,x-s*3.56,1.5,z,.2,3,4.7)
+  for(let k=0;k<9;k++)box(k%2?0x9f4937:lime,x-s*4.15,3.24,z+(k-4)*.57,1.6,.15,.58,s*.18)
  }
  put(town,'ring',cream,34,.07,0,4,4,.8,0,0,Math.PI/2)
  // Cycle circuit and starting grid
@@ -188,6 +215,19 @@ export function buildTown(){
  box(0x91b857,-34,.033,34,27,.04,27)
  for(const x of [-44,-38,-30,-24])for(const z of [25,39]){tree(x,z);bench(x,z+2)}
  for(const [name,,x,z] of places.slice(0,9))signs.push([name,x,name==='Patang'?6.5:name==='Mela'?5.2:3.6,name==='Mela'?-22.5:z+7,5.6])
+ if(textured){
+  const map=!globalThis.document?.createElementNS?null:new T.TextureLoader().load('/assets/mohalla-brick.webp')
+  if(map){
+   map.colorSpace=T.SRGBColorSpace
+   map.wrapS=map.wrapT=T.RepeatWrapping
+   map.anisotropy=4
+  }
+  const homes=new T.Mesh(mergeGeometries(masonry),new T.MeshStandardMaterial({map,vertexColors:true,roughness:1}))
+  homes.name='Old brick homes'
+  homes.castShadow=homes.receiveShadow=true
+  town.add(homes)
+  masonry.forEach(g=>g.dispose())
+ }
  const fair=buildFair({town,put,wall,signs,wheel,carousel,gondolas})
  for(const [parent,batch] of batches)for(const [kind,items] of Object.entries(batch)){
   const mesh=new T.InstancedMesh(shapes[kind],material,items.length)
