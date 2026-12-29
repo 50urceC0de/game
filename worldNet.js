@@ -59,6 +59,10 @@ export function connectWorld(profile,onUpdate){
    cmd={...cmd,attacks:[...tail.attacks,...cmd.attacks].slice(0,5)}
    actions.pop()
   }
+  if(cmd.op==='push'&&Array.isArray(cmd.taps)&&tail?.op==='push'&&tail.game===cmd.game&&tail.round===cmd.round&&tail.seq!==locked&&Array.isArray(tail.taps)){
+   cmd={...cmd,taps:[...new Set([...tail.taps,...cmd.taps])].slice(-16)}
+   actions.pop()
+  }
   if(cmd.op==='leave')actions.splice(actions[0]?.seq===locked?1:0)
   else if(!cmd.attacks&&cmd.game==='fight'&&['move','block'].includes(cmd.op)&&actions.length>Number(inFlight)&&['move','block'].includes(actions.at(-1).op))actions.pop()
   else if(actions.length>=5)return

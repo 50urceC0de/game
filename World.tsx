@@ -120,7 +120,7 @@ function explore(canvas,stick,report,paused,profile,update,run,jump,orbit,audio)
  canvas.onlostpointercapture=()=>drag=null
  const key=(a,b)=>Number(keys.has(a)||keys.has(b))
  let suspended=false
- gl.setAnimationLoop(now=>{
+ const renderTown=now=>{
   const dt=Math.min(.075,(now-last)/1000);last=now
   if(paused.current){
    audio.street(null)
@@ -200,8 +200,23 @@ function explore(canvas,stick,report,paused,profile,update,run,jump,orbit,audio)
   }
   audio.street(sounds,pos,right.set(1,0,0).applyQuaternion(camera.quaternion))
   gl.render(scene,camera)
- })
+ }
+ gl.setAnimationLoop(renderTown)
+ let inMatch=false
  return {act:net.act,navigate:guide.select,
+  match(active){
+   if(inMatch===active)return
+   inMatch=active
+   last=performance.now()
+   if(active){
+    gl.setAnimationLoop(null)
+    audio.street(null);perform(last,pos,false);reset();suspended=true
+    // Release the hidden framebuffer while keeping meshes for the return trip.
+    gl.setSize(1,1,false)
+   }else{
+    resize();gl.setAnimationLoop(renderTown)
+   }
+  },
   order(item){
    if(meal||riders.seated)return
    meal=order(item,pos.x,pos.z,performance.now())
@@ -266,6 +281,7 @@ function Town({profile,audio}){
  useEffect(()=>stopReaction,[])
  useEffect(()=>{
   paused.current=!!joined||open
+  world.current?.match(!!joined)
   if(joined){audio.volume(0);focus(false)}
  },[!!joined,open])
  const riding=state.fair?.seats.some(p=>p.id===state.id)

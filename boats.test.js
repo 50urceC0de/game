@@ -78,3 +78,45 @@ test('a practice rival can chase, pass and lose the lead again',()=>{
   if(elapsed===12600)assert.equal(rows[0].i,0)
  }
 })
+
+import {raceMotion,projectedRace} from './raceMotion.js'
+import {glide} from './boats.js'
+for(const game of ['boat','cycle']){
+ test(game+' preserves pending strokes through spectator projections and acknowledgements',()=>{
+  const s=practiceBoats(2,'Me',game),t=s.start
+  s.local=false
+  const base=s.strokeBase={...s.players[0],strokes:undefined}
+  glide(s.players[0],t+470)
+  const taps=[t+10,t+225,t+440]
+  const me=()=>projectedRace(s,taps,t+550).find(p=>p.i===0)
+  const predicted=me()
+  assert.ok(predicted.d>1)
+  assert.equal(base.d,0)
+  for(const stamp of taps)pushBoat(base,stamp)
+  assert.equal(me().d,predicted.d)
+  assert.equal(me().v,predicted.v)
+ })
+ test(game+' coasts between normal taps and stops smoothly at 30, 60 and 120 fps',()=>{
+  for(const hz of [30,60,120]){
+   const draw=raceMotion(),p={i:0,t:0,d:0,last:-200,v:0}
+   let last=0
+   for(let i=0;i<=hz*4;i++){
+    const t=i*1000/hz
+    if(i%Math.round(hz/3)===0&&t<2500)pushBoat(p,t)
+    const target={...p};glide(target,t)
+    const [row]=draw([target],1/hz)
+    assert.ok(row.d>=last&&row.d<=target.d&&row.d-last<=6/hz+1e-6)
+    if(t>400&&t<2500)assert.ok(row.d>last)
+    last=row.d
+   }
+   glide(p,4000)
+   assert.ok(Math.abs(last-p.d)<.001)
+  }
+ })
+}
+test('late corrections cannot teleport or reverse a racer',()=>{
+ const draw=raceMotion(),at=d=>draw([{i:0,d,v:4}],1/60)[0].d
+ assert.equal(at(10),10)
+ assert.equal(at(9),10)
+ assert.ok(at(14)<10.17)
+})

@@ -32,7 +32,7 @@ export function pushBoat(p,t){
  glide(p,t)
  if(!p.finish){
   // A comfortable three taps per second can sustain a practice sprint.
-  p.v=Math.min(6,p.v+(p.strokes?4.1-.42*p.v:2.4))
+  p.v=Math.min(6,p.v+(p.cpu?2.4:4.1-.42*p.v))
   p.last=t
   if(p.strokes)p.strokes.push(t)
  }

@@ -4,23 +4,26 @@ import {paints} from './gear'
 import {cycleTrack} from './cycle'
 import React,{useEffect,useRef,useState} from 'react'
 import * as T from 'three'
-import {distance,pushBoat,standings} from './boats.js'
+import {distance,pushBoat} from './boats.js'
+import {projectedRace,raceMotion} from './raceMotion.js'
 import dirt from './earth.webp'
 import './boats.css'
 
 const defaults=[0xff563b,0x236beb,0xf8b921,0x9a42dc,0x00916d,0xff6098,0x00bddd,0x90482d,0xa1c820,0x303768]
 const bend=d=>1.6*Math.sin(d*.14)+.32*Math.sin(d*.32)
 function river(canvas,s,paint){
- const gl=new T.WebGLRenderer({canvas,antialias:true})
- gl.setPixelRatio(pixelRatio(1.6))
+ const mobile=matchMedia("(pointer:coarse)").matches
+ const gl=new T.WebGLRenderer({canvas,antialias:!mobile})
+ gl.setPixelRatio(pixelRatio(mobile?1.2:1.6))
  const scene=new T.Scene(),cam=new T.PerspectiveCamera(57,2,.04,120)
  scene.fog=new T.FogExp2(0xc7e5e2,.041)
  scene.add(new T.HemisphereLight(0xfff8ef,0x889ca1,1.85))
  const sun=new T.DirectionalLight(0xffecd0,2.1)
  sun.position.set(-6,9,3);scene.add(sun)
  const sky=document.createElement('canvas')
- sky.width=1800;sky.height=900
+ sky.width=mobile?900:1800;sky.height=mobile?450:900
  const c=sky.getContext('2d')!,g=c.createLinearGradient(0,0,0,340)
+ if(mobile)c.scale(.5,.5)
  g.addColorStop(0,'#69b6da');g.addColorStop(1,'#e5f4e9')
  c.fillStyle=g;c.fillRect(0,0,1800,900)
  let seed=42
@@ -69,7 +72,7 @@ function river(canvas,s,paint){
   const e=side*half
   strip(e-side*.02,e+side*.38,-.18,.23,mud)
   strip(e+side*.38,e+side*32,.23,.24,bank)
-  for(let i=0;i<790;i++){
+  for(let i=0;i<(mobile?420:790);i++){
    const d=rand()*107-7,x=bend(d)+e+side*(.4+rand()**2*3)
    const size=.05+rand()**3*.21
    item(ball,rand()>.5?0x866d58:0x504a43,x,.21,d,size,size*.6,size*.9)
@@ -100,7 +103,7 @@ function river(canvas,s,paint){
    item(box,d===75?0xf53c26:0xffac1c,x+side*.21,.95,d,.42,.26,.04)
   }
  }
- for(let i=0;i<1800;i++){
+ for(let i=0;i<(mobile?850:1800);i++){
   const d=rand()*105-5
   item(ball,rand()<.5?0x849186:0xcdb794,bend(d)+(rand()*2-1)*half,-.19,d,.04+rand()*.1,.06,.09)
  }
@@ -152,7 +155,7 @@ function river(canvas,s,paint){
   if(!w||!h)return
   if(gl.domElement.width!==Math.floor(w*gl.getPixelRatio())||gl.domElement.height!==Math.floor(h*gl.getPixelRatio()))gl.setSize(w,h,false)
   const me=rows.find(p=>p.i===s.seat)||rows[0]
-  follow=previous?T.MathUtils.damp(follow,me.d,8,time-previous):me.d;previous=time
+  follow=previous?T.MathUtils.damp(follow,me.d,8,Math.min(.05,time-previous)):me.d;previous=time
   const x=lane(me.i),back=Math.max(3.15,half*1.3/(w/h))
   cam.aspect=w/h;cam.updateProjectionMatrix()
   cam.position.set(bend(follow)+x*.84+(x>0?-1.05:1.05),1.62+back*.1,back-follow)
@@ -165,11 +168,11 @@ function river(canvas,s,paint){
    wake.visible=p.v>.05;wake.scale.z=.3+p.v*.15
   }
   for(let i=0;i<340;i++){
-   const d=Math.floor(follow/12)*12-4+(i*7.153)%30
+   const d=follow-4+((i*7.153-follow)%30+30)%30
    const y=7-((time*4+i*1.297)%7),rx=bend(d)+(i*4.77)%14-7+y*.13
    lines.set([rx,y,-d,rx+.018,y+.14,-d],6*i)
    if(i<100){
-    const rd=Math.floor(follow/8)*8-3+(i*3.73)%24
+    const rd=follow-3+((i*3.73-follow)%24+24)%24
     drop.position.set(bend(rd)+((i*.618)%1*2-1)*half,.009,-rd)
     const r=(time*1.28+i*.352)%1
     drop.scale.setScalar(.23*r);drop.updateMatrix();rings.setMatrixAt(i,drop.matrix)
@@ -190,31 +193,35 @@ export function Boats({s,send}){
  const canvas=useRef(null),current=useRef({s,send}),pending=useRef<number[]>([])
  current.current={s,send}
  const [hud,setHud]=useState<any>(null)
+ const practice=useRef(null)
+ if(s.local&&!practice.current)practice.current={...s,players:s.players.map(p=>({...p,strokes:p.strokes?.slice()}))}
  const clock=useRef(s.offset||0)
  const now=()=>Date.now()+clock.current
  function tap(e){
-  if(e.button!==0||!e.isPrimary)return
+  if(e.button!==0)return
   const t=now()
   if(t<s.start||t>=s.end||s.turn<0||hud?.done)return
+  if(s.local){pushBoat(practice.current.players[s.seat],t);return}
   const q=pending.current
-  if(t-(q.at(-1)??s.start-200)>=120)q.push(t)
+  if(t-(q.at(-1)??s.players[s.seat].last??s.start-200)>=120)q.push(t)
  }
  useEffect(()=>{
   const view=cycle?cycleTrack(canvas.current,s,paint):river(canvas.current,s,paint)
   const sound=observer(s.game)
-  let id,last=0,flying=false
+  const smooth=raceMotion()
+  let id,last=0,flying=false,previous=performance.now()
   function loop(){
    const {s}=current.current,t=now()
-   const local={...s,players:s.players.map(p=>({...p,strokes:p.strokes?.slice()}))}
-   for(const stamp of pending.current)pushBoat(local.players[s.seat],stamp)
-   let rows=standings(local,t)
-   if(s.local&&rows[0].finish)rows=standings(local,rows[0].finish+.001)
-   view.frame(rows,performance.now()/1000)
+   const frameTime=performance.now()
+   const rows=projectedRace(practice.current||s,pending.current,t)
+   const visual=smooth(rows,(frameTime-previous)/1000)
+   previous=frameTime
+   view.frame(visual,frameTime/1000)
    if(t-last>65){
     const me=rows.find(p=>p.i===s.seat)
     const done=s.local?!!rows[0].finish||t>=s.end:s.turn<0
     if(s.local)sound({rank:rows.indexOf(me),d:me.d,win:done&&rows[0]===me})
-    setHud({rows,me,done,rank:rows.indexOf(me)+1,left:Math.ceil((s.start-t)/1000),seconds:Math.max(0,Math.ceil((s.end-Math.max(s.start,t))/1000))})
+    setHud({rows,me:done?me:visual[rows.indexOf(me)],done,rank:rows.indexOf(me)+1,left:Math.ceil((s.start-t)/1000),seconds:Math.max(0,Math.ceil((s.end-Math.max(s.start,t))/1000))})
     last=t
    }
    id=requestAnimationFrame(loop)
@@ -226,9 +233,9 @@ export function Boats({s,send}){
    pending.current=pending.current.filter(t=>t>s.players[s.seat].last&&t>=now()-2000)
    if(!pending.current.length)return
    flying=true
-   await send('shoot',{serial:s.start,x:pending.current.slice(0,16)})
-   flying=false
-  },420)
+   try{await send('shoot',{serial:s.start,x:pending.current.slice(0,16)})}
+   finally{flying=false}
+  },s.code==='world'?165:240)
   return ()=>{stopReaction();clearInterval(timer);cancelAnimationFrame(id);view.dispose()}
  },[])
  return <article className="boats">

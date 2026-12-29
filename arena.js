@@ -242,6 +242,7 @@ function snapshot(a,id,now){
  const {game,s,start,result,deadline,next,replay}=a
  const seats=a.seats.map(({name,look,cpu})=>({name,look,cpu}))
  const state={...s}
+ if((game==='boat'||game==='cycle')&&seat>=0)state.strokeBase={...s.players[seat]}
  if(game==='boat'||game==='cycle')state.players=s.players.map(p=>{
   const copy={...p}
   glide(copy,Math.min(now,s.end))

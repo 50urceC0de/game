@@ -1,4 +1,6 @@
 import * as T from 'three'
+import {raceMotion} from './raceMotion.js'
+import {glide} from './boats.js'
 import {avatar} from './residents.js'
 import {venues} from './venues.js'
 import {station,tossHeight} from './gilli.js'
@@ -60,6 +62,7 @@ function build(scene,a){
  stick.visible=gilli.visible=a.game==='gilli'
  const focus=new T.Vector3(cx,1,cz)
  const radius={kancha:11,kite:18,gilli:17,boat:12,cycle:20,fight:5}[a.game]
+ const smoothRace=raceMotion()
  let first=true
  function frame(data,now,dt){
   const {s,game,replay}=data
@@ -77,9 +80,14 @@ function build(scene,a){
     }
    })
   }
+  const racers=game==='cycle'||game==='boat'?smoothRace(s.players.map((p,i)=>{
+   const row={...p,i}
+   glide(row,Math.min(now,s.end))
+   return row
+  }),dt):s.players
   const progress=s.flight?clamp((now-s.flight.start)/(s.flight.end-s.flight.start)):0
   for(const [i,{player:b,pose,prop,line}] of actors.entries()){
-   const p=s.players[i],side=i%2?1:-1,lane=i-(s.n-1)/2
+   const p=racers[i],side=i%2?1:-1,lane=i-(s.n-1)/2
    const move=(x,y,z)=>b.position.lerp(new T.Vector3(x,y,z),blend)
    if(game==='kancha'){
     const [x,z]=p.pos
@@ -91,7 +99,7 @@ function build(scene,a){
     move(side*4.95,0,11-Math.floor(i/2)*1.4);b.rotation.y=side*PI/2
     prop.position.lerp(new T.Vector3(lane*7/s.n,.01,12-p.d*.32),blend)
     prop.rotation.z=Math.sin(now*.006+i)*.09
-    if(!i)focus.z=cz+12-Math.max(...s.players.map(q=>q.d))*.32
+    if(!i)focus.z=cz+12-Math.max(...racers.map(q=>q.d))*.32
    }
    if(game==='cycle'){
     const angle=p.d/75*2*PI,r=10+lane*3/s.n

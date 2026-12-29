@@ -7,8 +7,9 @@ type Point=[number,number,number]
 const up=new T.Vector3(0,1,0)
 export function cycleTrack(canvas,s,colors){
  const scene=new T.Scene(),camera=new T.PerspectiveCamera(49,2,.04,100)
- const renderer=new T.WebGLRenderer({canvas,antialias:true})
- renderer.setPixelRatio(pixelRatio(1.6))
+ const mobile=matchMedia("(pointer:coarse)").matches
+ const renderer=new T.WebGLRenderer({canvas,antialias:!mobile})
+ renderer.setPixelRatio(pixelRatio(mobile?1.2:1.6))
  scene.background=new T.Color(0x9ad9f6)
  scene.fog=new T.FogExp2(0xffefcf,.038)
  const sun=new T.DirectionalLight(0xffe6bc,2.15)
@@ -20,7 +21,7 @@ export function cycleTrack(canvas,s,colors){
  soil.colorSpace=T.SRGBColorSpace;soil.wrapS=soil.wrapT=T.RepeatWrapping;soil.repeat.set(half*.29,16)
  const road=new T.Mesh(new T.PlaneGeometry(half*2,128),new T.MeshLambertMaterial({map:soil,color:0xe7b381}))
  road.rotation.x=-Math.PI/2;road.position.z=-40;scene.add(road)
- const obj=new T.Object3D()
+ const obj=new T.Object3D(),tint=new T.Color()
  const batch=(geometry,cap)=>{
   const mesh=new T.InstancedMesh(geometry,new T.MeshLambertMaterial(),cap)
   mesh.count=0;mesh.frustumCulled=false;scene.add(mesh)
@@ -33,7 +34,7 @@ export function cycleTrack(canvas,s,colors){
   obj.position.set(x,y,z);obj.scale.set(w,h,l)
   if(q)obj.quaternion.copy(q);else obj.quaternion.identity()
   obj.updateMatrix()
-  mesh.setMatrixAt(mesh.count,obj.matrix);mesh.setColorAt(mesh.count++,new T.Color(color))
+  mesh.setMatrixAt(mesh.count,obj.matrix);mesh.setColorAt(mesh.count++,tint.set(color))
  }
  let seed=97
  const random=()=> (seed=seed*16807%2147483647)/2147483647
@@ -139,9 +140,9 @@ export function cycleTrack(canvas,s,colors){
   if(!w||!h)return
   if(canvas.width!==Math.floor(w*renderer.getPixelRatio())||canvas.height!==Math.floor(h*renderer.getPixelRatio()))renderer.setSize(w,h,false)
   const me=rows.find(p=>p.i===s.seat)
-  const dt=last?t-last:0
+  const dt=last?Math.min(.05,t-last):0
   follow=last?T.MathUtils.damp(follow,me.d,11,dt):me.d
-  pan=T.MathUtils.damp(pan,Math.min(1,me.d/5),4,dt)
+  pan=last?T.MathUtils.damp(pan,Math.min(1,me.d/5),4,dt):Math.min(1,me.d/5)
   last=t
   const x=lane(me.i)
   camera.aspect=w/h;camera.updateProjectionMatrix()
@@ -151,8 +152,9 @@ export function cycleTrack(canvas,s,colors){
   for(const group of riders)group.visible=false
   for(const p of rows)if(p.d>follow-3&&p.d<follow+38)rider(p)
   for(const b of [tubes,balls,rims,details]){
+   b.instanceMatrix.clearUpdateRanges();b.instanceMatrix.addUpdateRange(0,b.count*16)
    b.instanceMatrix.needsUpdate=true
-   if(b.instanceColor)b.instanceColor.needsUpdate=true
+   if(b.instanceColor){b.instanceColor.clearUpdateRanges();b.instanceColor.addUpdateRange(0,b.count*3);b.instanceColor.needsUpdate=true}
   }
   renderer.render(scene,camera)
  }
