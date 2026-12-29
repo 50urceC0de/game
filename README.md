@@ -58,3 +58,10 @@ Seat bookings use a single revision-checked record per world in nostalgia_rooms.
 Walk to the front of a striped counter inside the Mela. Tap an item for a free serving. The vendor hands it to your avatar. Walk with it or tap Eat or Drink to finish it in three bites or sips. Finish your serving before taking a ride, joining a game or ordering again. Nearby players see the same food and actions through the existing world profile updates. Food is cosmetic, with no payment, inventory or gameplay bonus.
 
 From left to right when approaching the gate from the square, the four menus offer jalebi, samosa and chai / golgappe and bhel puri / kulfi, sugarcane juice and candy floss / aloo chaat, pav bhaji and chowmein.
+
+### Open World street recordings
+
+The game uses a trimmed mono sprite in public/assets/mohalla-street.mp3. Each slot lasts 2.5 seconds with a 100 ms lead-in. The first two recordings have crossfaded two-second loops.
+
+- Mixkit [Car ignition #1535](https://mixkit.co/free-sound-effects/car/), [Motorcycle engine working #2721](https://mixkit.co/free-sound-effects/motorcycle/), [Bike bell ring #595](https://mixkit.co/free-sound-effects/bicycle/) under the [Mixkit Sound Effects Free License](https://mixkit.co/license/).
+- DRAGON-STUDIO [Cow Moo #390282](https://pixabay.com/sound-effects/nature-cow-moo-390282/) and three excerpts from [Dog Barking #406629](https://pixabay.com/sound-effects/nature-dog-barking-406629/) supplied by the project owner, [Pixabay Content License](https://pixabay.com/service/license-summary/).
