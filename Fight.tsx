@@ -157,9 +157,16 @@ export function FightResult({winner,team,seat,net,again,exit}){
   </div>
  </div>
 }
+export function cpuTeamSize(params){
+ const value=Number(params.get('size'))
+ return params.get('mode')==='cpu'&&Number.isInteger(value)&&value>=1&&value<=5?value:1
+}
+export function changeTeams(size){
+ location.replace('/?game=fight&mode=cpu&size='+size)
+}
 export default function Fight({FullScreen}){
  const params=new URLSearchParams(location.search)
- const [size,pick]=useState(1),[round,set]=useState(0),[room,update]=useState<any>(null)
+ const [size,pick]=useState(()=>cpuTeamSize(params)),[round,set]=useState(0),[room,update]=useState<any>(null)
  const [asset,select]=useGear("fight")
  const [name,N]=useState(localStorage.nickname||''),[err,E]=useState(''),[busy,B]=useState(false)
  const net=useRef<any>(null)
@@ -203,7 +210,7 @@ export default function Fight({FullScreen}){
  <button onClick={()=>{net.current.listen();E('')}}>Enable audio</button>
  {room.slots.map((p,i)=>p&&i!==seat&&Math.floor(i/room.n)===team?<button key={i} onClick={()=>net.current.mute(i)}>{p.name} · {room.muted.includes(i)?'Unmute':'Mute'}</button>:null)}
  </div>}
- {playing?<Bout asset={asset} key={playing} size={room?.n||size} net={net.current} exit={()=>room?leave():set(0)} again={()=>room?net.current.start():set(round+1)}/>:
+ {playing?<Bout asset={asset} key={playing} size={room?.n||size} net={net.current} exit={()=>room?leave():changeTeams(size)} again={()=>room?net.current.start():set(round+1)}/>:
  <section className="fightLobby">
  <small>ROOM {room.code} · TEAM {team?'B':'A'}</small>
  <button onClick={()=>showPlan(!planning)}>{planning?'Back to invites':'Plan positions & CPU roles'}</button>
