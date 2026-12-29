@@ -52,13 +52,31 @@ function Wheel({go}){
  <button className="primary" onClick={()=>go(ids[at])}>Select {games[ids[at]]} →</button></div>
 }
 export function Home(){
+ const guideRef=useRef<HTMLDetailsElement>(null)
+ useEffect(()=>{
+  const resetGuide=()=>{
+   const panel=guideRef.current
+   if(!panel)return
+   panel.open=false
+   const root=panel.closest('#root')
+   if(root)root.scrollTop=0
+   const guide=panel.querySelector('#how-to-play')
+   if(guide)guide.scrollTop=0
+  }
+  window.addEventListener('pagehide',resetGuide)
+  window.addEventListener('pageshow',resetGuide)
+  return ()=>{
+   window.removeEventListener('pagehide',resetGuide)
+   window.removeEventListener('pageshow',resetGuide)
+  }
+ },[])
  const query=new URLSearchParams(location.search),game=query.get('game')
  function go(id){sessionStorage.lastGame=id;location.assign('/?game='+id)}
  if(!ids.includes(game)&&!query.has('pick'))return <Shell back={null}><div className="welcome">
  <div className="kicker">★　 THE GULLY COLLECTION　 ★</div>
  <div className="brandTitle">Nostalgia<br/><em>Game</em></div>
  <button onClick={()=>location.assign("/?world=1")}>Open World</button><button className="primary" onClick={()=>location.assign('/?pick=1')}>Play Individual　→</button>
- <details className="playGuide">
+ <details className="playGuide" ref={guideRef}>
   <summary>How to play</summary>
   <div ref={node=>{
    const guide=document.getElementById('how-to-play')

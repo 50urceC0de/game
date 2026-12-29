@@ -83,8 +83,9 @@
         ]
       }
     </script>
+    <script>document.documentElement.classList.add('game-js')</script>
     <style>
-      #root:not(:empty) + #how-to-play{display:none}
+      .game-js body > #how-to-play{display:none}
       #how-to-play{background:#123440;color:#fff2d5;padding:clamp(24px,6vw,80px);font:16px/1.6 system-ui,sans-serif}
       #how-to-play .guideContent{max-width:760px;margin:auto}
       #how-to-play h1{font:700 clamp(28px,5vw,44px)/1.14 Georgia,serif}
