@@ -125,11 +125,11 @@ export function Bout({size,exit,again,net,asset}){
  <canvas ref={canvas} onPointerDown={e=>{capture(e);input.drag=point(e)}} onPointerMove={e=>{
   if(input.drag){const next=point(e);input.orbit+=(next[0]-input.drag[0])*.008;input.drag=next}
  }} onLostPointerCapture={()=>input.drag=null}/>
- <div className="duelMeters">{[watch,g.people[watch.target]].map(p=><div key={p.i} style={{order:p.team}}>
+ {!results&&<><div className="duelMeters">{[watch,g.people[watch.target]].map(p=><div key={p.i} style={{order:p.team}}>
  <b>{p.i===seat?'YOU':(p.team!==team?'RIVAL ':'ALLY ')+(net?.world?Math.floor(p.i/2)+1:p.i%size+1)}　{p.hp} HP</b>
  <div><i style={{width:p.hp+'%'}}/></div><div><i style={{width:p.energy+'%'}}/></div>
  </div>)}</div>
- <div className="duelCount">{[0,1].map(t=>g.people.filter(p=>p.team===t&&p.hp).length).join('  vs  ')}</div>
+ <div className="duelCount">{[0,1].map(t=>g.people.filter(p=>p.team===t&&p.hp).length).join('  vs  ')}</div></>}
  {g.winner===null&&me.hp>0&&<>
  <div className="duelStick" onPointerDown={e=>{capture(e);stick(e)}} onPointerMove={stick} onLostPointerCapture={()=>{input.x=input.z=0}}>
  <i style={{transform:'translate('+input.x*32+'px,'+(-input.z*32)+'px)'}}/></div>
@@ -141,8 +141,21 @@ export function Bout({size,exit,again,net,asset}){
  {size>1&&(!net||seat===net.captain)&&<div className="duelOrders">{['Auto','Follow','Guard','Focus'].map(o=><button key={o} className={g.order===o?'on':''} onClick={()=>{g.order=o;g.changed=true}}>{o}</button>)}</div>}
  </>}
  {g.winner===null&&!me.hp&&<div className="duelOrders">OUT · Spectating</div>}
- {results&&<section><h2>{g.winner===2?'Draw':g.winner===team?'Your team wins':'Rivals win'}</h2>{!seat?<button className="go" onClick={again}>Rematch</button>:<p>Waiting for host</p>}<button onClick={exit}>{net?'Leave':'Change teams'}</button></section>}
+ {results&&<FightResult winner={g.winner} team={team} seat={seat} net={net} again={again} exit={exit}/>}
  </>
+}
+export function FightResult({winner,team,seat,net,again,exit}){
+ const rematch=!net?.world&&seat===0
+ return <div className="fightBackdrop">
+  <div className="fightResult" role="dialog" aria-modal="true" aria-labelledby="fightTitle">
+   <h2 id="fightTitle">{winner===2?'Draw':winner===team?'Your team wins':'Rivals win'}</h2>
+   {!net?.world&&!rematch&&<p>Waiting for host</p>}
+   <div className="fightActions">
+    {rematch&&<button autoFocus onClick={again}>Rematch</button>}
+    <button autoFocus={!rematch} onClick={exit}>{net?.world?'Back to Mohalla':net?'Leave':'Change teams'}</button>
+   </div>
+  </div>
+ </div>
 }
 export default function Fight({FullScreen}){
  const params=new URLSearchParams(location.search)
