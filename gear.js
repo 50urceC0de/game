@@ -13,7 +13,7 @@ export function savedLook(){
  return resolveLook(Number(localStorage.getItem('kit:fight')))
 }
 export function saveLook(id){localStorage.setItem('kit:fight',String(resolveLook(id)))}
-export const portraits={[arinId]:'/assets/arin.png',[varsityId]:'/assets/varsity.png',[vihaanId]:'/assets/vihaan.png',...Object.fromEntries(modelIds.slice(3).map(id=>[id,'/assets/look'+id+'.png']))}
+export const portraits=Object.fromEntries(modelIds.map(id=>[id,'/assets/portrait'+id+'.webp']))
 export function validateGear(asset,soil=0,game='kancha'){
  if(game==='fight'?!modelIds.includes(asset):!Number.isInteger(asset)||asset<0||asset>=paints.length)throw Error('Choose your gear')
  if(!Number.isInteger(soil)||!grounds[soil])throw Error('Choose a ground')
