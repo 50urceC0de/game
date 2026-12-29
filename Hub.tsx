@@ -57,6 +57,7 @@ export function Home(){
  <div className="kicker">★　 THE GULLY COLLECTION　 ★</div>
  <h1>Nostalgia<br/><em>Game</em></h1>
  <button onClick={()=>location.assign("/?world=1")}>Open World</button><button className="primary" onClick={()=>location.assign('/?pick=1')}>Play Individual　→</button>
+ <a className="instaBadge" href="https://www.instagram.com/heynostalgia_game" target="_blank" rel="noreferrer" aria-label="Follow Nostalgia Game on Instagram"><svg viewBox="0 0 24 24" aria-hidden="true"><defs><linearGradient id="igGrad" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stopColor="#feda75"/><stop offset=".5" stopColor="#d62976"/><stop offset="1" stopColor="#962fbf"/></linearGradient></defs><rect x="2.5" y="2.5" width="19" height="19" rx="5.5" fill="none" stroke="url(#igGrad)" strokeWidth="2.2"/><circle cx="12" cy="12" r="4.4" fill="none" stroke="url(#igGrad)" strokeWidth="2.2"/><circle cx="17.4" cy="6.6" r="1.5" fill="url(#igGrad)"/></svg>@heynostalgia_game</a>
  </div></Shell>
  return <Shell back={()=>location.assign(game?'/?pick=1':'/')}>
  {ids.includes(game)?<div className="sheet"><div className="badge"><Icon id={game}/></div><h2>{games[game]}</h2><p>Choose how to play</p>

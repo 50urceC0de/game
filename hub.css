@@ -78,3 +78,8 @@
 .gear .playerLook{display:flex;gap:8px;align-items:center;margin:8px 0;font-size:13px}
 .playerLook img{border-radius:10px}
 .gear .playerLook select{flex:1;min-width:0;width:0}
+
+.instaBadge{display:inline-flex;align-items:center;gap:8px;margin-top:22px;padding:8px 16px;border-radius:999px;background:#102f3e99;border:1px solid #fff1c940;color:#fff2cd;font:700 13px system-ui,sans-serif;letter-spacing:.4px;text-decoration:none;backdrop-filter:blur(4px);transition:transform .15s ease,background .15s ease}
+.instaBadge svg{width:18px;height:18px;flex:none}
+.instaBadge:hover{background:#102f3ecc;transform:translateY(-1px)}
+.instaBadge:active{transform:translateY(1px)}
