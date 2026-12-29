@@ -17,6 +17,7 @@ const walks=[
  [14.35,-21,14.35,-44],[19.68,-44,19.68,-21]
 ]
 export const visitors=walks.length*2
+export const cpuVisitors=(online=0)=>Math.max(0,visitors-2*online)
 export function walker(i,t){
  const [a,b,c,d]=walks[i>>1],len=Math.hypot(c-a,d-b)
  const phase=t*1.18/len+(i%2)*1.21+(i>>1)*.64
@@ -93,7 +94,7 @@ export function evening(scene,sun,sky,webgl){
    light(x+dx-.1,y+dy+.35,z+dz+.17,.075,0xfff7de)
   }
  }
- function draw(t,pos,show=false){
+ function draw(t,pos,show=false,online=0){
   const {dusk,volume}=atmosphere(pos.x,pos.z)
   scene.userData.dusk=dusk
   scene.background.copy(daylight).lerp(violet,dusk)
@@ -124,8 +125,10 @@ export function evening(scene,sun,sky,webgl){
   for(let i=0;i<20;i++)light(7+4.78*Math.sin(i*tau/20),3.87,-39+4.78*Math.cos(i*tau/20),.25,bulbs[i%5])
   for(const x of [-10,-5,5,10])for(let i=0;i<7;i++)light(x+(i-3)*.54,2.47,-26.56,.17,0xffffaf)
   for(const [i,x] of [-4.35,4.35,-11.8,11.8].entries())bouquet(x,1.69,i<2?-22.85:-28,i,t,5)
+  const budget=cpuVisitors(online)
   for(let i=0;i<visitors+4;i++){
    const watching=i>=visitors
+   if(!watching&&(i*7)%visitors>=budget)continue
    const {x,z,yaw,speed}=watching?spectator(i-visitors,t,show):walker(i,t)
    if(Math.hypot(pos.x-x,pos.z-z)<1.25||Math.hypot(pos.x-x,pos.z-z)>32)continue
    const {player,pose}=templates[(i*3)%4]

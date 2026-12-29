@@ -31,7 +31,7 @@ Touch devices default to a fixed overhead view. Drag opposite your intended shot
 
 ## Open World multiplayer
 
-Apply world.sql once after schema.sql. The server uses the same Supabase environment as individual rooms. The client sends movement snapshots via POST /api/world every 200 ms while active, less often while idle. Service-only PostgreSQL sessions expire after 18 seconds of silence. Each tab has its own guest identity. A new arrival gets the lowest world with a vacancy, up to 100 seats. The server returns nearby players within 35 metres on each axis and a world-wide count. Shift runs, Space jumps. Mobile has Run and Jump controls. Without WebGL 2 a lower-resolution software renderer draws the same map.
+Apply world.sql once after schema.sql. The server uses the same Supabase environment as individual rooms. The client sends movement snapshots via POST /api/world every 200 ms while active, less often while idle. Service-only PostgreSQL sessions expire after 18 seconds of silence. Each tab has its own guest identity. A new arrival gets the lowest world with a vacancy, up to 4 seats per world. The server returns nearby players within 35 metres on each axis and a world-wide count. Shift runs, Space jumps. Mobile has Run and Jump controls. Without WebGL 2 a lower-resolution software renderer draws the same map.
 
 These are casual guest sessions, with client-reported positions. Capacity is a seat limit, not a production throughput guarantee. Monitor request rates and database load before a crowd event.
 

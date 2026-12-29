@@ -46,6 +46,7 @@ function explore(canvas,stick,report,paused,profile,update,run,jump,orbit,audio)
  const sky=new T.HemisphereLight(0xfff6e1,0xffdbc0,1.64)
  scene.add(town,sun,sky)
  const festival=evening(scene,sun,sky,!!context)
+ let fairPeers=0
  const streetLife=neighbourhood(scene)
  const perform=magician(scene,audio.speak)
  signs.push(['Jaadu Show',stage[0],3.52,stage[1],4])
@@ -83,6 +84,7 @@ function explore(canvas,stick,report,paused,profile,update,run,jump,orbit,audio)
   const wasSeated=riders.seated
   riders.sync(state)
   const occupied=new Set(state.fair?.seats.map(p=>p.id))
+  fairPeers=state.peers.filter(inFair).length
   crowd.sync(state.peers.filter(p=>!occupied.has(p.id)))
   games.sync(state.arena)
   if(!wasSeated&&riders.seated){guide.select(-1);reset();height=velocity=0}
@@ -188,7 +190,7 @@ function explore(canvas,stick,report,paused,profile,update,run,jump,orbit,audio)
    markers.forEach(m=>m.visible=false)
   }
   if(now>=next){next=now+100;report({magic,x:pos.x,z:pos.z,yaw,food,nav:guide.update(pos.x,pos.z,now)})}
-  const time=riders.clock(now);animate(time);streetLife(time,pos);audio.volume(festival.draw(time,pos,magic)*(magic ? .17 : 1))
+  const time=riders.clock(now);animate(time);streetLife(time,pos);audio.volume(festival.draw(time,pos,magic,fairPeers+Number(inFair(pos)))*(magic ? .17 : 1))
   if(riders.seated){
    player.visible=false
    markers.forEach(m=>m.visible=false)
@@ -294,7 +296,7 @@ function Town({profile,audio}){
  {joined&&<WorldMatch key={joined.game+joined.start} a={joined} retry={state.retry||state.arenaError} act={cmd=>world.current?.act(cmd)}/>}
  <div hidden={!!joined} style={joined?{display:'none'}:undefined} className={watch||riding||(food&&food.phase!=='hold')?"world orbit":"world"}>
  <canvas ref={view} aria-label="Apna Mohalla 3D world"/>
- <div className="district"><small>APNA MOHALLA</small><strong>{magic?'Jaadu Show':area?.[0]||'Colony Road'}</strong><div className="onlineCount">{state.retry?'Reconnecting…':state.world?'World '+state.world+' · '+state.count+'/100 online':'Joining…'}</div></div>
+ <div className="district"><small>APNA MOHALLA</small><strong>{magic?'Jaadu Show':area?.[0]||'Colony Road'}</strong><div className="onlineCount">{state.retry?'Reconnecting…':state.world?'World '+state.world+' · '+state.count+'/4 online':'Joining…'}</div></div>
  <a href="/">Exit</a>
  <button className="melaAudio" aria-label="Mute Mela and magic show" aria-pressed={muted} onClick={()=>setMuted(audio.toggle())}>{muted?'🔇':'🔊'}</button>
  {failed?<div className="atlas">3D view unavailable. Enable WebGL 2 and reload.</div>:<>

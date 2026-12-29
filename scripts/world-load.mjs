@@ -16,7 +16,7 @@ async function scenario(n,single){
   }
   const clients=Array.from({length:n},(_,i)=>{
    const game=single||games[i%6], [x,z]=venues[game]
-   return {game,play:i<60,body:{x,z,name:'Test '+i,token:randomUUID(),a:0,j:0,look:4+i%10}}
+   return {game,play:true,body:{x,z,name:'Test '+i,token:randomUUID(),a:0,j:0,look:4+i%10}}
   })
   let completed=0,errors=0,bytes=0,inputs=0,acked=0,seq=0
   const times=[],controlTimes=[]
@@ -25,22 +25,24 @@ async function scenario(n,single){
    try{
     const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...c.body,command:cmd}),signal:AbortSignal.timeout(4000)})
     const data=await r.text(),d=JSON.parse(data),a=d.arena
-    if(!r.ok||d.arenaError||a?.game!==c.game||d.world!==1)throw Error('wrong arena')
+    if(!r.ok||d.arenaError||a?.game!==c.game||!d.world||d.count>4||(c.world&&d.world!==c.world))throw Error('wrong arena')
     if(timed){
      times.push(performance.now()-start);bytes+=data.length
      if(c.play&&a.result&&!c.finished){c.finished=true;completed++}
      if(!c.finished&&((a.seat>=0)!==c.play||a.start!==c.a.start))throw Error('seat or round lost')
      if(cmd&&(!a.result||a.ack===cmd.seq)){inputs++;controlTimes.push(performance.now()-start);if(a.ack===cmd.seq)acked++}
     }
-    c.a=a
+    c.world=d.world;c.a=a
    }catch(err){if(errors++<2)console.error(c.game,err.message)}
   }
   await Promise.all(clients.map(c=>send(c)))
   await Promise.all(clients.filter(c=>c.play).map(c=>send(c,{op:'join',game:c.game,round:c.a?.start})))
   await Promise.all(clients.map(c=>send(c)))
   assert.equal(errors,0)
-  for(const g of new Set(clients.map(c=>c.game))){
-   const group=clients.filter(c=>c.game===g&&c.play)
+  const worlds=new Set(clients.map(c=>c.world)).size
+  assert.equal(worlds,Math.ceil(n/4))
+  for(const {world,game:g} of clients){
+   const group=clients.filter(c=>c.world===world&&c.game===g&&c.play)
    assert.equal(new Set(group.map(c=>c.a.seat)).size,group.length)
    assert.ok(group.every(c=>c.a.seat>=0&&c.a.s.n===Math.max(2,group.length)))
   }
@@ -66,9 +68,9 @@ async function scenario(n,single){
     await sleep(Math.max(0,200-(performance.now()-before)))
    }
   }))
-  console.log(JSON.stringify({game:single||'mixed',clients:n,requests:times.length,completed,errors,inputs,acked,rps:Math.round(times.length*1000/(performance.now()-begin)),p50:Math.round(quantile(times,.5)),p95:Math.round(quantile(times,.95)),p99:Math.round(quantile(times,.99)),inputP95:Math.round(quantile(controlTimes,.95)),bytes:Math.round(bytes/times.length)}))
+  console.log(JSON.stringify({game:single||'mixed',clients:n,worlds,requests:times.length,completed,errors,inputs,acked,rps:Math.round(times.length*1000/(performance.now()-begin)),p50:Math.round(quantile(times,.5)),p95:Math.round(quantile(times,.95)),p99:Math.round(quantile(times,.99)),inputP95:Math.round(quantile(controlTimes,.95)),bytes:Math.round(bytes/times.length)}))
   if(errors||acked!==inputs||times.length<n*40)process.exitCode=1
  }finally{child.kill();await sleep(150)}
 }
-if(!process.argv.includes('--mixed-only'))for(const count of [2,5,10])await scenario(count,'fight')
+if(!process.argv.includes('--mixed-only'))for(const count of [2,4,10])await scenario(count,'fight')
 for(const count of [6,12,30,60,100])await scenario(count)

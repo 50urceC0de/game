@@ -3,15 +3,15 @@ import assert from 'node:assert/strict'
 import {randomUUID} from 'node:crypto'
 import {packet,localWorld} from './api/world.js'
 const user=(i)=>({token:randomUUID(),name:'Guest '+i,look:4+i%10,x:0,z:0,a:0,j:0})
-test('101 players, group isolation, capacity reuse and reconnect',()=>{
- const sync=localWorld(),p=Array.from({length:101},(_,i)=>packet(user(i)))
+test('5 players, group isolation, capacity reuse and reconnect',()=>{
+ const sync=localWorld(),p=Array.from({length:5},(_,i)=>packet(user(i)))
  const result=p.map(x=>sync(x,0))
- assert.equal(result[99].count,100)
- assert.equal(result[100].world,2)
- assert.deepEqual(result[100].peers,[])
+ assert.equal(result[3].count,4)
+ assert.equal(result[4].world,2)
+ assert.deepEqual(result[4].peers,[])
  assert.equal(sync(p[0],1000).id,result[0].id)
  sync({...p[1],leaving:true},2000)
- assert.equal(sync(packet(user(101)),2001).world,1)
+ assert.equal(sync(packet(user(5)),2001).world,1)
  assert.equal(sync(p[0],22000).count,1)
 })
 test('peer movement, jump, identity privacy and visibility',()=>{

@@ -20,7 +20,7 @@ export function localWorld(){
    const counts={}
    for(const {world} of sessions.values())counts[world]=(counts[world]||0)+1
    let world=1
-   while(counts[world]>=100)world++
+   while(counts[world]>=4)world++
    me={world,id:randomUUID()}
    sessions.set(k,me)
   }

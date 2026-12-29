@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import * as T from 'three'
-import {walker,visitors,atmosphere,evening} from './melaEvening.js'
+import {walker,cpuVisitors,visitors,atmosphere,evening} from './melaEvening.js'
 import {buildTown,canStep,floorAt} from './mohalla.js'
 import {ambience} from './melaAudio.js'
 
@@ -58,4 +58,8 @@ test('audio responds to mute, tab visibility and exit',async()=>{
  document.hidden=true;document.dispatchEvent(new Event('visibilitychange'))
  assert.equal(volume,0)
  audio.close();assert.ok(stopped)
+})
+
+test('fair walkers make space for arrivals and return on departure',()=>{
+ assert.deepEqual([0,1,4,2,0,20].map(cpuVisitors),[24,22,16,20,24,0])
 })
