@@ -1,5 +1,7 @@
 # Nostalgia Game
 
+[Play Nostalgia Game](https://www.nostalgiagame.online/)
+
 Open World loads Apna Mohalla, a shared 3D map. Walk with WASD, arrows or the thumbstick. Drag to rotate the camera. Open Map (M) to set a walking waypoint for the six game sites, Mela, Bagh or Mohalla Chowk. Reach the Patang roof via its south ramp. At the Mela, choose a ride and a free seat. Visit the striped stalls for snacks and drinks. Walk near a venue to watch its live match. Use Watch 360° to orbit, then Free view to walk again.
 
 Choose Play Individual and scroll to Kanche, Patang, Gilli Danda, Boat Race, Cycle Race or Street Fight. For CPU games, choose your gear and press Play.

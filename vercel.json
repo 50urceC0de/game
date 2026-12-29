@@ -1,4 +1,19 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "regions": ["dub1"]
+  "regions": [
+    "dub1"
+  ],
+  "redirects": [
+    {
+      "source": "/:path*",
+      "has": [
+        {
+          "type": "host",
+          "value": "nostalgia-game-gamma.vercel.app"
+        }
+      ],
+      "destination": "https://www.nostalgiagame.online/:path*",
+      "permanent": true
+    }
+  ]
 }
