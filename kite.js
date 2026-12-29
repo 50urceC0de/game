@@ -25,7 +25,13 @@ export function launchKites(s){
 function rig(p,i){
  if(p.heading!=null)return
  Object.assign(p,{heading:i%2?-1:1,side:i%2?1:-1,depth:280,slack:0,
-  power:0,chain:0,lastTap:-100,lastPull:-100,until:0,action:'glide',spin:0})
+  power:0,steerUntil:0,chain:0,lastTap:-100,lastPull:-100,until:0,action:'glide',spin:0})
+}
+export const turnAngle=Math.PI/18
+export function kiteInput(dx,dy,ms,localX,width){
+ const mode=gesture(dx,dy,ms)
+ if(mode!=='move')return mode
+ return localX<width/2?'left':'right'
 }
 export function gesture(dx,dy,ms){
  if(Math.hypot(dx,dy)<15)return ms>500?'jerk':'move'
@@ -40,7 +46,14 @@ export function fly(s,i,x,y,mode='move'){
    if(t-p.lastTap<8)mode='pull'
    p.lastTap=t
  }
- if(mode==='move'){
+ if(mode==='left'||mode==='right'){
+   p.side=mode==='left'?-1:1
+   p.heading+=turnAngle*p.side
+   p.spin=0
+   p.chain=0
+   p.steerUntil=t+10
+   mode='turn'
+ }else if(mode==='move'){
    p.heading+=p.side*1.22
    p.side*=-1
    p.spin=0
@@ -64,7 +77,7 @@ export function fly(s,i,x,y,mode='move'){
    p.vy-=30
  }else throw Error('Unknown control')
  p.action=mode
- p.until=t+({move:16,pull:23,send:32,release:34,jerk:20}[mode])
+ p.until=t+({turn:10,move:16,pull:23,send:32,release:34,jerk:20}[mode])
 }
 // World units are metres. Compare strings at common depth, even when
 // the camera makes two widely separated strands look crossed.
@@ -80,7 +93,7 @@ function atZ(a,b,z){
  const t=(z-a[2])/(b[2]-a[2])
  return a.map((v,i)=>v+(b[i]-v)*t)
 }
-export function contact(a,b){
+export function contact(a,b,crossing=null){
  for(let i=1;i<3;i++)for(let j=1;j<3;j++){
    const start=Math.min(-1,a[i-1][2],b[j-1][2]),end=Math.max(a[i][2],b[j][2])
    if(start<=end)continue
@@ -91,7 +104,9 @@ export function contact(a,b){
    const [x,y]=gap(start),[u,v]=gap(end),dx=u-x,dy=v-y
    const t=clamp(-(x*dx+y*dy)/(dx*dx+dy*dy||1),0,1)
    if(Math.hypot(x+t*dx,y+t*dy)<.56){
-     const [wx,wy]=atZ(a[i-1],a[i],start+(end-start)*t)
+     const point=atZ(a[i-1],a[i],start+(end-start)*t)
+     if(crossing)crossing.push(...point)
+     const [wx,wy]=point
      return [wx/.06+500,405-wy/.055]
    }
  }
@@ -138,7 +153,7 @@ export function advance(s,now){
    if(p.cpu&&s.tick>=p.nextMove)steerCPU(s,p,i)
    const [x,y]=p.xy
    if(s.tick>=p.until)p.action='glide'
-   p.heading+=p.spin+.013*Math.sin(time*2+i)
+   p.heading+=p.spin+(s.tick<=p.steerUntil?0:.013*Math.sin(time*2+i))
    p.spin*=.96
    p.power*=.935
    p.slack*=.965
@@ -160,7 +175,8 @@ export function advance(s,now){
   for(let i=0;i<s.n;i++)for(let j=i+1;j<s.n;j++){
    const a=s.players[i],b=s.players[j],key=i+'-'+j
    if(a.out||b.out||s.turn<0)continue
-   const hit=contact(lines[i],lines[j])
+   const crossing=[]
+   const hit=contact(lines[i],lines[j],crossing)
    if(!hit)continue
    contacts[key]=true
    if(s.tick<a.safe||s.tick<b.safe||s.contacts?.[key])continue
@@ -170,7 +186,7 @@ export function advance(s,now){
    q.out=--q.lives===0
    q.safe=s.tick+120
    p.safe=s.tick+25
-   s.cut={world:lines[q===a?i:j][2],hit,xy:q.xy,at:s.tick,index:q===a?i:j}
+   s.cut={crossing,origin:lines[q===a?i:j][0],world:lines[q===a?i:j][2],hit,xy:q.xy,at:s.tick,index:q===a?i:j}
    s.note=p.name+' cut '+q.name+' · Kai po che!'
    s.notice=s.tick+75
    if(!q.out){

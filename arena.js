@@ -166,7 +166,10 @@ async function play(a,now,seat,cmd){
   }else if(now>=a.next&&(botTurn||seat===i&&op==='lift'))act(i,'lift')
  }else if(game==='kite'){
   advance(s,now)
-  if(seat>=0&&op&&s.turn>=0&&!s.players[seat].out)fly(s,seat,0,0,op)
+  if(seat>=0&&op&&s.turn>=0&&!s.players[seat].out){
+   const turns=Array.isArray(cmd.turns)&&['left','right'].includes(op)?cmd.turns.slice(0,12).filter(k=>k==='left'||k==='right'):[op]
+   for(const mode of turns)fly(s,seat,0,0,mode)
+  }
  }else if(game==='fight'){
   const g=s.bout
   if(seat>=0&&op){

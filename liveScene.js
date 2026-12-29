@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {thread,cutMotion} from './kiteThread.js'
 import {raceMotion} from './raceMotion.js'
 import {glide} from './boats.js'
 import {avatar} from './residents.js'
@@ -30,8 +31,7 @@ function build(scene,a){
   root.add(body)
   if(!body.userData.articulated)body.children[0].material.color.setHex(c)
   const prop=new T.Group();root.add(prop)
-  const line=shape(root,0,0,0,.04,1,.04,0xffefbf)
-  line.visible=a.game==='kite'
+  const line=a.game==='kite'?thread(root,0xffefbf):null
   if(a.game==='cycle'){
    for(const sign of [-1,1]){
     shape(prop,0,.51,sign*.82,1,1,1,0x152d34,'wheel').rotation.y=PI/2
@@ -62,6 +62,10 @@ function build(scene,a){
  stick.visible=gilli.visible=a.game==='gilli'
  const focus=new T.Vector3(cx,1,cz)
  const radius={kancha:11,kite:18,gilli:17,boat:12,cycle:20,fight:5}[a.game]
+ const sever=a.game==='kite'?cutMotion(root):null
+ const fallen=sever?actors[0].prop.clone():null
+ if(fallen)root.add(fallen)
+ const fromSky=([x,y,z])=>new T.Vector3(x/(.06*51),4+(y/.055-41)/40,z/(.11*54))
  const smoothRace=raceMotion()
  let first=true
  function frame(data,now,dt){
@@ -85,6 +89,9 @@ function build(scene,a){
    glide(row,Math.min(now,s.end))
    return row
   }),dt):s.players
+  const time=performance.now()/1000
+  const fall=sever?.(s.cut?.crossing?s.cut:null,time,s.tick)
+  if(fallen)fallen.visible=!!fall
   const progress=s.flight?clamp((now-s.flight.start)/(s.flight.end-s.flight.start)):0
   for(const [i,{player:b,pose,prop,line}] of actors.entries()){
    const p=racers[i],side=i%2?1:-1,lane=i-(s.n-1)/2
@@ -111,9 +118,19 @@ function build(scene,a){
    if(game==='kite'){
     move(lane*14/s.n,0,2)
     prop.position.lerp(new T.Vector3((p.xy[0]-500)/51,4+(364-p.xy[1])/40,-(p.depth||280)/54),blend)
-    prop.rotation.z=(p.heading||0)*.28
-    const {x,y,z}=prop.position
-    rod(line,lane*14/s.n,1,2,x,y,z)
+    const grip=new T.Vector3(lane*14/s.n,1,2)
+    const delta=-(p.heading||0)-prop.rotation.z
+    prop.rotation.z+=Math.atan2(Math.sin(delta),Math.cos(delta))*blend
+    const {x,z}=prop.position
+    const dropped=fall&&s.cut.index===i
+    prop.visible=!p.out&&!(dropped&&fall.age<1.25)
+    line(prop.visible?grip:null,prop.position,time,p.slack||0,i,.55)
+    if(dropped){
+     const {age}=fall
+     fallen.position.copy(fromSky(s.cut.world)).add(new T.Vector3(age,-age*age*2.8,age*.5))
+     fallen.rotation.set(age*3,age,age*4)
+     fall.draw(grip,fromSky(s.cut.crossing),fallen.position,.55)
+    }
     b.rotation.y=Math.atan2(lane*14/s.n-x,2-z)
    }
    if(game==='fight'){

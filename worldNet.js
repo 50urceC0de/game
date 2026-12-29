@@ -55,6 +55,11 @@ export function connectWorld(profile,onUpdate){
  return {act(cmd){
   if(closed)return
   const tail=actions.at(-1)
+  if(cmd.game==='kite'&&['left','right'].includes(cmd.op)){
+   const merge=tail?.game==='kite'&&tail.round===cmd.round&&tail.seq!==locked&&tail.turns?.length<12
+   cmd={...cmd,turns:merge?[...tail.turns,cmd.op]:[cmd.op]}
+   if(merge)actions.pop()
+  }
   if(cmd.game==='fight'&&Array.isArray(cmd.attacks)&&tail?.game==='fight'&&Array.isArray(tail.attacks)&&tail.round===cmd.round&&tail.seq!==locked){
    cmd={...cmd,attacks:[...tail.attacks,...cmd.attacks].slice(0,5)}
    actions.pop()

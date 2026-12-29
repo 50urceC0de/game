@@ -94,3 +94,71 @@ test('each pilot has a separate terrace and a matching string origin',async()=>{
    }
  }
 })
+
+import {kiteInput,turnAngle} from './kite.js'
+import {shapeThread,cutMotion} from './kiteThread.js'
+import {Vector3,Scene} from 'three'
+test('rapid taps on either half steer by exactly ten degrees without pulling',()=>{
+ const s=game(),p=s.players[0]
+ for(const [x,steps] of [[10,-1],[22,-2],[380,-1],[399,0],[270,1]]){
+  fly(s,0,x,2,kiteInput(1,0,110,x,400))
+  assert.ok(Math.abs(p.heading-(1+steps*Math.PI/18))<1e-10)
+  assert.equal(p.power,0)
+ }
+ advance(s,s.clock+200)
+ assert.ok(Math.abs(p.heading-1-turnAngle)<1e-9)
+ assert.equal(kiteInput(0,-60,180,1,400),'send')
+ assert.equal(kiteInput(1,45,90,388,400),'pull')
+ assert.equal(kiteInput(1,2,650,388,400),'jerk')
+})
+test('dheel bows the waving strand while keeping both ends attached',()=>{
+ const a=new Vector3(2,1,0),b=new Vector3(-4,12,-30)
+ const coords=t=>{const out=new Float32Array(99);shapeThread(out,a,b,t,.8);return out}
+ const taut=new Float32Array(99);shapeThread(taut,a,b,0,0)
+ const loose=coords(0)
+ assert.deepEqual([...loose.slice(0,3)],a.toArray())
+ assert.deepEqual([...loose.slice(-3)],b.toArray())
+ assert.ok(loose[49]<taut[49]-1)
+ assert.notDeepEqual(loose,coords(.35))
+})
+test('severed strands fall and disappear even on a frozen final tick',()=>{
+ const scene=new Scene(),motion=cutMotion(scene),cut={at:45,index:0}
+ const draw=t=>motion(cut,t,45).draw(new Vector3(),new Vector3(1,8,-20),new Vector3(3,11,-35))
+ draw(1)
+ const end=()=>scene.children[0].geometry.attributes.position.getY(32)
+ const y=end()
+ draw(2)
+ assert.ok(end()<y)
+ assert.equal(motion(cut,3.5,45),null)
+ assert.ok(scene.children.every(l=>!l.visible))
+})
+
+test('individual online room accepts successive left and right commands',async()=>{
+ const token='c'.repeat(32),guest='d'.repeat(32)
+ const {code}=await action({op:'create',game:'kite',n:2,token,name:'Host'})
+ await action({op:'join',code,token:guest,name:'Guest'})
+ const {rev}=await startRoom(code,[token,guest])
+ const input={code,rev,op:'shoot',token,x:1,y:1}
+ const left=await action({...input,mode:'left'})
+ const right=await action({...input,mode:'right'})
+ assert.ok(Math.abs(right.players[0].heading-left.players[0].heading-turnAngle)<1e-9)
+ assert.equal(right.players[0].action,'turn')
+})
+test('world spectators see both cut ends and intact kite without invalid vertices',async()=>{
+ const {liveScene}=await import('./liveScene.js')
+ const scene=new Scene(),view=liveScene(scene),s=game()
+ s.players.forEach((p,i)=>Object.assign(p,{safe:0,xy:[i?320:680,i?96:150]}))
+ fly(s,1,0,0,'send');advance(s,s.clock+500)
+ assert.equal(s.cut.crossing.length,3)
+ view.sync({game:'kite',start:1,now:s.clock,s,seats:[{look:4},{look:5}]})
+ view.draw(performance.now(),.016)
+ let count=0
+ scene.traverseVisible(m=>{
+  if(!m.isLine)return
+  assert.ok(m.geometry.attributes.position.array.every(Number.isFinite))
+  count++
+ })
+ assert.equal(count,3)
+ view.sync(null)
+ assert.equal(scene.children.length,0)
+})

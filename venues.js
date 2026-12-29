@@ -12,7 +12,7 @@ export function zoneAt(x,z){
 }
 export const controls={
  kancha:{shoot:'Shoot'},gilli:{lift:'Lift',hit:'Strike',catch:'Catch'},
- kite:{move:'Turn',pull:'Pull',send:'Release',jerk:'Jerk'},
+ kite:{left:'Left 10°',right:'Right 10°',move:'Turn',pull:'Pull',send:'Release',jerk:'Jerk'},
  cycle:{push:'Pedal'},boat:{push:'Paddle'},
  fight:{move:'Move',dodge:'Dodge',punch:'Punch',kick:'Kick',block:'Guard',escape:'Escape',grab:'Grab'}
 }

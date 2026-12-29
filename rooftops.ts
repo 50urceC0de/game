@@ -1,3 +1,4 @@
+import {thread,cutMotion} from './kiteThread.js'
 import {pixelRatio} from './renderBudget'
 import {character} from './arin'
 import {resolveLook} from './gear'
@@ -236,19 +237,10 @@ function patang(scene,color){
  tail.rotation.y=Math.PI;tail.name="tassel"
  return g
 }
-function thread(scene,color){
- const geo=new T.BufferGeometry(),attr=new T.Float32BufferAttribute(new Float32Array(9),3)
- geo.setAttribute('position',attr)
- const l=new T.Line(geo,new T.LineBasicMaterial({color}))
- scene.add(l);l.frustumCulled=false
- return (points?:T.Vector3[])=>{
-   l.visible=!!points
-   if(points){points.forEach((p,i)=>attr.setXYZ(i,p.x,p.y,p.z));attr.needsUpdate=true}
- }
-}
 export function arena(canvas,s,colors){
- const renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:'high-performance'})
- renderer.setPixelRatio(pixelRatio(1.65))
+ const mobile=matchMedia('(pointer:coarse)').matches
+ const renderer=new T.WebGLRenderer({canvas,antialias:!mobile,alpha:false,powerPreference:'high-performance'})
+ renderer.setPixelRatio(pixelRatio(mobile?1.25:1.65))
  renderer.shadowMap.enabled=true
  renderer.shadowMap.type=T.PCFShadowMap
  const scene=new T.Scene(),camera=new T.PerspectiveCamera(54,2,.025,280)
@@ -258,24 +250,31 @@ export function arena(canvas,s,colors){
  const sun=new T.DirectionalLight(0xffdfb1,2.5)
  sun.position.set(16,21,8);sun.castShadow=true
  Object.assign(sun.shadow.camera,{left:-19,right:19,top:19,bottom:-19,far:70})
- sun.shadow.mapSize.set(1024,1024);sun.shadow.normalBias=.026
+ sun.shadow.mapSize.setScalar(mobile?512:1024);sun.shadow.normalBias=.026
  scene.add(sun)
  sky(scene);city(scene,s.players.some(p=>p.roof!=null)?10:s.n)
- const hands=[hand(camera,-1),hand(camera,1)],bridge=thread(scene,0xfff3df)
+ const hands=[hand(camera,-1),hand(camera,1)],bridge=thread(scene,0xfff3df),end=thread(scene,0xfff3df),sever=cutMotion(scene)
  const units=s.players.map((p,i)=>({
   pilot:i===s.seat?null:pilot(scene,terrace(p.roof??i),p,i),
-  kite:patang(scene,colors[i]),string:thread(scene,i===s.seat?0xfffdf1:colors[i])
+  slack:0,heading:null,initial:true,kite:patang(scene,colors[i]),string:thread(scene,i===s.seat?0xfffdf1:colors[i])
  }))
  const fallen=patang(scene,0xec773b)
- let width=0,height=0
+ const aim=V()
+ let width=0,height=0,last=0
  function paint(state,gesture){
    const w=canvas.clientWidth,h=canvas.clientHeight
    if(!w||!h)return
    if(width!==w||height!==h){
     width=w;height=h;camera.aspect=w/h;renderer.setSize(w,h,false)
    }
-   const me=state.players[s.seat],t=state.tick/40
-   const target=cord(me,s.seat,s.n)[2]
+   const me=state.players[s.seat],t=performance.now()/1000
+   const dt=Math.min(.07,t-last),mix=last?1-Math.exp(-dt*19):1
+   last=t
+   const cut=state.cut,fall=sever(cut?.crossing?cut:null,t,state.tick)
+   fallen.visible=!!fall
+   const followCut=fall&&cut.index===s.seat&&fall.age<1.3
+   aim.lerp(V(...(followCut?cut.world:cord(me,s.seat,s.n)[2])),mix)
+   const target=aim.toArray()
    camera.fov=Math.max(52,2*Math.atan(.92/camera.aspect)*180/Math.PI)
    camera.updateProjectionMatrix()
    const distance=s.n>4?12.8:10
@@ -291,7 +290,7 @@ export function arena(canvas,s,colors){
    const scale=Math.tan(camera.fov*Math.PI/360)*.84
    hands.forEach(({root,pose},i)=>{
     const sign=i?1:-1,active=Number(gesture.swap)===i
-    root.visible=!me.out
+    root.visible=!me.out||!!followCut
     root.scale.setScalar(scale*1.52)
     root.position.set(sign*scale*(.29+(active?.28:-.13)*pulse),
      scale*(-.79-i*.045-(active?.095:-.12)*pulse+.016*Math.sin(t*3+i)), -.84+(active?.066:-.05)*pulse)
@@ -300,30 +299,38 @@ export function arena(canvas,s,colors){
    })
    camera.updateMatrixWorld()
    const [left,right]=hands.map(h=>h.pinch.getWorldPosition(V()))
-   const first=gesture.swap?right:left,second=gesture.swap?left:right
-   bridge(me.out?undefined:[first,second,second.clone().add(V(0,-.45,.02))])
+   const first=left,second=right
+   const grip=!me.out||followCut
+   bridge(grip?first:null,second,t,.4+(me.slack||0)*2)
+   end(grip?second:null,second.clone().add(V(.045*Math.sin(t*6),-.45,.02)),t,.3)
    units.forEach(({pilot,kite,string},i)=>{
     const p=state.players[i]
     pilot?.(p,t)
-    kite.visible=!p.out
-    if(p.out){string();return}
+    const unit=units[i]
+    kite.visible=!p.out&&!(fall&&cut.index===i&&fall.age<1.25)
+    if(!kite.visible){unit.initial=true;string();return}
     const pts=cord(p,i,s.n).map(v=>V(...v))
-    kite.position.copy(pts[2])
+    const alpha=unit.initial?1:mix
+    unit.initial=false
+    kite.position.lerp(pts[2],alpha)
+    unit.slack+=((p.slack||0)-unit.slack)*alpha
+    const heading=p.heading??(i%2?-1:1)
+    unit.heading??=heading
+    const delta=heading-unit.heading
+    unit.heading+=Math.atan2(Math.sin(delta),Math.cos(delta))*alpha
     kite.getObjectByName('tassel').rotation.z=.32*Math.sin(t*11+i)
-    kite.rotation.set(.2+.12*Math.sin(t*4+i),-.28*Math.sin(t*3+i),-(p.heading||0),'ZXY')
+    kite.rotation.set(.2+.12*Math.sin(t*4+i),-.28*Math.sin(t*3+i),-unit.heading,'ZXY')
     if(i===s.seat){
       pts[0]=first
-      // Project the grip onto the near end of the line in first person.
-      pts[1]=first.clone().lerp(pts[2],.5)
-      pts[1].y-=2.4*(p.slack||0)
     }
-    string(pts)
+    string(pts[0],kite.position,t,unit.slack,i)
    })
-   const cut=state.cut,age=cut?(state.tick-cut.at)/40:99
-   fallen.visible=age<1.6
-   if(fallen.visible){
-    fallen.position.copy(V(...(cut.world||[0,10,-30]))).add(V(age*3,-age*age*7,age))
-    fallen.rotation.set(age*4,age*2,age*5)
+   if(fall){
+    const {age}=fall
+    const a=cut.index===s.seat?first:V(...cut.origin)
+    fallen.position.copy(V(...cut.world)).add(V(age*2.1+Math.sin(age*5)*.55,-age*age*4.3,age))
+    fallen.rotation.set(age*3,age*1.4,age*4)
+    fall.draw(a,V(...cut.crossing),fallen.position)
    }
    renderer.render(scene,camera)
  }

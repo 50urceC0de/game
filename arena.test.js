@@ -159,3 +159,10 @@ test('world fighter retains two taps through a same-time poll and ignores replay
  assert.equal(a.s.bout.people[0].action,'leap')
  assert.equal(a.s.bout.people[0].buffer.length,0)
 })
+
+test('world Patang applies a batch of directional taps only once',async()=>{
+ let a=await advanceArena(null,'kite',user(0),{game:'kite',op:'join'},100)
+ const cmd={game:'kite',round:a.start,op:'left',turns:['left','left','right'],seq:5}
+ for(let i=0;i<2;i++)a=await advanceArena(a,'kite',user(0),cmd,a.start)
+ assert.ok(Math.abs(a.s.players[0].heading-(1-Math.PI/18))<1e-9)
+})
