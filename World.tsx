@@ -1,3 +1,4 @@
+import {soundtrack} from './reactions.js'
 import {movement,runHold} from './worldMovement.js'
 import {pixelRatio} from './renderBudget'
 import {nearby} from './worldAudio.js'
@@ -150,6 +151,7 @@ function explore(canvas,stick,report,paused,profile,update,run,jump,orbit,audio)
   velocity-=15*dt;height=Math.max(0,height+velocity*dt)
   if(!height)velocity=0
   pos.y=floorAt(pos.x,pos.z)+height
+  audio.walkUntil=speed>.2?performance.now()+450:0
   pose(step,speed)
   const food=foodPacket(meal,now)
   market.begin(now)
@@ -293,6 +295,8 @@ function Town({profile,audio}){
  },[!!joined,open])
  const riding=state.fair?.seats.some(p=>p.id===state.id)
  const fair=state.fair&&(riding||inFair({x,z}))
+ const score=joined?joined.game:magic?null:fair?'fair':'town'
+ useEffect(()=>score&&score!=='fight'?soundtrack(()=>score==='town'&&performance.now()<audio.walkUntil?'walk':score):undefined,[score])
  const area=places.slice(0,9).find(p=>Math.abs(x-p[2])<14&&Math.abs(z-p[3])<14)
  function move(e){
   const el=e.currentTarget

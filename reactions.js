@@ -1,4 +1,4 @@
-import {clips} from './reactionClips.js'
+import {clips,audioPath,playlists} from './reactionClips.js'
 export {clips}
 let ctx,source,until=0,generation=0
 const buffers=new Map()
@@ -61,7 +61,7 @@ export function reactTo(event,assigned,delay=0){
  const ticket=generation,name=assigned||pick(event)
  until=t+5500
  if(!buffers.has(name)&&buffers.size>=8)buffers.delete(buffers.keys().next().value)
- if(!buffers.has(name))buffers.set(name,fetch('/assets/reactions/'+name+'.mp3')
+ if(!buffers.has(name))buffers.set(name,fetch(audioPath(name))
   .then(r=>r.arrayBuffer()).then(data=>ctx.decodeAudioData(data)).then(excerpt))
  buffers.get(name).then(({buffer,start,duration,level})=>{
   if(generation!==ticket||document.hidden||performance.now()-t>1800||muted())return
@@ -110,32 +110,76 @@ export function listener(play=reactTo){
 }
 
 // Share the context unlocked on the first gesture, including mobile Safari.
-let beat
+
+export function soundtrack(scene,danger=()=>false){
+ let walkBuffer
+ let current,track,pending,closed=false,retry=0
+ const last=new Map()
+ function fade(){
+  if(!track)return
+  const {node,gain}=track
+  gain.gain.setTargetAtTime(0,ctx.currentTime,.06)
+  node.stop(ctx.currentTime+.32)
+  track=null
+ }
+ function tick(){
+  const key=document.hidden||muted()?null:scene()
+  if(key!==current){
+   current=key
+   pending?.abort()
+   pending=null
+   fade()
+   retry=0
+  }
+  const pool=playlists[key]
+  if(!pool||!ctx||ctx.state!=='running')return
+  const now=performance.now()
+  if(track){
+   if(key==='fight')track.node.playbackRate.setTargetAtTime(danger()?1.085:1,ctx.currentTime,.35)
+   const volume=key==='walk'?.07:key==='fair'?.085:.115
+   track.gain.gain.setTargetAtTime(volume*(now<until?.25:1),ctx.currentTime,.13)
+   return
+  }
+  if(pending||now<retry)return
+  const options=pool.filter(x=>x!==last.get(key))
+  const name=options[Math.floor(Math.random()*options.length)]||pool[0]
+  const request=pending=new AbortController()
+  last.set(key,name)
+  const decoded=key==='walk'&&walkBuffer?Promise.resolve(walkBuffer):fetch(audioPath(name),{signal:request.signal}).then(r=>{
+   if(!r.ok)throw Error('Audio unavailable')
+   return r.arrayBuffer()
+  }).then(data=>ctx.decodeAudioData(data))
+  decoded.then(buffer=>{
+   if(key==='walk')walkBuffer=buffer
+   if(closed||request!==pending)return
+   const node=ctx.createBufferSource(),gain=ctx.createGain()
+   node.buffer=buffer
+   node.loop=key==='walk'
+   gain.gain.value=0
+   node.connect(gain);gain.connect(ctx.destination)
+   node.onended=()=>{
+    node.disconnect();gain.disconnect()
+    if(track?.node===node)track=null
+   }
+   node.start()
+   track={node,gain}
+  }).catch(()=>{if(request===pending)retry=performance.now()+1600})
+    .finally(()=>{if(request===pending)pending=null})
+ }
+ const timer=setInterval(tick,120)
+ document.addEventListener('visibilitychange',tick)
+ tick()
+ return ()=>{
+  closed=true
+  clearInterval(timer)
+  document.removeEventListener('visibilitychange',tick)
+  pending?.abort()
+  fade()
+ }
+}
+
 export function boutMusic(){
- let loop,gain,requested=false,check=0
- function stop(){
-  loop?.stop();loop?.disconnect();gain?.disconnect()
-  loop=gain=null
- }
- function update(g,started,now){
-  if(!started||g.winner!==null||document.hidden||muted()){stop();return}
-  if(!ctx||now<check)return
-  check=now+100
-  if(!beat&&!requested){
-   requested=true
-   fetch('/assets/duel-beat.mp3').then(r=>r.arrayBuffer()).then(b=>ctx.decodeAudioData(b))
-    .then(b=>{beat=b}).catch(()=>{requested=false;check=performance.now()+10000})
-  }
-  if(!beat)return
-  if(!loop){
-   loop=ctx.createBufferSource();loop.buffer=beat;loop.loop=true
-   gain=ctx.createGain();gain.gain.value=0
-   loop.connect(gain);gain.connect(ctx.destination);loop.start()
-  }
-  const danger=g.people.some(p=>p.hp>0&&p.hp<=25)
-  gain.gain.setTargetAtTime(now<until?.045:danger?.19:.125,ctx.currentTime,.12)
-  loop.playbackRate.setTargetAtTime(danger?1.085:1,ctx.currentTime,.35)
- }
- document.addEventListener('visibilitychange',stop)
- return {update,close(){stop();document.removeEventListener('visibilitychange',stop)}}
+ let active=false,low=false
+ const close=soundtrack(()=>active?'fight':null,()=>low)
+ return {update(g,started){active=started&&g.winner===null;low=g.people.some(p=>p.hp>0&&p.hp<=25)},close}
 }

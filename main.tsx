@@ -1,3 +1,4 @@
+import {soundtrack} from './reactions.js'
 import {listener} from './reactions.js'
 import {ReactionToggle} from './ReactionToggle'
 import {observer,stopReaction} from './reactions'
@@ -259,6 +260,8 @@ function App() {
  },[s])
  useEffect(()=>stopReaction,[])
   const full = s && !s.lobby && s.players.length === s.n;
+  const score=practice?'kite':full?s.game||'kancha':null
+  useEffect(()=>score?soundtrack(()=>score):undefined,[score])
   useEffect(() => {
     if (!full) return;
     // Block native page gestures for the match, including drags starting on the HUD.

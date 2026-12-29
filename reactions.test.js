@@ -1,9 +1,10 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import {audioPath,playlists} from './reactionClips.js'
 import {clips,cue} from './reactions.js'
 import {statSync} from 'node:fs'
 test('automatic reaction files are present, with no playback from identical snapshots',()=>{
- for(const file of Object.values(clips).flat())assert.ok(statSync('public/assets/reactions/'+file+'.mp3').size>100)
+ for(const file of Object.values(clips).flat())assert.ok(statSync('public'+audioPath(file)).size>100)
  for(const [game,before,after,event] of [
   ['kancha',{wallet:2},{wallet:3},'shot'],['kite',{lives:2},{lives:1},'cut'],
   ['gilli',{catches:0},{catches:1},'catch'],['fight',{hp:100},{hp:0},'out'],
@@ -20,7 +21,10 @@ import {shufflePicker,excerpt} from './reactions.js'
 test('all 65 MP3s are reachable, including explicit reactions in each game',()=>{
  const files=readdirSync('public/assets/reactions').filter(n=>n.endsWith('.mp3'))
  assert.equal(files.length,65)
- assert.deepEqual(new Set(Object.values(clips).flat().map(n=>n+'.mp3')),new Set(files))
+ const paths=new Set([...Object.values(clips).flat(),...Object.values(playlists).flat()].map(audioPath))
+ for(const file of files)assert.ok(paths.has('/assets/reactions/'+file))
+ assert.equal([...paths].filter(p=>p.startsWith('/unprocessed/')).length,35)
+ for(const p of paths)assert.ok(statSync('public'+p).size>100)
  for(const event of ['miss','cut','overtaken','hit','out'])
   assert.ok(clips[event].includes('non-stop-gali-in-hindi-south-indian'))
  for(const game of ['cycle','boat'])
