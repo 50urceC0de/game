@@ -1,4 +1,5 @@
-const buttons=['punch','kick','dodge','grab','escape']
+export const combos={power:['punch','punch'],spin:['kick','kick'],leap:['punch','kick']}
+const buttons=['punch','kick','dodge','grab','escape',...Object.keys(combos)]
 export function strikes(list){
  return Array.isArray(list)?list.slice(0,5).filter(k=>buttons.includes(k)):[]
 }
@@ -8,12 +9,12 @@ export function enqueue(p,list){
  p.buffer=[...(p.buffer||[]),...fresh].slice(0,4)
 }
 export const moves={
- power:{cost:22,hit:.23,total:.59,range:1.3,damage:25},
- spin:{cost:24,hit:.34,total:.71,range:1.68,damage:27},
- leap:{cost:21,hit:.27,total:.6,range:1.53,damage:23},
+ power:{cost:22,hit:.23,total:.59,range:1.3,damage:19},
+ spin:{cost:24,hit:.34,total:.71,range:1.68,damage:20},
+ leap:{cost:21,hit:.27,total:.6,range:1.53,damage:17},
  grab:{cost:17,hit:.23,total:.68,range:.92,damage:0},
- punch:{cost:9,hit:.16,total:.35,range:1.03,damage:12},
- kick:{cost:18,hit:.31,total:.57,range:1.38,damage:21},
+ punch:{cost:9,hit:.16,total:.35,range:1.03,damage:9},
+ kick:{cost:18,hit:.31,total:.57,range:1.38,damage:16},
  dodge:{cost:14,hit:0,total:.44,range:0,damage:0}
 }
 export function match(size){
@@ -55,7 +56,7 @@ export function step(g,input,dt,random=Math.random){
   else if(q.buffer?.length){q.escapes+=q.buffer.length;q.buffer=[]}
   if(q.escapes>=3||!h.hp||!q.hp||h.stun>0){release(all,h);h.stun=.32}
   else if(h.grip<=0){
-   release(all,h);q.hp=Math.max(0,q.hp-12);q.stun=.27
+   release(all,h);q.hp=Math.max(0,q.hp-9);q.stun=.27
    move(q,.48*Math.sin(h.yaw),.48*Math.cos(h.yaw))
   }
  }
@@ -82,6 +83,16 @@ export function step(g,input,dt,random=Math.random){
    p.yaw=Math.atan2(target.x-p.x,target.z-p.z)
    if(control){
     cmd=p.buffer?.shift()||''
+    // Shortcuts still play and pay for both moves. Reuse a matching opener.
+    if(combos[cmd]){
+     const [first,second]=combos[cmd]
+     if(p.chainUntil>g.time&&p.lastKey===first)cmd=second
+     else if(p.energy>=moves[first].cost+moves[cmd].cost){
+      p.buffer.unshift(second)
+      p.chainUntil=0
+      cmd=first
+     }else cmd=''
+    }
     if(cmd&&p.chainUntil>g.time){
      if(cmd==='punch'&&p.lastKey==='punch')cmd='power'
      if(cmd==='kick')cmd=p.lastKey==='kick'?'spin':'leap'
@@ -105,7 +116,7 @@ export function step(g,input,dt,random=Math.random){
    if(!control&&cmd==="kick"&&random()<.28)cmd="spin"
    const m=moves[cmd]
    if(m&&p.energy>=m.cost&&!p.block){
-    p.chainUntil=['punch','kick'].includes(cmd)?g.time+m.total+.32:0
+    p.chainUntil=['punch','kick'].includes(cmd)?g.time+m.total+.65:0
     p.lastKey=cmd
     p.action=cmd;p.age=0;p.energy-=m.cost
     const len=Math.hypot(dx,dz)
@@ -142,9 +153,9 @@ export function step(g,input,dt,random=Math.random){
   const guard=q.block&&q.energy>=5
   q.hp=Math.max(0,q.hp-(guard?2:m.damage))
   if(guard)q.energy-=5
-  else {q.stun=m.damage>=23?.31:.19;q.action='';q.chainUntil=0}
+  else {q.stun=m.damage>=17?.31:.19;q.action='';q.chainUntil=0}
   if(q.heldBy>=0&&!q.hp)release(all,all[q.heldBy])
-  if(q.heldBy<0)move(q,Math.sin(p.yaw)*(guard?.06:m.damage>=23?.55:.14),Math.cos(p.yaw)*(guard?.06:m.damage>=23?.55:.14))
+  if(q.heldBy<0)move(q,Math.sin(p.yaw)*(guard?.06:m.damage>=17?.55:.14),Math.cos(p.yaw)*(guard?.06:m.damage>=17?.55:.14))
   if(!p.i||!q.i)g.impact=.09
  }
  for(const p of all)for(const q of all){

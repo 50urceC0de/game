@@ -35,7 +35,7 @@ export function matchAudio(s,now,finished=false,lead=700){
   if(!fight)event='cut'
   else{
    const hp=mark.values[loss],damage=prev.values[loss]-hp
-   event=!hp?'out':damage<=2?'guarded':hp<=25?'danger':damage>=23?'combo':'hit'
+   event=!hp?'out':damage<=2?'guarded':hp<=25?'danger':damage>=17?'combo':'hit'
   }
  }else if(race){
   if(!(rows[0]?.d>5))return

@@ -166,3 +166,15 @@ test('world Patang applies a batch of directional taps only once',async()=>{
  for(let i=0;i<2;i++)a=await advanceArena(a,'kite',user(0),cmd,a.start)
  assert.ok(Math.abs(a.s.players[0].heading-(1-Math.PI/18))<1e-9)
 })
+
+test('world accepts one-touch combos once per sequence',async()=>{
+ for(const key of ['power','spin','leap']){
+  let a=await advanceArena(null,'fight',user(0),{game:'fight',op:'join'},1000)
+  a=await advanceArena(a,'fight',user(1),{game:'fight',op:'join'},1010)
+  const cmd={game:'fight',round:a.start,op:key,seq:3,attacks:[key]}
+  for(let i=0;i<2;i++)a=await advanceArena(a,'fight',user(0),cmd,a.start)
+  a=await advanceArena(a,'fight',user(1),null,a.start+625)
+  assert.equal(a.s.bout.people[0].action,key)
+  assert.deepEqual(a.s.bout.people[0].buffer,[])
+ }
+})

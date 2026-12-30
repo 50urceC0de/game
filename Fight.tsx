@@ -7,7 +7,7 @@ import {Shell,Gear,useGear} from './Hub'
 import {fighters} from './gear'
 import {connect} from './fightNet'
 import React,{useEffect,useRef,useState} from 'react'
-import {match,step,moves} from './fight.js'
+import {match,step,moves,combos} from './fight.js'
 import {view} from './street'
 import './fight.css'
 
@@ -139,7 +139,16 @@ export function Bout({size,exit,again,net,asset,roundId=0}){
  {g.winner===null&&me.hp>0&&<>
  <div className="duelStick" onPointerDown={e=>{capture(e);stick(e)}} onPointerMove={stick} onLostPointerCapture={()=>{input.x=input.z=0}}>
  <i style={{transform:'translate('+input.x*32+'px,'+(-input.z*32)+'px)'}}/></div>
- <div className="comboGuide">{({power:'POWER PUNCH',spin:'SPIN KICK',leap:'FLYING KICK'})[me.action]||'P P · Power   /   K K · Spin   /   P K · Fly'}</div>
+ {me.heldBy<0&&me.holding<0&&<div className="comboPad">
+ {Object.entries({power:'Power',spin:'Spin',leap:'Fly'}).map(([key,label])=>{
+  const first=combos[key][0]
+  const cost=moves[key].cost+(me.action===first?0:moves[first].cost)
+  return <button key={key} disabled={me.energy<cost} className={me.action===key?'active':''}
+   onPointerDown={e=>{capture(e);tap(key)}} onClick={e=>{if(e.detail===0)tap(key)}}>
+   {label}<small>{me.energy<cost?'Low energy':combos[key].map(k=>k[0].toUpperCase()).join(' → ')}</small>
+  </button>
+ })}
+ </div>}
  <div className="duelKeys">{['punch','kick','dodge','block',me.heldBy>=0?'escape':'grab'].map(a=>
  <button key={a} onPointerDown={e=>{capture(e);if(a==='block')input.block=true;else tap(a)}}
  onLostPointerCapture={()=>{if(a==='block')input.block=false}}>{a}</button>)}</div>
@@ -207,7 +216,7 @@ export default function Fight({FullScreen}){
  {online?<><input placeholder="Online nickname" maxLength={18} value={name} onChange={e=>{N(e.target.value);localStorage.nickname=e.target.value}}/>
  <button className="primary" disabled={busy} onClick={enter}>{busy?'Connecting…':code?'Join team':'Create room'}</button></>:
  <><Gear game="fight" asset={asset} select={select}/><button className="primary" onClick={()=>set(1)}>Play</button></>}
- <p>Punch ×2 = Power · Kick ×2 = Spin · Punch + Kick = Flying kick · Drag to look · Tap Escape 3 times to break a grab.</p>
+ <p>Tap Power, Spin or Fly once near a rival. Or tap Punch twice, Kick twice, or Punch then Kick. Grey buttons need more energy. · Drag to look · Tap Escape 3 times to break a grab.</p>
  {err&&<p>{err}</p>}</div></Shell>
  return <main className="match duel">
  <header>{room&&<>
