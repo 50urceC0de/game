@@ -1,14 +1,14 @@
+import {MatchCanvas,FinalScore} from './MatchCanvas'
 import {checkpoint,resumePractice} from './reload.js'
 import {soundtrack} from './reactions.js'
 import {listener} from './reactions.js'
-import {ReactionToggle} from './ReactionToggle'
 import {observer,stopReaction} from './reactions'
 import {Boats} from "./Boats"
 import {practiceBoats} from "./boats.js"
 import {Gilli} from "./Gilli"
 import {gilliPractice,practiceStep,practiceHit} from "./gilli.js"
 import { Sky, Practice } from "./Sky";
-import { grounds } from "./grounds.js";
+
 import React, { useState as state, useEffect, useRef } from "react";
 import { createRoot } from "react-dom/client";
 import { field } from "./field";
@@ -22,27 +22,6 @@ const token = (localStorage.guest ||= Array.from(
   crypto.getRandomValues(new Uint8Array(24)),
 ).join("-"));
 const invite = new URLSearchParams(location.search).get("room") || "";
-function GroundPicker({ ground, selectGround }) {
-  return (
-    <fieldset className="grounds">
-      <legend>Ground · {grounds[ground][0]}</legend>
-      <div>
-        {grounds.map(([title, tint], i) => (
-          <button
-            key={title}
-            title={title}
-            aria-label={title}
-            aria-pressed={ground === i}
-            onClick={() => selectGround(i)}
-            style={{ backgroundColor: tint }}
-          >
-            {ground === i ? "✓" : ""}
-          </button>
-        ))}
-      </div>
-    </fieldset>
-  );
-}
 function FullScreen() {
   const doc = document as any;
   const root = document.documentElement as any;
@@ -271,12 +250,7 @@ function App() {
   useEffect(() => {
     if (!full) return;
     // Block native page gestures for the match, including drags starting on the HUD.
-    // Keep single-finger scrolling inside long settings and results panels.
     function preventPageMove(e: TouchEvent) {
-      const panel = e.target instanceof Element
-        ? e.target.closest(".settings, article section")
-        : null;
-      if (panel && e.touches.length === 1 && panel.scrollHeight > panel.clientHeight) return;
       if (e.cancelable) e.preventDefault();
     }
     document.addEventListener("touchmove", preventPageMove, { passive: false });
@@ -358,69 +332,21 @@ function App() {
    catch{prompt("Copy link",location.href)}
   }}/>
   return (
-    <main className={full ? "match" : ""}>
-      <header>
-        <b>◉ &nbsp; NOSTALGIA GAME</b>
-        {full&&<ReactionToggle/>}<FullScreen />
-        {s && (
-          <>
-            {s.game!=="cycle" && s.game!=="boat" && s.game!=="gilli" && s.game!=="kite" && <button
-              disabled={moving || busy}
-              aria-expanded={options}
-              onClick={() => {
-                cancel();
-                toggle(!options);
-              }}
-            >
-              Soil ⚙
-            </button>}
-            <button
-              disabled={busy}
-              onClick={() => {
-                if (
-                  s.local || confirm(
-                    "Exit this game? Your seat will be released or forfeited.",
-                  )
-                )
-                  send("leave");
-              }}
-            >
-              {s.local?"Exit practice":"Exit Game"}
-            </button>
-          </>
-        )}
-      </header>
-      {s && options && (
-        <div className="settings">
-          <GroundPicker
-            ground={soil ?? s.ground ?? 0}
-            selectGround={(i) => {
-              localStorage.setItem("soil:" + s.code, String(i));
-              choose(i);
-            }}
-          />
-          <label>
-            <input
-              type="checkbox"
-              checked={fixed}
-              onChange={(e) => {
-                lock(e.target.checked);
-                localStorage.camera = e.target.checked ? "fixed" : "follow";
-              }}
-            />{" "}
-            Top-down camera
-          </label>
-          <p>Turn off for 3D follow view.</p>
-          <button onClick={() => toggle(false)}>Done</button>
-        </div>
-      )}
+    <main className="match" style={{position:"relative"}}>
+      <MatchCanvas game={games[s.game||'kancha']} busy={busy} online={!s.local} error={err} dismiss={()=>E("")} exit={()=>send("leave")}
+       soil={!s.game||s.game==='kancha'?{
+        open:options,disabled:moving||busy,ground:soil??s.ground??0,fixed,
+        toggle:v=>{cancel();toggle(v)},
+        select:i=>{localStorage.setItem('soil:'+s.code,String(i));choose(i)},
+        camera:v=>{lock(v);localStorage.camera=v?'fixed':'follow'}
+       }:null}>
       {(s.game==="boat"||s.game==="cycle")? <Boats key={s.start} s={s} send={send}/> : s.game==="gilli" ? <Gilli s={s} send={send} busy={busy}/> : s.game==="kite" ? <Sky s={s} busy={busy} move={(x,y,mode)=>send("shoot",{x,y,mode})} again={()=>send("again")}/> : (
         <>
           <nav className="scores">
             {s.players.map((p, i) => (
               <span key={i} className={i === s.turn ? "on" : ""}>
                 <b className="seat">{i + 1}</b>
-                <bdi>{p.name}{s.seat === i ? " (you)" : ""}</bdi> · <b>{p.wallet}</b>{" "}
+                <bdi>{p.name}{s.seat === i && p.name !== "You" ? " (you)" : ""}</bdi> · <b>{p.wallet}</b>{" "}
                 {p.left ? "LEFT" : p.out ? "OUT" : ""}
               </span>
             ))}
@@ -498,24 +424,9 @@ function App() {
                 ↑
               </strong>
             )}
-            {finish && (
-              <section>
-                <small>ROUND COMPLETE</small>
-                <h2>अपनी थैली</h2>
-                {s.players.map((p, i) => (
-                  <p key={i}>
-                    {p.name} · {p.wallet}
-                  </p>
-                ))}
-                {s.seat === s.players.findIndex((p) => !p.left) ? (
-                  <button className="go" onClick={() => send("again")}>
-                    Play again
-                  </button>
-                ) : (
-                  "Waiting for host"
-                )}
-              </section>
-            )}
+            {finish&&<FinalScore title="अपनी थैली" caption="KANCHE · ROUND COMPLETE"
+             rows={s.players.map(p=>p.name+' · '+p.wallet)}
+             again={s.seat===s.players.findIndex(p=>!p.left)?()=>send('again'):undefined}/>}
           </article>
           <footer>
             {moving
@@ -542,7 +453,7 @@ function App() {
           </footer>
         </>
       )}
-      {err && <output onClick={() => E("")}>{err}</output>}
+      </MatchCanvas>
     </main>
   );
 }

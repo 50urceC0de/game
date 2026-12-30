@@ -1,3 +1,4 @@
+import {FinalScore} from './MatchCanvas'
 import {checkpoint} from './reload.js'
 import {pixelRatio} from './renderBudget'
 import {observer,stopReaction} from './reactions'
@@ -247,10 +248,9 @@ export function Boats({s,send}){
     <div><i style={{width:hud.me.d/distance*100+'%'}}/></div>
    </div>
    {!hud.done&&<div className="stroke">{hud.left>0? 'Ready · '+hud.left :hud.me.finish?'Finish!':hud.seconds===0?'Checking results…':hud.me.v<.1?'Tap repeatedly to race':hud.me.v.toFixed(1)+' m/s　·　Keep tapping'}</div>}
-   {hud.done&&<section><small>{cycle?'KAINCHI RACE':'MONSOON RACE'}</small><h2>{hud.rows[0].finish?hud.rows[0].name+' wins!':'Time up'}</h2>
-    {hud.rows.map((p,i)=><div key={p.i}>{i+1}. {p.i===s.seat?p.name==='You'?'You':p.name+' (you)':p.name} · {p.finish?((p.finish-s.start)/1000).toFixed(2)+' s':p.d.toFixed(1)+' m'}</div>)}
-    {s.seat===s.players.findIndex(p=>!p.left)?<button className="go" onClick={()=>send('again')}>Race again</button>:<p>Waiting for host</p>}
-   </section>}
+   {hud.done&&<FinalScore caption={cycle?'KAINCHI RACE':'MONSOON RACE'} title={hud.rows[0].finish?hud.rows[0].name+' wins!':'Time up'}
+    rows={hud.rows.map((p,i)=>(i+1)+'. '+p.name+(p.i===s.seat&&p.name!=='You'?' (you)':'')+' · '+(p.finish?((p.finish-s.start)/1000).toFixed(2)+' s':p.d.toFixed(1)+' m'))}
+    label="Race again" again={s.seat===s.players.findIndex(p=>!p.left)?()=>send('again'):undefined}/>}
   </>}
  </article>
 }

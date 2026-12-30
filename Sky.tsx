@@ -1,3 +1,4 @@
+import {MatchCanvas,FinalScore} from './MatchCanvas'
 import {checkpoint} from './reload.js'
 import {observer,stopReaction} from './reactions'
 import {dress,paints} from './gear'
@@ -8,7 +9,7 @@ import {arena} from "./rooftops"
 const defaults=["#d92e4a","#1549a4","#00856c","#88389c","#ce5100","#15364d","#bf227e","#736222","#5131c9","#0084ae"]
 export function Practice({exit,n,asset,initial=null}){
  const [s,set]=useState<any>(()=>initial||dress(practiceMatch(n),asset))
- return <main className="match"><header><button onClick={exit}>Exit practice</button></header><Sky key={s.rev} savePractice s={s} busy={false} move={()=>{}} again={()=>set({...dress(practiceMatch(n),asset),rev:s.rev+1})}/></main>
+ return <main className="match" style={{position:"relative"}}><MatchCanvas game="Patang" exit={exit}><Sky key={s.rev} savePractice s={s} busy={false} move={()=>{}} again={()=>set({...dress(practiceMatch(n),asset),rev:s.rev+1})}/></MatchCanvas></main>
 }
 export function Sky({s,busy,move,again,savePractice=false}){
  const colors=s.players.map((p,i)=>paints[p.asset]??defaults[i])
@@ -81,11 +82,12 @@ export function Sky({s,busy,move,again,savePractice=false}){
     move(x,y,mode)
    }
  }}/>
- {failed&&<section><h2>WebGL 2 unavailable</h2><p>Enable hardware acceleration or try another browser.</p><button onClick={()=>location.reload()}>Retry</button></section>}
+ {failed&&<FinalScore caption="PATANG" title="WebGL 2 unavailable" rows={['Enable hardware acceleration or try another browser.']} label="Retry" again={()=>location.reload()}/>}
  <div className="pilots">{live.players.map((p,i)=><div key={i} style={{background:colors[i],opacity:p.out?.55:1}}>{i+1} {p.name.slice(0,11)}{i===s.seat&&p.name!=='You'?' • You':''}　{p.out?'OUT':'♦ '+p.lives}</div>)}</div>
  <div className="wind">Wind {live.wind<0?'←':'→'} {Math.abs(live.wind)}</div>
  <div className="flight">{live.tick<live.notice?live.note:me.out?'Spectating':me.until>live.tick?({turn:me.side<0?'← 10°':'10° →',move:'Turn',pull:'Kheench',send:'Dheel',jerk:'Jhatka',release:'Fast release'}[me.action]):'Tap left/right 10° · Hold for jhatka · ↓ Pull · ↑ Dheel'} · Cuts {me.wallet}</div>
- {live.turn<0&&(!live.cut||ended.current&&stamp-ended.current>1650)&&(practice||s.turn<0)&&<section><small>KAI PO CHE!</small><h2>{live.players.find(p=>!p.out)?.name} wins</h2>{s.seat===live.players.findIndex(p=>!p.left)?<button onClick={again} disabled={busy}>Fly again</button>:'Waiting for host'}</section>}
+ {!failed&&live.turn<0&&(!live.cut||ended.current&&stamp-ended.current>1650)&&(practice||s.turn<0)&&<FinalScore caption="KAI PO CHE!" title={(live.players.find(p=>!p.out)?.name||'Nobody')+' wins'}
+ rows={live.players.map(p=>p.name+' · '+p.wallet+' cuts')} label="Fly again" busy={busy}
+ again={s.seat===live.players.findIndex(p=>!p.left)?again:undefined}/>}
  </article>
 }
-

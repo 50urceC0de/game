@@ -1,4 +1,5 @@
-import {ReactionToggle} from './ReactionToggle'
+import {MatchCanvas} from './MatchCanvas'
+
 import {stopReaction} from './reactions'
 import React,{useEffect,useRef} from 'react'
 import {Boats} from './Boats'
@@ -55,12 +56,15 @@ export default function WorldMatch({a,act,retry}){
  net.slots=seats.map(p=>({asset:p.look}))
  net.send=(_,data)=>send(data.attack||(data.block?'block':'move'),{x:data.x,z:data.z,block:data.block,attacks:data.attacks})
  const status=retry?'Reconnecting…':result|| (now<start?'Starts in '+Math.ceil((start-now)/1000)+'s':game==='kite'?'Roof '+(s.players[seat].roof+1):games[game])
- return <main className={'match worldMatch'+(game==='fight'?' duel':'')}>
- {game!=='fight'&&<header><b>{status}</b><span>{seats.filter(p=>!p.cpu).length} online{seats.some(p=>p.cpu)?' + 1 CPU':''}</span><ReactionToggle/><button onClick={exit}>Leave</button></header>}
- {game==='fight'?<Bout status={status} key={roster} size={Math.ceil(s.n/2)} net={net} exit={exit} again={exit} asset={seats[seat].look}/>:
- game==='kancha'?<Marbles key={roster} s={s} a={a} send={send}/>:
+ if(game==='fight')return <main className="match worldMatch duel"><Bout status={status} key={roster} size={Math.ceil(s.n/2)} net={net} exit={exit} again={exit} asset={seats[seat].look}/></main>
+ const humans=seats.filter(p=>!p.cpu).length
+ return <main className="match worldMatch" style={{position:'relative'}}>
+ <MatchCanvas world game={games[game]} exit={exit} status={status+' · '+humans+' online'+(seats.some(p=>p.cpu)?' + CPU':'')}
+  result={result?{title:result,caption:games[game],rows:seats.map((p,i)=>p.name+' · '+a.scores[i])}:null}>
+ {game==='kancha'?<Marbles key={roster} s={s} a={a} send={send}/>:
  game==='kite'?<Sky key={roster} s={s} busy={false} move={(x,y,mode)=>send(mode,{x,y})} again={exit}/>:
  game==='gilli'?<Gilli key={roster} s={s} busy={now<a.next&&!s.flight&&!s.toss} send={(op,p)=>op==='again'?exit():send(p.mode,{...p,aim:p.x})}/>:
  <Boats key={roster} s={s} send={(op,p)=>op==='again'?exit():send('push',{taps:p.x})}/>}
+ </MatchCanvas>
  </main>
 }

@@ -1,10 +1,11 @@
+import {FinalScore} from './MatchCanvas'
 import {pixelRatio} from './renderBudget'
 import {observer,stopReaction} from './reactions'
 import {sportBody} from './arin'
 import {paints} from './gear'
 import React,{useEffect,useRef,useState} from 'react'
 import * as T from 'three'
-import {station,impact,drop,tossHeight} from './gilli'
+import {station,impact,drop,tossHeight} from './gilli.js'
 import dirt from './earth.webp'
 import './gilli.css'
 
@@ -276,10 +277,9 @@ export function Gilli({s,send,busy}){
  {batting&&s.toss&&<div className="timing"><div ref={clock}/></div>}
  {f&&<div ref={clock} className="gtime"/>}
  {s.note&&<small>{s.note}</small>}</div>}
- {failed&&<section>WebGL 2 required</section>}
- {done&&<section><small>GILLI DANDA · FINAL SCORE</small><h2>Round complete</h2>
- {s.note&&<p>{s.note}</p>}
- {s.players.map((p,i)=><p key={i}>{p.name} · {p.wallet} runs · {p.catches} catches{p.left?' · Left':''}</p>)}
- {s.seat===s.players.findIndex(p=>!p.left)&&<button onClick={()=>send("again")}>Play again</button>}</section>}
+ {failed?<FinalScore caption="GILLI DANDA" title="WebGL 2 required" rows={[]} label="Retry" again={()=>location.reload()}/>:
+ done&&<FinalScore caption="GILLI DANDA · FINAL SCORE" title="Round complete" busy={busy}
+ rows={[...(s.note?[s.note]:[]),...s.players.map(p=>p.name+' · '+p.wallet+' runs · '+p.catches+' catches'+(p.left?' · Left':''))]}
+ again={s.seat===s.players.findIndex(p=>!p.left)?()=>send('again'):undefined}/>}
  </article>
 }

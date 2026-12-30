@@ -203,7 +203,19 @@ function controller(canvas:HTMLCanvasElement,picker:HTMLInputElement,view:HTMLCa
     })
    }
   }else if(state.arena)arena(state.arena,width,bottom)
-  else if(tyreAction&&!watch)button('tyre'+tyreAction,tyreAction+' tyre',w/2-59,bottom-45,118,45,()=>world.current.toggleTyre(),true)
+  else if(tyreAction&&!watch){
+   const key='tyre'+tyreAction,x=w/2-66,y=bottom-48
+   const pressed=Array.from(pointers.values()).some(b=>b.key===key)
+   zones.push({key,x,y,w:132,h:48,action:()=>world.current.toggleTyre()})
+   rect(x,y,132,48,24,pressed?'#295759':ink,'#ffd78b')
+   rect(x+5,y+5,38,38,19,tyreAction==='Pick'?gold:mint)
+   c.save();c.translate(x+24,y+24);c.strokeStyle=ink
+   c.lineWidth=3;c.beginPath();c.arc(0,0,11,0,Math.PI*2);c.stroke()
+   c.lineWidth=1.2;c.beginPath()
+   for(let i=0;i<5;i++){c.rotate(Math.PI/5);c.moveTo(0,-10);c.lineTo(0,10)}
+   c.stroke();c.restore()
+   text(tyreAction==='Pick'?'Pick up tyre':'Drop tyre',x+85,y+24,13,cream,78)
+  }
   else hint(state.arenaError?'Match reconnecting…':'Walk to a game zone to watch or play')
  }
  function draw(){
