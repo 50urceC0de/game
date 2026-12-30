@@ -5,6 +5,7 @@ import {stations} from './television.js'
 import {counterAt,stalls,foods,duration} from './streetFood'
 import {rides} from './rides'
 import {venues,canJoin} from './venues'
+import {formatPrice} from './pawnCatalog'
 import {touchDelta} from './viewport.js'
 
 const ink='#10333aed',cream='#fff2d1',gold='#ffbf51',mint='#ace7d3'
@@ -66,6 +67,7 @@ function controller(canvas:HTMLCanvasElement,picker:HTMLInputElement,view:HTMLCa
   for(const [x,z,r] of [[0,0,4],[-34,-34,7],[0,34,10],[-6,-41,5],[7,-39,4]])
    rect(x-r,z-r,r*2,r*2,r,'#183b4366')
   rect(24,-44,20,18,1,'#183b4366');rect(30,20,8,28,0,'#18678e');rect(28,33,12,3,0,cream)
+  rect(22,-11,6,6,1.5,'#5c1a22',gold)
   if(p.nav?.path?.length){
    c.beginPath()
    for(const [x,z] of p.nav.path)c.lineTo(x,z)
@@ -94,8 +96,9 @@ function controller(canvas:HTMLCanvasElement,picker:HTMLInputElement,view:HTMLCa
   const side=Math.min(b.height,b.width*.36)
   chart(b.x,b.y+(b.height-side)/2,side)
   const start=b.x+side+9,span=b.width-side-9,row=b.height/4
+  const extra=Math.max(1,places.length-9)
   places.forEach(([name,desc,cx,cz],i)=>{
-   const col=i<9?cx/34+1:i-9,line=i<9?cz/34+1:3,cell=span/(i<9?3:2)
+   const col=i<9?cx/34+1:i-9,line=i<9?cz/34+1:3,cell=span/(i<9?3:extra)
    const x=start+col*cell,y=b.y+line*row
    button('route'+i,'',x,y,cell-5,row-5,()=>{p.focus(false);p.world.current.navigate(i);p.toggle(false)},p.area?.[0]===name)
    const current=p.area?.[0]===name
@@ -177,6 +180,21 @@ function controller(canvas:HTMLCanvasElement,picker:HTMLInputElement,view:HTMLCa
     },i===keys.length-1)
     if(id==='tv')text(room.channel+1,x+19,y+23,8)
    })
+  }else if(p.shop){
+   const near=p.shop.nearby
+   rect(left,bottom-53,width,53,15,ink,'#e4b55866')
+   if(near){
+    const compact=width<260
+    const viewW=compact?72:78,allW=compact?46:54
+    text(near.name,left+10,bottom-34,12,cream,width-viewW-allW-24,'left')
+    text(formatPrice(near.price)+' · Display',left+10,bottom-18,10,gold,width-viewW-allW-24,'left')
+    button('pawnAll','All',left+width-viewW-allW-10,bottom-47,allW,41,()=>p.openPawn(null))
+    button('pawnView','View 3D',left+width-viewW-6,bottom-47,viewW,41,()=>p.openPawn(near),true)
+   }else{
+    text('Tap an antique to inspect',left+10,bottom-34,12,cream,width-108,'left')
+    text(p.shop.count+' items · Display only',left+10,bottom-18,10,gold,width-108,'left')
+    button('pawnBrowse','Browse',left+width-96,bottom-47,90,41,()=>p.openPawn(null),true)
+   }
   }else if(food){
    const [name,,,drink]=foods[food.item]
    if(food.phase==='hold')bar(name,'eat',drink?'Drink':'Eat',()=>world.current.eat())
@@ -239,7 +257,7 @@ function controller(canvas:HTMLCanvasElement,picker:HTMLInputElement,view:HTMLCa
   const right=w-edge
   const dw=Math.min(161,w*.26)
   rect(edge,11,dw,57,14,ink)
-  text(room?'TV wala ghar':magic?'Jaadu Show':p.area?.[0]||'Colony Road',edge+dw/2,29,15,cream,dw-12)
+  text(room?'TV wala ghar':p.shop?'Pawn Shop':magic?'Jaadu Show':p.area?.[0]||'Colony Road',edge+dw/2,29,15,cream,dw-12)
   text(state.retry?'Reconnecting…':state.world?'World '+state.world+' · '+state.count+'/4 online':'Joining…',edge+dw/2,50,11,mint,dw-12)
   button('exit',room?'@exit':'Exit',right-50,11,50,42,()=>{p.world.current?.exit();location.assign('/')})
   if(p.failed){text('3D unavailable. Enable WebGL 2 and reload.',w/2,h/2,16);return}
@@ -337,7 +355,7 @@ function controller(canvas:HTMLCanvasElement,picker:HTMLInputElement,view:HTMLCa
   update(next){
    if(next.state.arena?.game!==p?.state.arena?.game)page=0
    if(!next.fair||next.riding||next.open)desk=false
-   if(p&&(next.open!==p.open||next.channels!==p.channels||next.watch!==p.watch||next.riding!==p.riding||next.room?.seated!==p.room?.seated))reset()
+   if(p&&(next.open!==p.open||next.channels!==p.channels||next.pawnOpen!==p.pawnOpen||next.watch!==p.watch||next.riding!==p.riding||next.room?.seated!==p.room?.seated))reset()
    p=next;request()
   },
   dispose(){abort.abort();observer.disconnect();cancelAnimationFrame(frame);reset()}

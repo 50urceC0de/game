@@ -2,6 +2,7 @@ import {patang} from './patang.js'
 import {benchDetails,fountain} from './chowkFinish.js'
 import {fairMaterial,thela} from './fairFinish.js'
 import {furnish} from './tvHouse.js'
+import {furnishPawnShop} from './pawnHouse.js'
 import {floorAt} from './proximity.js'
 export {floorAt}
 import {townBirds} from './townBirds.js'
@@ -24,7 +25,8 @@ export const places=[
  ['Boat Race','Monsoon canal',34,34,28,43],
  ['Bagh','Neighbourhood park',-34,34,-34,44],
  ['Jaadu Show','Mela east road',...stage,17,-30],
- ['TV wala ghar','Purani Gali',25,8,25,13]
+ ['TV wala ghar','Purani Gali',25,8,25,13],
+ ['Pawn Shop','Purani Gali antiques',25,-8,30,-8]
 ]
 export function buildTown(textured=true){
  const town=new T.Group(),walls=[],batches=new Map()
@@ -263,6 +265,10 @@ export function buildTown(textured=true){
   const x=34+s*9,z=i*8
   if(x===25&&z===8){
    furnish({box,ball,disc,wall,bricks:(...args)=>bricks(...args,new T.Color(0xffdfb9))})
+   continue
+  }
+  if(x===25&&z===-8){
+   furnishPawnShop({box,ball,disc,wall,bricks:(...args)=>bricks(...args,new T.Color(0xdcc2a0))})
    continue
   }
   house(x,z,7,7.9,5+(i+1)*1.6,plaster[i+2+s])
