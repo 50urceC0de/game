@@ -97,3 +97,13 @@
 .world .nearMic[aria-pressed=true]{background:#146044;color:#fff;border-color:#65ed9a}
 .world .nearMic:disabled{opacity:.7}
 .world button.tyreAction{position:absolute;bottom:max(20px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);background:#ffc252;color:#192d35;min-height:46px;white-space:nowrap}
+.extraRoutes{display:flex;gap:6px}
+.world .tvKeys{position:absolute;left:50%;transform:translateX(-50%);bottom:max(14px,env(safe-area-inset-bottom));display:flex;flex-wrap:wrap;justify-content:center;gap:5px;width:min(440px,calc(100% - 320px));pointer-events:none}
+.world .tvKeys>*{pointer-events:auto;position:relative;border:0;border-radius:12px;background:#153735;color:#fff4d5;padding:10px 12px;font:700 13px system-ui;min-height:41px;max-width:100%;cursor:pointer}
+.world .tvKeys label{display:grid;place-items:center;overflow:hidden}
+.tvKeys input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%}
+.world .tvKeys button:last-child{background:#ffc34d;color:#332410}
+.world canvas.tvDisplay{position:absolute;left:50%;top:49%;transform:translate(-50%,-50%);width:min(76cqw,81cqh);height:auto;aspect-ratio:4/3;border-radius:7%;box-shadow:0 0 0 7px #231a17,0 0 0 15px #683a22,0 12px 35px #000b;pointer-events:none}
+.world canvas.tvDisplay[hidden]{display:none}
+@container game (max-width:550px){.world .tvKeys{width:84%;bottom:145px}.world.orbit .tvKeys{bottom:18px}}
+@container game (max-height:410px){.world canvas.tvDisplay{width:70cqh}}

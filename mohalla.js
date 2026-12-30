@@ -1,3 +1,4 @@
+import {furnish} from './tvHouse.js'
 import {floorAt} from './proximity.js'
 export {floorAt}
 import {townBirds} from './townBirds.js'
@@ -19,7 +20,8 @@ export const places=[
  ['Cycle Race','Colony circuit',0,34,0,44],
  ['Boat Race','Monsoon canal',34,34,28,43],
  ['Bagh','Neighbourhood park',-34,34,-34,44],
- ['Jaadu Show','Mela east road',...stage,17,-30]
+ ['Jaadu Show','Mela east road',...stage,17,-30],
+ ['TV wala ghar','Purani Gali',25,8,25,13]
 ]
 export function buildTown(textured=true){
  const town=new T.Group(),walls=[],batches=new Map()
@@ -124,7 +126,7 @@ export function buildTown(textured=true){
  }
  town.add(mountains())
  for(const x of [-13,13])for(const z of [-46,-23,-11,11,23,46])tree(x,z)
- for(const z of [-13,13])for(const x of [-45,-24,24,45])tree(x,z)
+ for(const z of [-13,13])for(const x of [-45,-24,24,45])tree(x===24&&z===13?22:x,z)
  // Courtyard, fountain and radial paving
  soil(0xcf8667,0,.035,0,20,.035,20,true);soil(0xffeac4,0,.06,0,18,.025,18,true)
  disc(blue,0,.36,0,6,.67,6);disc(0x5dd0d6,0,.71,0,5.6,.05,5.6)
@@ -174,6 +176,10 @@ export function buildTown(textured=true){
  // Old lane with shop shutters, awnings and fight markings
  for(const s of [-1,1])for(let i=-1;i<=1;i++){
   const x=34+s*9,z=i*8
+  if(x===25&&z===8){
+   furnish({box,ball,disc,wall,bricks:(...args)=>bricks(...args,new T.Color(0xffdfb9))})
+   continue
+  }
   house(x,z,7,7.9,5+(i+1)*1.6,plaster[i+2+s])
   box(0x516967,x-s*3.56,1.5,z,.2,3,4.7)
   for(let k=0;k<9;k++)box(k%2?0x9f4937:lime,x-s*4.15,3.24,z+(k-4)*.57,1.6,.15,.58,s*.18)
