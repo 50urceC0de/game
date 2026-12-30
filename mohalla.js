@@ -116,7 +116,7 @@ export function buildTown(textured=true){
   map.colorSpace=T.SRGBColorSpace
   map.needsUpdate=true
   const mesh=new T.Mesh(mergeGeometries(washes),new T.MeshStandardMaterial({map,vertexColors:true,alphaTest:.5,roughness:1,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1}))
-  mesh.name='Purani Gali limewash'
+  mesh.name='Mohalla limewash'
   mesh.receiveShadow=true
   town.add(mesh)
   washes.forEach(g=>g.dispose())
@@ -138,10 +138,17 @@ export function buildTown(textured=true){
   masonry.push(g.translate(x,y,z))
  }
  const lime=0xbca789
- function house(x,z,w,d,h,c){
+ // Stable per address, independent of layout and tree random numbers.
+ function houseFinish(x,z){
+  if(z===0 && x===25)return 1
+  if(z===0 && x===43)return 2
+  const hash=T.MathUtils.euclideanModulo(Math.sin(x*12.9898+z*78.233)*43758.5453,1)
+  return Math.floor(hash*3)
+ }
+ function house(x,z,w,d,h,c,finish=houseFinish(x,z)){
   const paint=[0x386562,0x535f47,0x764833,0x435964][Math.abs(x+z)%4|0]
   bricks(x,h/2,z,w,h,d,new T.Color(c).lerp(new T.Color(0xffffff),.71))
-  if(textured && z===0 && (x===25 || x===43))limewash(x,z,w,d,h,x===25?0xe1a598:0xa7bd98)
+  if(textured && finish)limewash(x,z,w,d,h,finish===1?0xe1a598:0xa7bd98)
   wall(x,z,w,d,h)
   box(0x706050,x,.15,z,w+.08,.3,d+.08)
   box(0x655446,x,h-.19,z,w+.12,.14,d+.12)
@@ -224,7 +231,7 @@ export function buildTown(textured=true){
  }
  bunting(-9);bunting(11);bunting(-22);bunting(-30);bunting(6,34,11)
  // School and earthen marble court
- house(-34,-10,22,5,4.1,0xe69b47)
+ house(-34,-10,22,5,4.1,0xe69b47,0)
  for(let i=-43;i<=-25;i+=3)disc(cream,i,1.72,-6,.36,3.44,.36)
  box(red,-34,3.6,-6.5,22,.33,3.6)
  soil(0xe3aa73,-34,.035,1,17,.035,11)
