@@ -1,3 +1,4 @@
+import {fairMaterial,thela} from './fairFinish.js'
 import {furnish} from './tvHouse.js'
 import {floorAt} from './proximity.js'
 export {floorAt}
@@ -30,9 +31,11 @@ export function buildTown(textured=true){
  const shapes={box:new T.BoxGeometry(),round:new T.SphereGeometry(.5,10,7),disc:new T.CylinderGeometry(.5,.5,1,16),cone:new T.ConeGeometry(.5,1,16),ring:new T.TorusGeometry(1,.035,6,48)}
  const material=new T.MeshStandardMaterial({roughness:.87})
  const tmp=new T.Object3D()
+ let inFair=false
  function put(parent,type,color,x,y,z,w,h,d,rz=0,ry=0,rx=0){
   if(!batches.has(parent))batches.set(parent,{})
   const batch=batches.get(parent)
+  if(inFair && type!=='timber')type='fair:'+type
   tmp.position.set(x,y,z);tmp.rotation.set(rx,ry,rz);tmp.scale.set(w,h,d);tmp.updateMatrix()
   ;(batch[type]??=[]).push([tmp.matrix.clone(),new T.Color(color)])
  }
@@ -291,6 +294,7 @@ export function buildTown(textured=true){
   box(wood,34,1.14,34+s*1.56,10,.15,.16)
   for(let i=-4;i<=4;i+=2)box(wood,34+i,.65,34+s*1.56,.14,1,.14)
  }
+ inFair=true
  // Mela gate and striped food carts
  for(const x of [-4,4]){box(red,x,2.7,-23,.75,5.4,.75);wall(x,-23,.75,.75,5.4)}
  box(red,0,5.2,-23,9,1.3,.8)
@@ -299,38 +303,64 @@ export function buildTown(textured=true){
  wall(...stage,3.2,2.2,1.9)
  for(let i=0;i<4;i++){
   const x=stalls[i].x,z=-28
-  box(flags[i],x,.68,z,3.8,1.36,2);wall(x,z,3.8,2,3.2)
-  for(const s of [-1,1])box(wood,x+s*1.72,2,z,.11,2,.12)
-  for(let j=0;j<10;j++){
-   box(j%2?cream:flags[i],x-1.98+j*.44,3,z,.45,.28,2.8,0,0,.16)
-   ball(j%2?cream:flags[i],x-1.98+j*.44,2.69,z+1.38,.45,.52,.19)
-   ball(j%2?cream:gold,x-1.8+j*.4,2.44,z+1.35,.12,.12,.12)
-  }
+  wall(x,z,3.8,2,3.2)
+  thela(put,town,x,i)
   signs.push([stalls[i].name,x,3.42,z+1,3.65])
  }
  const wheel=new T.Group(),carousel=new T.Group(),gondolas=[]
  town.add(wheel,carousel);wheel.position.set(-6,8.8,-41);carousel.position.set(7,0,-39)
  wall(-6,-41,10,4,16);wall(7,-39,9,9,6)
  for(const s of [-1,1])box(blue,-6+s*2,4.4,-41, .44,9.8,.65,s*.43)
+ const vintage=[0xac4334,0xd49a35,0x36776f,0x546e93,0xc56138,0x739151]
  for(const r of [5.8,6.6])put(wheel,'ring',cream,0,0,0,r,r,4)
  for(let i=0;i<12;i++){
   const a=i*Math.PI/6,x=Math.cos(a)*6.6,y=Math.sin(a)*6.6
   put(wheel,'box',gold,x/2,y/2,0,6.6,.11,.12,a)
+  for(const side of [-1,1]){
+   const t=a+side*Math.PI/12
+   put(wheel,'box',vintage[i%6],Math.cos(t)*4.78,Math.sin(t)*4.78,0,4,.07,.09,t+side*.46)
+  }
   const cab=new T.Group();wheel.add(cab);gondolas.push(cab);cab.position.set(x,y,.56)
-  put(cab,'box',flags[i%6],0,-.67,0,1.65,.88,1.26)
+  const color=vintage[i%6]
+  put(cab,'box',color,0,-.67,0,1.65,.88,1.26)
+  for(const s of [-1,1]){
+   put(cab,'box',gold,0,-.75,s*.64,1.65,.065,.035)
+   put(cab,'box',ink,0,.16,s*.59,1.51,.054,.055)
+   for(const side of [-1,1])put(cab,'box',color,side*.74,.46,s*.59,.055,1.39,.055)
+   put(cab,'box',color,0,1.07,s*.65,1.74,.11,.065)
+  }
   put(cab,'box',cream,0,1.18,0,1.75,.15,1.36)
   for(const s of [-1,1])put(cab,'box',ink,s*.71,.4,0,.08,1.6,.1)
  }
  disc(gold,-6,8.8,-40.6,2,.5,2,0,0,Math.PI/2)
  disc(red,7,.32,-39,9,.6,9);disc(gold,7,3,-39,.68,6,.68)
- put(town,'cone',red,7,5.2,-39,10,2.6,10)
+ put(town,'cone',0xb94331,7,5.2,-39,10,2.6,10)
+ for(let i=0;i<16;i++){
+  const a=i*Math.PI/8
+  box(cream,7+2.5*Math.cos(a),5.22,-39-2.5*Math.sin(a),5.64,.075,.15,-.48,a)
+  box(vintage[i%6],7+4.88*Math.cos(a+Math.PI/16),3.81,-39-4.88*Math.sin(a+Math.PI/16),.09,.27,1.95,0,a+Math.PI/16)
+ }
  for(let i=0;i<10;i++){
   const a=i*Math.PI/5,x=Math.sin(a)*3,z=Math.cos(a)*3
   put(carousel,'disc',gold,x*.81,2.3,z*.81,.13,3.6,.13)
-  put(carousel,'round',flags[i%6],x,1.48,z,1.78,.78,.72,0,a)
-  put(carousel,'round',cream,x+.74*Math.cos(a),1.99,z-.74*Math.sin(a),.59,.92,.52,0,a)
+  put(carousel,'round',vintage[i%6],x,1.48,z,1.78,.78,.72,0,a)
+  const horse=(c,u,y,v,w,h,d,tilt=0)=>put(carousel,'round',c,x+u*Math.cos(a)+v*Math.sin(a),y,z-u*Math.sin(a)+v*Math.cos(a),w,h,d,tilt,a)
+  horse(cream,.65,1.89,0,.5,1.03,.5,-.37)
+  horse(cream,.99,2.19,0,.85,.46,.48,-.3)
+  horse(wood,1.31,2.08,0,.26,.32,.43)
+  horse(wood,-.05,1.79,0,.73,.17,.76)
+  horse(wood,-.9,1.27,0,.23,.92,.24,-.49)
+  for(const side of [-1,1]){
+   horse(ink,.99,2.28,side*.218,.081,.083,.045)
+   horse(cream,.78,2.46,side*.135,.13,.31,.14,.29)
+   for(const end of [-1,1]){
+    horse(cream,end*.58,1.05,side*.21,.2,.77,.21,end*.29)
+    horse(wood,end*.68,.74,side*.21,.23,.19,.23)
+   }
+  }
   ball(cream,7+x*1.6,3.92,-39+z*1.6,.5,.5,.5)
  }
+ inFair=false
  soil(0xa9bc6f,-34,.033,34,27,.04,27)
  for(const x of [-44,-38,-30,-24])for(const z of [25,39]){tree(x,z);bench(x,z+2)}
  for(const [name,,x,z] of places.slice(0,9))signs.push([name,x,name==='Patang'?6.5:name==='Mela'?5.2:3.6,name==='Mela'?-22.5:z+7,5.6])
@@ -359,9 +389,14 @@ export function buildTown(textured=true){
   town.add(homes)
   masonry.forEach(g=>g.dispose())
  }
+ inFair=true
  const fair=buildFair({town,put,wall,signs,wheel,carousel,gondolas})
+ const enamel=textured?fairMaterial():material,timber=textured?fairMaterial(true):material
  for(const [parent,batch] of batches)for(const [kind,items] of Object.entries(batch)){
-  const mesh=new T.InstancedMesh(shapes[kind],kind==="crown"?foliage:material,items.length)
+  const painted=kind.startsWith('fair:')
+  const shape=kind==='timber'?'box':painted?kind.slice(5):kind
+  const finish=painted?enamel:kind==='timber'?timber:kind==='crown'?foliage:material
+  const mesh=new T.InstancedMesh(shapes[shape],finish,items.length)
   items.forEach(([m,c],i)=>{mesh.setMatrixAt(i,m);mesh.setColorAt(i,c)})
   mesh.castShadow=mesh.receiveShadow=true;parent.add(mesh)
  }

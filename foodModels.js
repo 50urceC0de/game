@@ -69,7 +69,7 @@ function remove(g){
 export function buildFoodMarket(scene){
  const vendors=stalls.map((s,i)=>{
   const {player:v}=extra(i)
-  v.position.set(s.x,.48,-28);v.rotation.y=Math.PI
+  v.position.set(s.x,.035,-28.51);v.rotation.y=Math.PI
   const shirt=v.children[0]
   shirt.material.color.setHex([0xce4630,0x178670,0x2665ba,0x973480][i])
   const arm=v.children.at(-1);arm.visible=false
@@ -80,7 +80,7 @@ export function buildFoodMarket(scene){
   scene.add(v)
   s.menu.forEach((key,j)=>{
    const g=dish(key)
-   g.position.set(s.x+(j-1)*.85,1.5,-27.38)
+   g.position.set(s.x+(j-1)*.85,1.36,-27.38)
    g.scale.setScalar(1.26);scene.add(g)
   })
   return {v,sleeve,hand}
@@ -122,7 +122,7 @@ export function buildFoodMarket(scene){
   if(receiving){
    const {v,hand:vendorHand,sleeve}=vendors[m.stall]
    const give=ease(t/.46)*(1-ease((t-.56)/.44))
-   vendorHand.position.set(.34,1.1+.3*give,-.45-.69*give)
+   vendorHand.position.set(.34,1.32+.22*give,-.45-.86*give)
    link(sleeve,vec(.37,1.32,0),vendorHand.position)
    const src=group.worldToLocal(v.localToWorld(vendorHand.position.clone()))
    src.y+=.11

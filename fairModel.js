@@ -1,6 +1,6 @@
 import * as T from 'three'
 import {rides} from './rides.js'
-const red=0xc83f29,gold=0xffbd32,teal=0x008073,ink=0x213842,cream=0xffe6ac
+const red=0xb04431,gold=0xe4ac4b,teal=0x367b72,ink=0x213842,cream=0xffe6ac
 const tau=Math.PI*2
 export function buildFair({town,put,wall,signs,wheel,carousel,gondolas}){
  const anchors={}
@@ -31,7 +31,11 @@ export function buildFair({town,put,wall,signs,wheel,carousel,gondolas}){
  }
  box(town,gold,-7,6,-33,.45,.45,3.35)
  box(ship,red,0,-4.81,0,6.5,.6,1.8)
- box(ship,ink,0,-4.17,.82,6.7,.14,.09)
+ for(const side of [-1,1]){
+  box(ship,gold,0,-4.87,side*.91,6.56,.085,.05)
+  box(ship,ink,0,-3.94,side*.82,6.7,.08,.09)
+  for(let i=-3;i<=3;i++)box(ship,ink,i,-4.23,side*.82,.06,.58,.06)
+ }
  for(let i=0;i<6;i++){
   const x=i-2.5
   box(ship,cream,x,-4.38,0,.85,.28,.8)
@@ -78,6 +82,11 @@ export function buildFair({town,put,wall,signs,wheel,carousel,gondolas}){
    put(car,'disc',ink,0,1.15,.51,.42,.86,.42)
    oval(car,cream,0,.67,.89,.41,.41,.25)
   }else{
+   for(const side of [-1,1]){
+    box(car,gold,side*.595,.55,0,.035,.08,1.76)
+    box(car,ink,side*.56,1.12,0,.055,.06,1.52)
+    for(const end of [-1,1])box(car,ink,side*.56,.97,end*.73,.055,.34,.055)
+   }
    box(car,paint,0,1,-.54,1.18,.61,.2)
    seat(car,'train',i-1,0,.81,0)
   }
