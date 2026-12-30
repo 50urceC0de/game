@@ -30,7 +30,7 @@ export function ambience(){
   if(line){preload();play()}
  }
  function apply(){
-  if(document.hidden||muted)street?.clear()
+  if(document.hidden||muted){street?.clear();for(const sample of active)sample.stop()}
   if(document.hidden||muted)stopVoice()
   else if(line)play()
   if(!gain)return
@@ -57,25 +57,38 @@ export function ambience(){
    apply()
   }catch{}
  }
- unlock()
  document.addEventListener('visibilitychange',apply)
  document.addEventListener('pointerdown',unlock)
- // Short drumhead impacts triggered by the two palms in the street act.
+ // CC0 palm strikes by curesforbrokenhearts, Freesound 536872 (bass) and 536871 (treble).
+ const drums={},active=new Set()
+ let loadingDrums=false,retryAt=0
+ async function loadDrums(){
+  loadingDrums=true
+  try{
+   await Promise.all(['bass','treble'].map(async side=>{
+    const response=await fetch('/assets/dholak-'+side+'.mp3')
+    if(!response.ok)throw Error('Dholak unavailable')
+    drums[side]=await ctx.decodeAudioData(await response.arrayBuffer())
+   }))
+  }catch{retryAt=ctx.currentTime+10}
+  finally{loadingDrums=false}
+ }
  function dholak(bass,level){
   if(!ctx||closed||muted||document.hidden||ctx.state!=='running')return
-  const t=ctx.currentTime
-  for(const [freq,amount,decay] of (bass?[[112,.42,.32],[181,.14,.17],[490,.09,.045]]:[[258,.29,.17],[409,.13,.12],[1120,.08,.039]])){
-   const o=ctx.createOscillator(),g=ctx.createGain()
-   o.frequency.setValueAtTime(freq*1.28,t)
-   o.frequency.exponentialRampToValueAtTime(freq,t+.024)
-   g.gain.setValueAtTime(0,t)
-   g.gain.linearRampToValueAtTime(amount*level,t+.002)
-   g.gain.exponentialRampToValueAtTime(.00001,t+decay)
-   o.connect(g);g.connect(ctx.destination)
-   o.onended=()=>{o.disconnect();g.disconnect()}
-   o.start(t);o.stop(t+decay)
+  const buffer=drums[bass?'bass':'treble']
+  if(!buffer){
+   if(!loadingDrums&&ctx.currentTime>=retryAt)loadDrums()
+   return
   }
+  const sample=ctx.createBufferSource(),volume=ctx.createGain()
+  sample.buffer=buffer
+  volume.gain.value=.65*level
+  sample.connect(volume);volume.connect(ctx.destination)
+  active.add(sample)
+  sample.onended=()=>{active.delete(sample);sample.disconnect();volume.disconnect()}
+  sample.start(0,0,.55)
  }
+ unlock()
  return {muted,speak,dholak,street(items,pos,right){if(!items)street?.clear();else if(!muted&&!document.hidden)street?.frame(items,pos,right)},volume(v){if(Math.abs(level-v)>.002||(!v&&level)){level=v;apply()}},
   toggle(){muted=!muted;localStorage.melaMuted=muted?'1':'0';if(muted)apply();else {unlock();preload();play()}return muted},
   close(){closed=true;street?.clear();stopVoice();document.removeEventListener('visibilitychange',apply);document.removeEventListener('pointerdown',unlock);source?.stop();ctx?.close()}
