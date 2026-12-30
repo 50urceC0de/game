@@ -1,3 +1,5 @@
+import {patang,flutter,kiteColors} from './patang.js'
+import {paints} from './gear.js'
 import * as T from 'three'
 import {rotateToward,tension} from './kite.js'
 import {thread,cutMotion} from './kiteThread.js'
@@ -31,7 +33,8 @@ function build(scene,a){
   const actor=avatar(look),body=actor.player,c=colors[i]
   root.add(body)
   if(!body.userData.articulated)body.children[0].material.color.setHex(c)
-  const prop=new T.Group();root.add(prop)
+  const prop=a.game==='kite'?patang(root,paints[a.s.players[i].asset]??kiteColors[i]):new T.Group()
+  if(!prop.parent)root.add(prop)
   const line=a.game==='kite'?thread(root,0xffefbf):null
   if(a.game==='cycle'){
    for(const sign of [-1,1]){
@@ -48,12 +51,6 @@ function build(scene,a){
     shape(prop,0,.44,sign*.75,1.04,.18,.78,c).rotation.x=-sign*.5
     shape(prop,0,.65,sign*.25,.84,.13,.83,0xffefcc).rotation.x=sign*.93
    }
-  }
-  if(a.game==='kite'){
-   shape(prop,0,0,0,1.9,1.9,.12,c).rotation.z=PI/4
-   shape(prop,0,0,0,.06,2.7,.14,0xffefbf)
-   shape(prop,0,0,0,2.7,.055,.15,0xffefbf)
-   shape(prop,0,-1.45,0,.48,.5,.12,c).rotation.z=PI/4
   }
   return {...actor,prop,line}
  })
@@ -121,7 +118,8 @@ function build(scene,a){
     prop.position.lerp(new T.Vector3((p.xy[0]-500)/51,4+(364-p.xy[1])/40,-(p.depth||280)/54),blend)
     const grip=new T.Vector3(lane*14/s.n,1,2)
     const target=-(p.heading??(i%2?-1:1))
-    prop.rotation.z=blend===1||!prop.visible?target:p.manual?rotateToward(prop.rotation.z,target,dt):prop.rotation.z+(target-prop.rotation.z)*blend
+    const angle=blend===1||!prop.visible?target:p.manual?rotateToward(prop.rotation.z,target,dt):prop.rotation.z+(target-prop.rotation.z)*blend
+    flutter(prop,time,i,angle)
     const {x,z}=prop.position
     const dropped=fall&&s.cut.index===i
     prop.visible=!p.out&&!(dropped&&fall.age<1.25)

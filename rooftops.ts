@@ -1,3 +1,4 @@
+import {V,group,mesh,stone,limb,patang,flutter} from './patang.js'
 import {thread,cutMotion} from './kiteThread.js'
 import {pixelRatio} from './renderBudget'
 import {character} from './arin'
@@ -5,14 +6,6 @@ import {resolveLook} from './gear'
 import * as T from 'three'
 import {mergeGeometries} from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import {cord,terrace,rotateToward,tension} from './kite'
-const V=(...a:number[])=>new T.Vector3(...a)
-const group=(parent:any)=>{const g=new T.Group(); parent.add(g);return g}
-function mesh(parent,geo,mat,x=0,y=0,z=0){
- const m=new T.Mesh(geo,mat);parent.add(m);m.position.set(x,y,z);return m
-}
-function stone(color){
- return new T.MeshStandardMaterial({color,roughness:.86})
-}
 function sky(scene){
  const mat=new T.ShaderMaterial({side:T.BackSide,depthWrite:false,
  vertexShader:`varying vec3 v; void main(){v=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
@@ -156,12 +149,6 @@ function oval(parent,material,x,y,z,w,h,d){
  const o=mesh(parent,new T.SphereGeometry(1,16,12),material,x,y,z)
  o.scale.set(w,h,d);return o
 }
-function limb(parent,material,a,b,r,end=r){
- const axis=b.clone().sub(a),mid=a.clone().lerp(b,.5)
- const obj=mesh(parent,new T.CylinderGeometry(end,r,axis.length(),12),material,mid.x,mid.y,mid.z)
- obj.quaternion.setFromUnitVectors(V(0,1,0),axis.normalize())
- return obj
-}
 function pilot(scene,[x,y,z],player,seat){
  const {player:g}=character(resolveLook(player.look,seat))
  scene.add(g);g.position.set(x,y,z)
@@ -217,26 +204,6 @@ function hand(camera,side){
     thumb.rotation.z=.24*open
  }}
 }
-function patang(scene,color){
- const g=group(scene)
- const verts=[],cols=[]
- const paper=new T.Color(color),ivory=new T.Color(0xffeac5)
- for(let i=0;i<4;i++){
-  const points=[[0,1.4],[1.24,.07],[0,-1.23],[-1.24,.07]]
-  verts.push(0,0,.23,...points[i],0,...points[(i+1)%4],0)
-  for(let j=0;j<3;j++)cols.push(...(i===2?ivory:paper).toArray())
- }
- const geo=new T.BufferGeometry()
- geo.setAttribute('position',new T.Float32BufferAttribute(verts,3))
- geo.setAttribute('color',new T.Float32BufferAttribute(cols,3));geo.computeVertexNormals()
- mesh(g,geo,new T.MeshStandardMaterial({side:T.DoubleSide,vertexColors:true,emissive:color,emissiveIntensity:.21}))
- const bamboo=stone(0x633524)
- limb(g,bamboo,V(0,-1.24,.155),V(0,1.4,.155),.018)
- mesh(g,new T.TubeGeometry(new T.QuadraticBezierCurve3(V(-1.24,.07,0),V(0,1.1,.39),V(1.24,.07,0)),16,.018,5),bamboo)
- const tail=mesh(g,new T.ConeGeometry(.29,.54,3),stone(color),0,-1.43,0)
- tail.rotation.y=Math.PI;tail.name="tassel"
- return g
-}
 export function arena(canvas,s,colors){
  const mobile=matchMedia('(pointer:coarse)').matches
  const renderer=new T.WebGLRenderer({canvas,antialias:!mobile,alpha:false,powerPreference:'high-performance'})
@@ -281,11 +248,6 @@ export function arena(canvas,s,colors){
    const yaw=Math.atan2(target[0],distance-target[2]),pitch=Math.atan2(target[1]-2.66,Math.hypot(distance-target[2],target[0]))
    camera.position.set(.6*Math.sin(yaw),2.66+.027*Math.sin(t*2),distance)
    camera.rotation.set(Math.max(.025+.28*pitch,pitch-.31),-.24*yaw,0,'YXZ')
-   if(me.roof!=null){
-    const [rx,ry,rz]=terrace(me.roof)
-    camera.position.set(rx,ry+1.75+.027*Math.sin(t*2),rz+.65)
-    camera.lookAt(target[0],target[1],target[2])
-   }
    const since=(performance.now()-gesture.at)/1000
    const pulling=gesture.sign>=1
    const tug=pulling?Math.min(1,since/.095)*Math.max(0,1-(since-.095)/.42):0
@@ -323,8 +285,7 @@ export function arena(canvas,s,colors){
     unit.heading??=heading
     unit.heading=p.manual?rotateToward(unit.heading,heading,dt):unit.heading+(heading-unit.heading)*alpha
     unit.tension+=(tension(p,state.tick)-unit.tension)*(1-Math.exp(-dt*36))
-    kite.getObjectByName('tassel').rotation.z=.32*Math.sin(t*11+i)
-    kite.rotation.set(.2+.12*Math.sin(t*4+i),-.28*Math.sin(t*3+i),-unit.heading,'ZXY')
+    flutter(kite,t,i,-unit.heading)
     if(i===s.seat){
       pts[0]=first
     }

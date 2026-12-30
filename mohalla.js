@@ -1,3 +1,4 @@
+import {patang} from './patang.js'
 import {benchDetails,fountain} from './chowkFinish.js'
 import {fairMaterial,thela} from './fairFinish.js'
 import {furnish} from './tvHouse.js'
@@ -253,10 +254,9 @@ export function buildTown(textured=true){
  box(red,34,4.34,-44,20,.68,.4)
  for(let i=0;i<2;i++){
   const x=23+rand()*22,y=9+rand()*11,z=-36-rand()*10
-  box(flags[i%6],x,y,z,1.9,1.9,.055,.785)
-  box(cream,x,y,z+.05,.06,2.65,.05)
-  box(cream,x,y,z+.05,2.65,.06,.05)
-  for(let j=0;j<6;j++)box(flags[i%6],x+Math.sin(j)*.2,y-1.6-j*.36,z,.13,.46,.06,Math.cos(j)*.5)
+  const kite=patang(town,flags[i%6])
+  kite.position.set(x,y,z)
+  kite.rotation.z=i?.32:-.42
  }
  // Old lane with shop shutters, awnings and fight markings
  for(const s of [-1,1])for(let i=-1;i<=1;i++){
