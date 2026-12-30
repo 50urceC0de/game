@@ -7,7 +7,8 @@ import {Shell,Gear,useGear} from './Hub'
 import {fighters} from './gear'
 import {connect} from './fightNet'
 import React,{useEffect,useRef,useState} from 'react'
-import {match,step,moves,combos} from './fight.js'
+import {fightHud} from './fightHud'
+import {match,step,moves} from './fight.js'
 import {view} from './street'
 import './fight.css'
 
@@ -16,7 +17,7 @@ function point(e){
  const x=e.clientX-r.left,y=e.clientY-r.top
  return getComputedStyle(e.currentTarget).getPropertyValue('--rotated').trim()==='1'?[y,r.width-x]:[x,y]
 }
-export function Bout({size,exit,again,net,asset,roundId=0}){
+export function Bout({size,exit,again,net,asset,roundId=0,quit=exit,room=null,error="",dismiss=()=>{},status=""}){
  const [backup]=useState(()=>net?.world?null:restored('fight'))
  const restore=backup&&backup.size===size&&backup.round===(net?.round??roundId)&&backup.code===(net?.code??null)
  const canvas=useRef(null),[g]=useState(()=>net?.world?structuredClone(net.latest):restore&&backup.game?structuredClone(backup.game):match(size))
@@ -26,8 +27,9 @@ export function Bout({size,exit,again,net,asset,roundId=0}){
  const seat=net?.seat||0,team=g.people[seat].team
  const input=useRef({x:0,z:0,attacks:[] as string[],block:false,orbit:0,drag:null}).current
  const tap=(key:string)=>{if(input.attacks.length<5)input.attacks.push(key)}
- const [,render]=useState(0)
- const [results,showResults]=useState(false)
+ const overlay=useRef<HTMLCanvasElement>(null)
+ const options=useRef({exit,again,quit,room,error,dismiss,status})
+ options.current={exit,again,quit,room,error,dismiss,status}
  useEffect(()=>{
   if(net&&!seat&&!net.world&&!restore){
    for(const p of g.people){
@@ -37,11 +39,12 @@ export function Bout({size,exit,again,net,asset,roundId=0}){
   }
   for(const p of g.people)p.asset=net?net.slots[p.i]?.asset:p.i===0?asset:undefined
   const scene=view(canvas.current,g,seat)
+  const hud=fightHud(overlay.current!,g,seat,size,net,input,tap,options)
   const music=boutMusic(),hear=listener()
   const shared:any={game:'fight',bout:g}
   if(!net||(!net.world&&!seat))matchAudio(shared,Date.now(),false,180)
   let sent=0,ended=0,prior=null,lastSnapshot=null
-  let id,last=performance.now(),angle=(team?0:Math.PI)-.72,update=0
+  let id,last=performance.now(),angle=(team?0:Math.PI)-.72
   const keys=new Set<string>()
   const down=e=>{
    if(e.repeat)return
@@ -107,72 +110,22 @@ export function Bout({size,exit,again,net,asset,roundId=0}){
    }
    if(g.winner!==null){
     if(!ended)ended=now
-    if(now-ended>1450)showResults(true)
+
    }
 
    angle=scene.draw(now/1000,dt,input.orbit)??angle
    if(!input.drag)input.orbit*=Math.exp(-dt*3)
-   if(now-update>70){render(v=>v+1);update=now}
+   hud.draw(now,!!ended&&now-ended>1450)
    id=requestAnimationFrame(frame)
   }
   id=requestAnimationFrame(frame)
   window.addEventListener('keydown',down);window.addEventListener('keyup',up);window.addEventListener('blur',clear)
-  return ()=>{music.close();stopReaction();cancelAnimationFrame(id);scene.dispose();window.removeEventListener('keydown',down);window.removeEventListener('keyup',up);window.removeEventListener('blur',clear)}
+  return ()=>{music.close();stopReaction();cancelAnimationFrame(id);hud.dispose();scene.dispose();window.removeEventListener('keydown',down);window.removeEventListener('keyup',up);window.removeEventListener('blur',clear)}
  },[])
- const me=g.people[seat],watch=me.hp?me:g.people.find(p=>p.team===team&&p.hp)||me
- function stick(e){
-  if(!e.currentTarget.hasPointerCapture(e.pointerId))return
-  const [x,y]=point(e),r=e.currentTarget.clientWidth/2
-  input.x=(x-r)/(.68*r);input.z=(r-y)/(.68*r)
-  const k=Math.max(1,Math.hypot(input.x,input.z));input.x/=k;input.z/=k
- }
- const capture=e=>e.currentTarget.setPointerCapture(e.pointerId)
  return <>
- <canvas ref={canvas} onPointerDown={e=>{capture(e);input.drag=point(e)}} onPointerMove={e=>{
-  if(input.drag){const next=point(e);input.orbit+=(next[0]-input.drag[0])*.008;input.drag=next}
- }} onLostPointerCapture={()=>input.drag=null}/>
- {!results&&<><div className="duelMeters">{[watch,g.people[watch.target]].map(p=><div key={p.i} style={{order:p.team}}>
- <b>{p.i===seat?'YOU':(p.team!==team?'RIVAL ':'ALLY ')+(net?.world?Math.floor(p.i/2)+1:p.i%size+1)}　{p.hp} HP</b>
- <div><i style={{width:p.hp+'%'}}/></div><div><i style={{width:p.energy+'%'}}/></div>
- </div>)}</div>
- <div className="duelCount">{[0,1].map(t=>g.people.filter(p=>p.team===t&&p.hp).length).join('  vs  ')}</div></>}
- {g.winner===null&&me.hp>0&&<>
- <div className="duelStick" onPointerDown={e=>{capture(e);stick(e)}} onPointerMove={stick} onLostPointerCapture={()=>{input.x=input.z=0}}>
- <i style={{transform:'translate('+input.x*32+'px,'+(-input.z*32)+'px)'}}/></div>
- <div className="fightPad">
- <div className="comboPad">
- {Object.entries({power:'Power',spin:'Spin',leap:'Fly'}).map(([key,label])=>{
-  const first=combos[key][0]
-  const cost=moves[key].cost+(me.action===first?0:moves[first].cost)
-  return <button key={key} aria-label={label} disabled={me.energy<cost||me.heldBy>=0||me.holding>=0} className={me.action===key?'active':''}
-   onPointerDown={e=>{capture(e);tap(key)}} onClick={e=>{if(e.detail===0)tap(key)}}>
-   {label}
-  </button>
- })}
- </div>
- <div className="duelKeys">{['punch','kick','dodge','block',me.heldBy>=0?'escape':'grab'].map(a=>
- <button key={a} className={a===me.action||a==='block'&&me.block||a==='escape'?'active':''} onPointerDown={e=>{capture(e);if(a==='block')input.block=true;else tap(a)}}
- onLostPointerCapture={()=>{if(a==='block')input.block=false}}>{a}</button>)}</div>
- </div>
- {me.heldBy>=0&&<div className="gripHint">Escape × {3-me.escapes}</div>}
- {size>1&&(!net||seat===net.captain)&&<div className="duelOrders">{['Auto','Follow','Guard','Focus'].map(o=><button key={o} className={g.order===o?'on':''} onClick={()=>{g.order=o;g.changed=true}}>{o}</button>)}</div>}
- </>}
- {g.winner===null&&!me.hp&&<div className="duelOrders">OUT · Spectating</div>}
- {results&&<FightResult winner={g.winner} team={team} seat={seat} net={net} again={again} exit={exit}/>}
+  <canvas ref={canvas} aria-hidden="true"/>
+  <canvas ref={overlay} className="fightHud" aria-label="Street Fight controls. WASD move, J punch, K kick, L block, Space dodge, G grab, E escape. Enter rematch or return, Escape leave after match."/>
  </>
-}
-export function FightResult({winner,team,seat,net,again,exit}){
- const rematch=!net?.world&&seat===0
- return <div className="fightBackdrop">
-  <div className="fightResult" role="dialog" aria-modal="true" aria-labelledby="fightTitle">
-   <h2 id="fightTitle">{winner===2?'Draw':winner===team?'Your team wins':'Rivals win'}</h2>
-   {!net?.world&&!rematch&&<p>Waiting for host</p>}
-   <div className="fightActions">
-    {rematch&&<button autoFocus onClick={again}>Rematch</button>}
-    <button autoFocus={!rematch} onClick={exit}>{net?.world?'Back to Mohalla':net?'Leave':'Change teams'}</button>
-   </div>
-  </div>
- </div>
 }
 export function cpuTeamSize(params){
  const value=Number(params.get('size'))
@@ -221,6 +174,7 @@ export default function Fight({FullScreen}){
  <p>Tap Power, Spin or Fly once near a rival. Or tap Punch twice, Kick twice, or Punch then Kick. Grey buttons need more energy. · Drag to look · Tap Escape 3 times to break a grab.</p>
  {err&&<p>{err}</p>}</div></Shell>
  return <main className="match duel">
+ {!playing&&<>
  <header>{room&&<>
  <button onClick={()=>net.current.mic()}>{room.mic?'Mute':'Mic off'}</button>
  <button onClick={()=>toggle(!panel)}>Voice {room.voices.length}</button>
@@ -231,7 +185,8 @@ export default function Fight({FullScreen}){
  <button onClick={()=>{net.current.listen();E('')}}>Enable audio</button>
  {room.slots.map((p,i)=>p&&i!==seat&&Math.floor(i/room.n)===team?<button key={i} onClick={()=>net.current.mute(i)}>{p.name} · {room.muted.includes(i)?'Unmute':'Mute'}</button>:null)}
  </div>}
- {playing?<Bout roundId={playing} asset={asset} key={playing} size={room?.n||size} net={net.current} exit={()=>room?leave():changeTeams(size)} again={()=>room?net.current.start():set(round+1)}/>:
+ </>}
+ {playing?<Bout room={room} error={err} dismiss={()=>{E('');net.current?.listen()}} quit={()=>room?leave():location.assign('/')} roundId={playing} asset={asset} key={playing} size={room?.n||size} net={net.current} exit={()=>room?leave():changeTeams(size)} again={()=>room?net.current.start():set(round+1)}/>:
  <section className="fightLobby">
  <small>ROOM {room.code} · TEAM {team?'B':'A'}</small>
  <button onClick={()=>showPlan(!planning)}>{planning?'Back to invites':'Plan positions & CPU roles'}</button>

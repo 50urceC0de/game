@@ -56,8 +56,8 @@ export default function WorldMatch({a,act,retry}){
  net.send=(_,data)=>send(data.attack||(data.block?'block':'move'),{x:data.x,z:data.z,block:data.block,attacks:data.attacks})
  const status=retry?'Reconnecting…':result|| (now<start?'Starts in '+Math.ceil((start-now)/1000)+'s':game==='kite'?'Roof '+(s.players[seat].roof+1):games[game])
  return <main className={'match worldMatch'+(game==='fight'?' duel':'')}>
- <header><b>{status}</b><span>{seats.filter(p=>!p.cpu).length} online{seats.some(p=>p.cpu)?' + 1 CPU':''}</span><ReactionToggle/><button onClick={exit}>Leave</button></header>
- {game==='fight'?<Bout key={roster} size={Math.ceil(s.n/2)} net={net} exit={exit} again={exit} asset={seats[seat].look}/>:
+ {game!=='fight'&&<header><b>{status}</b><span>{seats.filter(p=>!p.cpu).length} online{seats.some(p=>p.cpu)?' + 1 CPU':''}</span><ReactionToggle/><button onClick={exit}>Leave</button></header>}
+ {game==='fight'?<Bout status={status} key={roster} size={Math.ceil(s.n/2)} net={net} exit={exit} again={exit} asset={seats[seat].look}/>:
  game==='kancha'?<Marbles key={roster} s={s} a={a} send={send}/>:
  game==='kite'?<Sky key={roster} s={s} busy={false} move={(x,y,mode)=>send(mode,{x,y})} again={exit}/>:
  game==='gilli'?<Gilli key={roster} s={s} busy={now<a.next&&!s.flight&&!s.toss} send={(op,p)=>op==='again'?exit():send(p.mode,{...p,aim:p.x})}/>:
