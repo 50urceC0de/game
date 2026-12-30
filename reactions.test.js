@@ -23,7 +23,9 @@ test('all 65 MP3s are reachable, including explicit reactions in each game',()=>
  assert.equal(files.length,65)
  const paths=new Set([...Object.values(clips).flat(),...Object.values(playlists).flat()].map(audioPath))
  for(const file of files)assert.ok(paths.has('/assets/reactions/'+file))
- assert.equal([...paths].filter(p=>p.startsWith('/unprocessed/')).length,35)
+ assert.equal([...paths].filter(p=>p.startsWith('/unprocessed/')).length,34)
+ assert.deepEqual(playlists.walk.map(audioPath),['/hush-walk.wav'])
+ assert.ok(!paths.has('/unprocessed/in-this-town-hush-hush-song.mp3'))
  for(const p of paths)assert.ok(statSync('public'+p).size>100)
  for(const event of ['miss','cut','overtaken','hit','out'])
   assert.ok(clips[event].includes('non-stop-gali-in-hindi-south-indian'))
@@ -51,4 +53,16 @@ test('loud dialogue is attenuated, skips silence and ends within the playback li
  assert.equal(clip.start,.96)
  assert.equal(clip.duration,3.5)
  assert.ok(clip.level>0&&clip.level<.07)
+})
+
+test('walk and run use distinct, tightly looped PCM excerpts',async()=>{
+ const {readFileSync}=await import('node:fs')
+ for(const [key,seconds] of [['walk',1.41],['run',3.75]]){
+  const path=audioPath(playlists[key][0])
+  assert.equal(path,'/hush-'+key+'.wav')
+  const file=readFileSync('public'+path)
+  assert.equal(file.toString('ascii',8,12),'WAVE')
+  assert.ok(Math.abs((file.length-44)/2/file.readUInt32LE(24)-seconds)<.02)
+  assert.ok(Math.abs(file.readInt16LE(44)-file.readInt16LE(file.length-2))<500)
+ }
 })

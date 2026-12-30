@@ -82,7 +82,8 @@ export const clips={
 }
 
 export const playlists={
- walk:['in-this-town-hush-hush-song'],
+ walk:['hush-walk'],
+ run:['hush-run'],
  town:['background-music-62s','background-music-59s','background-music-15s-a','background-music-15s-b'],
  fair:['leather-jacket-dance-floor-song','garmi-aanewali-thand-punjabi-song','kali-kali-song-44s','yabadaba-chant-song'],
  fight:['shady-aftermath-gunit-rap','background-music-15s-a','background-music-15s-b','touch-it-bring-it-babe-song'],
@@ -129,4 +130,6 @@ const uploads=new Set([
  "bahut-tez-ho-raha-hai-sahab",
  "lekin-ek-second"
 ])
-export function audioPath(name){return (uploads.has(name)?'/unprocessed/':'/assets/reactions/')+name+'.mp3'}
+export function audioPath(name){
+ if(name==="hush-walk"||name==="hush-run")return "/"+name+".wav"
+ return (uploads.has(name)?'/unprocessed/':'/assets/reactions/')+name+'.mp3'}

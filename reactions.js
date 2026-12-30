@@ -111,19 +111,39 @@ export function listener(play=reactTo){
 
 // Share the context unlocked on the first gesture, including mobile Safari.
 
-export function soundtrack(scene,danger=()=>false){
- let walkBuffer
+// Cache decoding across short stops and transitions between the town and the fair.
+const gaitBuffers=new Map()
+const gaitVolume={walk:.045,run:.024}
+function decode(name,signal){
+ return fetch(audioPath(name),{signal}).then(r=>{
+  if(!r.ok)throw Error('Audio unavailable')
+  return r.arrayBuffer()
+ }).then(data=>ctx.decodeAudioData(data))
+}
+function gaitBuffer(name){
+ if(!gaitBuffers.has(name))gaitBuffers.set(name,decode(name).catch(error=>{
+  gaitBuffers.delete(name)
+  throw error
+ }))
+ return gaitBuffers.get(name)
+}
+export function soundtrack(scene,danger=()=>false,walking=false){
+ let gait=null
  let current,track,pending,closed=false,retry=0
  const last=new Map()
  function fade(){
   if(!track)return
   const {node,gain}=track
-  gain.gain.setTargetAtTime(0,ctx.currentTime,.06)
-  node.stop(ctx.currentTime+.32)
+  const end=ctx.currentTime+(node.loop?.015:.14)
+  gain.gain.cancelScheduledValues(ctx.currentTime)
+  gain.gain.setValueAtTime(gain.gain.value,ctx.currentTime)
+  gain.gain.linearRampToValueAtTime(0,end)
+  node.stop(end)
   track=null
  }
  function tick(){
-  const key=document.hidden||muted()?null:scene()
+  if(closed)return
+  const key=document.hidden||muted()?null:gait||scene()
   if(key!==current){
    current=key
    pending?.abort()
@@ -136,7 +156,7 @@ export function soundtrack(scene,danger=()=>false){
   const now=performance.now()
   if(track){
    if(key==='fight')track.node.playbackRate.setTargetAtTime(danger()?1.085:1,ctx.currentTime,.35)
-   const volume=key==='walk'?.07:key==='fair'?.085:.115
+   const volume=gaitVolume[key]??(key==='fair'?.085:.115)
    track.gain.gain.setTargetAtTime(volume*(now<until?.25:1),ctx.currentTime,.13)
    return
   }
@@ -145,17 +165,15 @@ export function soundtrack(scene,danger=()=>false){
   const name=options[Math.floor(Math.random()*options.length)]||pool[0]
   const request=pending=new AbortController()
   last.set(key,name)
-  const decoded=key==='walk'&&walkBuffer?Promise.resolve(walkBuffer):fetch(audioPath(name),{signal:request.signal}).then(r=>{
-   if(!r.ok)throw Error('Audio unavailable')
-   return r.arrayBuffer()
-  }).then(data=>ctx.decodeAudioData(data))
+  const loop=key==='walk'||key==='run'
+  const decoded=loop?gaitBuffer(name):decode(name,request.signal)
   decoded.then(buffer=>{
-   if(key==='walk')walkBuffer=buffer
    if(closed||request!==pending)return
    const node=ctx.createBufferSource(),gain=ctx.createGain()
    node.buffer=buffer
-   node.loop=key==='walk'
+   node.loop=loop
    gain.gain.value=0
+   if(node.loop)gain.gain.setTargetAtTime(gaitVolume[key]*(performance.now()<until?.25:1),ctx.currentTime,.004)
    node.connect(gain);gain.connect(ctx.destination)
    node.onended=()=>{
     node.disconnect();gain.disconnect()
@@ -166,16 +184,23 @@ export function soundtrack(scene,danger=()=>false){
   }).catch(()=>{if(request===pending)retry=performance.now()+1600})
     .finally(()=>{if(request===pending)pending=null})
  }
+ if(walking&&ctx){
+  for(const key of ['walk','run'])gaitBuffer(playlists[key][0]).catch(()=>{})
+ }
  const timer=setInterval(tick,120)
  document.addEventListener('visibilitychange',tick)
  tick()
- return ()=>{
+ const close=()=>{
   closed=true
   clearInterval(timer)
   document.removeEventListener('visibilitychange',tick)
   pending?.abort()
   fade()
  }
+ close.gait=next=>{
+  if(walking&&!closed&&next!==gait){gait=next;tick()}
+ }
+ return close
 }
 
 export function boutMusic(){

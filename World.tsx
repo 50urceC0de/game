@@ -163,6 +163,7 @@ function explore(canvas,stick,report,paused,profile,update,run,jump,orbit,audio,
  const renderTown=now=>{
   const dt=Math.min(.075,(now-last)/1000);last=now
   if(paused.current){
+   audio.gait?.(null)
    tv.pause()
    audio.street(null)
    if(!suspended){perform(now,pos,false);reset();suspended=true}
@@ -177,7 +178,8 @@ function explore(canvas,stick,report,paused,profile,update,run,jump,orbit,audio,
   if(blocked||meal)tyre.drop()
   const oldX=pos.x,oldZ=pos.z
   const takeoff=!blocked&&jump.current&&height===0
-  const {speed,angle:desired}=travel(sx,sz,yaw,run.active,keys.has('ShiftLeft')||keys.has('ShiftRight'),height>0,takeoff,blocked)
+  const shift=keys.has('ShiftLeft')||keys.has('ShiftRight')
+  const {speed,angle:desired}=travel(sx,sz,yaw,run.active,shift,height>0,takeoff,blocked)
   const a=tyre.turn(desired,dt)
   if(speed>.2){
    const x=pos.x+Math.sin(a)*dt*speed,z=pos.z+Math.cos(a)*dt*speed
@@ -191,9 +193,10 @@ function explore(canvas,stick,report,paused,profile,update,run,jump,orbit,audio,
   velocity-=15*dt;height=Math.max(0,height+velocity*dt)
   if(!height)velocity=0
   pos.y=floorAt(pos.x,pos.z)+height
-  audio.walkUntil=speed>.2?performance.now()+450:0
+  const travelled=Math.hypot(pos.x-oldX,pos.z-oldZ)
+  audio.gait?.(travelled>.0001&&height===0&&!document.hidden?(run.active||shift?'run':'walk'):null)
   pose(step,speed)
-  tyre.draw(Math.hypot(pos.x-oldX,pos.z-oldZ))
+  tyre.draw(travelled)
   const food=foodPacket(meal,now)
   market.begin(now)
   crowd.draw(dt,pos)
@@ -278,6 +281,7 @@ function explore(canvas,stick,report,paused,profile,update,run,jump,orbit,audio,
    last=performance.now()
    if(active){
     tyre.drop()
+    audio.gait?.(null)
     tv.pause()
     gl.setAnimationLoop(null)
     audio.street(null);perform(last,pos,false);reset();suspended=true
@@ -364,7 +368,13 @@ function Town({profile,audio}){
  const riding=state.fair?.seats.some(p=>p.id===state.id)
  const fair=state.fair&&(riding||inFair({x,z}))
  const score=joined?joined.game:room||magic?null:fair?'fair':'town'
- useEffect(()=>score&&score!=='fight'?soundtrack(()=>score==='town'&&performance.now()<audio.walkUntil?'walk':score):undefined,[score])
+ useEffect(()=>{
+  if(!score||score==='fight')return
+  const walking=score==='town'||score==='fair'
+  const close=soundtrack(()=>score,undefined,walking)
+  if(walking)audio.gait=close.gait
+  return ()=>{audio.gait=null;close()}
+ },[score])
  const area=places.slice(0,9).find(p=>Math.abs(x-p[2])<14&&Math.abs(z-p[3])<14)
  return <>
  {joined&&<WorldMatch key={joined.game+joined.start} a={joined} retry={state.retry||state.arenaError} act={cmd=>world.current?.act(cmd)}/>}
