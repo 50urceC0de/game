@@ -1,4 +1,4 @@
-import {television,stations} from './television.js'
+import {television,stations,seatPose} from './television.js'
 import {ropeShow} from './ropeShow.js'
 import {chowkTyre} from './chowkTyre.js'
 import {nearbyVoice} from './nearbyVoice.js'
@@ -175,12 +175,6 @@ function explore(canvas,stick,report,paused,profile,update,run,jump,orbit,audio,
   market.draw('local',player,food)
   net.move(pos.x,pos.z,player.rotation.y,height,food)
   const room=tv.status(pos)
-  if(tv.seated){
-   player.rotation.y=0
-   pos.y=-.53
-   for(const i of [2,4])player.children[i].rotation.x=1.42
-   for(const i of [3,5])player.children[i].rotation.x=.86
-  }
   const magic=perform(now,pos,!riders.seated&&!orbit.current&&!meal&&!document.hidden)
   target.copy(pos);target.y+=1.38
   dir.set(Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),Math.cos(yaw)*Math.cos(pitch))
@@ -221,7 +215,7 @@ function explore(canvas,stick,report,paused,profile,update,run,jump,orbit,audio,
   }
   if(room){
    markers.forEach(m=>m.visible=false)
-   if(tv.seated)player.visible=false
+   if(tv.seated){player.visible=true;seatPose(player,tv.seat)}
    else{
     camera.position.set(pos.x,1.46,pos.z)
     camera.lookAt(pos.x-dir.x,1.46-dir.y,pos.z-dir.z)
@@ -237,15 +231,16 @@ function explore(canvas,stick,report,paused,profile,update,run,jump,orbit,audio,
    riders.view(camera,dir)
   }
   audio.street(sounds,pos,right.set(1,0,0).applyQuaternion(camera.quaternion))
-  tags.mark(player,profile.name,player)
+  if(!tv.seated)tags.mark(player,profile.name,player)
   riders.names(tags.mark)
   tags.draw(camera)
   gl.render(scene,camera)
+  if(tv.seated){pos.y=.08;player.rotation.set(0,0,0)}
  }
  gl.setAnimationLoop(renderTown)
  let inMatch=false
  return {tvAction(cmd,i,file){
-   if(cmd==='sit'){reset();height=velocity=0;tyre.drop();guide.select(-1);yaw=0;pitch=.12}
+   if(['sit','stand','bed','lie'].includes(cmd)){reset();height=velocity=0;tyre.drop();guide.select(-1);yaw=0;pitch=.12}
    tv.action(pos,cmd,i,file);next=0
   },toggleTyre(){tyre.toggle();next=0},act:net.act,navigate:guide.select,
   match(active){
@@ -371,7 +366,7 @@ function Town({profile,audio}){
  {joined&&<WorldMatch key={joined.game+joined.start} a={joined} retry={state.retry||state.arenaError} act={cmd=>world.current?.act(cmd)}/>}
  <div hidden={!!joined} style={joined?{display:'none'}:undefined} className={room?.seated||watch||riding||(food&&food.phase!=='hold')?"world orbit":"world"}>
  <canvas ref={view} aria-label="Apna Mohalla 3D world"/>
- <canvas ref={display} width="400" height="300" className="tvDisplay" hidden={!room?.seated} aria-label="TV programme"/>
+ <canvas ref={display} width="400" height="300" className="tvDisplay" hidden aria-label="TV programme"/>
 
  <div className="district"><small>APNA MOHALLA</small><strong>{room?'TV wala ghar':magic?'Jaadu Show':area?.[0]||'Colony Road'}</strong><div className="onlineCount">{state.retry?'Reconnecting…':state.world?'World '+state.world+' · '+state.count+'/4 online':'Joining…'}</div></div>
  <a href="/">Exit</a>
@@ -404,16 +399,19 @@ function Town({profile,audio}){
  </div>
  {(food||(fair&&!riding))&&<FoodPanel stall={counterAt(x,z)} meal={food} order={item=>world.current.order(item)} eat={()=>world.current.eat()}/>}
  {room?<div className="tvKeys">
-   {room.zone==='tune'&&<>
+   {!room.seated&&room.zone==='tune'&&<>
     <select aria-label="Change TV channel" value={room.channel} onChange={e=>world.current.tvAction('tune',+e.target.value)}>
-     {stations.map((name,i)=><option key={name} value={i}>{i+1} · {name}{i>=4?' (your video)':''}</option>)}
+     {stations.map((name,i)=><option key={name} value={i}>{i+1} · {name}</option>)}
     </select>
     {room.local&&<label>Choose video<input type="file" accept="video/*" onChange={e=>{
      const f=e.target.files?.[0];if(f)world.current.tvAction('tune',room.channel,f);e.target.value=''
     }}/></label>}
    </>}
+   {room.youtube&&<button onClick={()=>window.open('https://www.youtube.com/watch?v='+room.youtube,'_blank','noopener,noreferrer')}>Watch on YouTube ↗</button>}
    {room.error&&<button onClick={()=>world.current.tvAction('play')}>Play</button>}
-   <button onClick={()=>world.current.tvAction('sit')}>{room.seated?'Stand up':'Sit & watch'}</button>
+   {room.bed&&room.seat!=='bed'&&<button onClick={()=>world.current.tvAction('bed')}>Sit on charpai</button>}
+   {room.bed&&room.seat!=='lie'&&<button onClick={()=>world.current.tvAction('lie')}>Lie down</button>}
+   <button onClick={()=>world.current.tvAction(room.seated?'stand':'sit')}>{room.seated?'Stand up':room.bed?'Sit on floor':'Sit & watch'}</button>
   </div>:tyreAction&&!fair&&!food&&!watch&&!state.arena&&!magic?<button className="tyreAction" onClick={()=>world.current.toggleTyre()}>{tyreAction} tyre</button>:magic?<div className="hint">Jaadu Show · {muted?"Sound off":"Live"}</div>:food?null:fair?<RidePanel state={state} act={cmd=>world.current?.act(cmd)}/>:state.arena?<ArenaPanel x={x} z={z} key={state.arena.game} match={state.arena} watch={watch} setWatch={focus} act={cmd=>world.current?.act(cmd)}/>:<div className="hint">{state.arenaError?'Match reconnecting…':'Walk to a game zone to watch or play'}</div>}
  {open&&<div className="veil"><div className="atlas guideMap" role="dialog" aria-label="Town map">
  <button className="closeMap" onClick={()=>toggle(false)}>Close</button>

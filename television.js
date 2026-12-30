@@ -1,7 +1,16 @@
 import * as T from 'three'
 import {tvZone} from './tvHouse.js'
-export const stations=['Mohalla Samachar','Chand Ki Sair','Jadui Patang','Gully Cricket','Doordarshan','Shaktimaan','Alif Laila','Junior G','Shaka Laka Boom Boom']
-const firstFile=4
+const episodes=[
+ ['Doordarshan','Byomkesh Bakshi · Ep 1','dpdo8t2F8cQ'],
+ ['Shaktimaan','Episode 1','uOleNIC8Spg'],
+ ['Alif Laila','Episode 1','P__V4ICQoow'],
+ ['Junior G','Episode 1','mV5IIuZCmFo'],
+ ['Shaka Laka Boom Boom','Episode 1 · Part 1','uooVATWi0-g']
+]
+const originals=['Mohalla Samachar','Chand Ki Sair','Jadui Patang','Gully Cricket']
+export const stations=[...originals,...episodes.map(([name])=>name),'Choose your video']
+const localChannel=stations.length-1
+function episode(i){return episodes[i-originals.length]}
 function broadcast(g,id,t){
  function rect(c,x,y,w,h){g.fillStyle=c;g.fillRect(x,y,w,h)}
  function dot(c,x,y,r){g.fillStyle=c;g.beginPath();g.arc(x,y,r,0,Math.PI*2);g.fill()}
@@ -49,20 +58,40 @@ function broadcast(g,id,t){
  }
  for(let y=0;y<300;y+=4)rect('#00000024',0,y,400,1)
 }
+export function nearCharpai(p){
+ return Math.hypot(Math.max(0,Math.abs(p.x-22.89)-.61),Math.max(0,Math.abs(p.z-8)-1.25))<1.13
+}
+export function seatPose(player,seat){
+ const p=player.position,lying=seat==='lie',bed=seat!=='floor'
+ const facing=Math.atan2(p.x-24.87,p.z-5.49)
+ player.rotation.set(lying?1.19:0,lying?0:facing,0,'YXZ')
+ p.y=lying?.477:bed?-.056:-.55
+ for(const i of [2,4])player.children[i].rotation.x=lying?.38:1.52
+ for(const i of [3,5])player.children[i].rotation.x=lying?.25:.86
+}
+export function seatCamera(camera,p,seat){
+ // Keep the line of sight over one shoulder and inside the front wall.
+ const cot=seat!=='floor',side=p.x>25?-1:1
+ const x=cot?22.24:T.MathUtils.clamp(p.x+side*.86,22.25,27.75)
+ const z=cot?10.45:Math.min(11.4,p.z+1.45)
+ camera.position.set(x,cot?2.04:1.84,z)
+ camera.lookAt(24.87,1.1,5.49)
+}
 export function television(scene,canvas){
  const g=canvas.getContext('2d'),map=new T.CanvasTexture(canvas)
  map.colorSpace=T.SRGBColorSpace;map.generateMipmaps=false;map.minFilter=T.LinearFilter
  const screen=new T.Mesh(new T.PlaneGeometry(1.39,1.043),new T.MeshBasicMaterial({map,toneMapped:false}))
+ screen.userData.tv=true
  screen.position.set(24.87,1.32,5.492);scene.add(screen)
  const files=new Map(),video=document.createElement('video')
  video.onerror=()=>{if(video.hasAttribute('src'))error='Video unavailable. Choose another file'}
  video.playsInline=true;video.loop=true;video.volume=.65
- let channel=0,seated=false,error='',last=-1,active=false
+ let channel=0,seat=null,origin=null,error='',last=-1,active=false
  const play=()=>video.play().catch(e=>{if(e.name!=='AbortError')error='Tap Play or choose another video'})
  function tune(i,file){
   if(!Number.isInteger(i)||i<0||i>=stations.length)return
   video.pause();video.removeAttribute('src');video.load()
-  if(file){
+  if(file&&i===localChannel){
    if(files.has(i))URL.revokeObjectURL(files.get(i))
    files.set(i,URL.createObjectURL(file))
   }
@@ -71,32 +100,34 @@ export function television(scene,canvas){
  }
  function pause(){active=false;video.pause()}
  return {
-  get seated(){return seated},
+  get seated(){return !!seat},get seat(){return seat},
   status(p){
    const zone=tvZone(p.x,p.z)
-   return zone?{zone,seated,channel,local:channel>=firstFile,loaded:files.has(channel),error}:null
+   return zone?{zone,seated:!!seat,seat,bed:nearCharpai(p),channel,local:channel===localChannel,youtube:episode(channel)?.[2],loaded:files.has(channel),error}:null
   },
   action(p,cmd,i,file){
    const zone=tvZone(p.x,p.z)
    if(!zone)return
-   if(cmd==='sit'){
-    if(!seated){p.x=25;p.z=8.55}
-    seated=!seated
+   if(cmd==='stand'){
+    if(origin){p.x=origin.x;p.z=origin.z}
+    seat=origin=null
+   }else if(cmd==='sit'&&!seat){
+    seat='floor'
+   }else if((cmd==='bed'||cmd==='lie')&&nearCharpai(p)){
+    if(!origin)origin={x:p.x,z:p.z}
+    seat=cmd;p.x=22.89;p.z=cmd==='lie'?7.14:8.7
    }else if(cmd==='play'){error='';play()}
-   else if(zone==='tune')tune(i,file)
+   else if(!seat&&zone==='tune')tune(i,file)
   },
   draw(now,p,camera,muted){
    const inside=!!tvZone(p.x,p.z)
    video.muted=muted||!inside||document.hidden
    if(!inside||document.hidden){if(active)pause()}
    else if(!active){active=true;if(files.has(channel))play()}
-   screen.visible=!seated
-   if(seated){
-    camera.position.set(24.87,1.32,6.86);camera.lookAt(24.87,1.32,5.49)
-   }
+   if(seat)seatCamera(camera,p,seat)
    if(Math.hypot(p.x-25,p.z-8)>16||now-last<50&&last>=0)return
    last=now
-   if(channel<firstFile)broadcast(g,channel,now/1000)
+   if(channel<originals.length)broadcast(g,channel,now/1000)
    else{
     g.fillStyle='#101324';g.fillRect(0,0,400,300)
     if(files.has(channel)&&video.readyState>=2){
@@ -106,7 +137,10 @@ export function television(scene,canvas){
     }else{
      g.fillStyle='#fff3bf';g.textAlign='center';g.font='bold 24px Georgia'
      g.fillText(stations[channel],200,137);g.font='16px system-ui'
-     g.fillText(error||(files.has(channel)?'Loading…':'Choose an episode from your device'),200,176)
+     if(episode(channel)){
+      g.fillText(episode(channel)[1],200,173)
+      g.fillStyle='#ffbd58';g.fillText('Watch on YouTube ↗',200,211)
+     }else g.fillText(error||(files.has(channel)?'Loading…':'Select a video from your device'),200,176)
     }
    }
    map.needsUpdate=true

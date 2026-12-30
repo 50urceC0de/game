@@ -9,7 +9,7 @@ export function software(canvas){
   w=canvas.width=Math.max(1,Math.round(width*scale));h=canvas.height=Math.max(1,Math.round(height*scale))
   frame=ctx.createImageData(w,h);pixels=new Uint32Array(frame.data.buffer);depth=new Float32Array(w*h)
  }
- const textures=new WeakMap()
+ const textures=new WeakMap(),versions=new WeakMap()
  function texture(image){
   if(!textures.has(image)){
    const surface=document.createElement('canvas')
@@ -81,7 +81,12 @@ export function software(canvas){
      const hex=color.clone().multiplyScalar(k).lerp(dusk?scene.fog.color:scene.background,lit&&dusk?0:Math.min(.72,Math.max(0,a[15]/80))).getHex()
      return 0xff000000|((hex&255)<<16)|(hex&65280)|(hex>>16)
     })
-    const tex=geo.userData.fallback&&m.material.map?.image?texture(m.material.map.image):null
+    const tv=m.userData.tv
+    if(tv&&versions.get(m)!==m.material.map.version){
+     textures.delete(m.material.map.image)
+     versions.set(m,m.material.map.version)
+    }
+    const tex=(tv||geo.userData.fallback)&&m.material.map?.image?texture(m.material.map.image):null
     for(let j=0;j<p.count;j++){
      const v=vertices[j],x=p.getX(j),y=p.getY(j),z=p.getZ(j)
      const d=a[3]*x+a[7]*y+a[11]*z+a[15]
@@ -105,7 +110,7 @@ export function software(canvas){
     const project=v=>[(v[0]-w/2)*v[3],(v[1]-h/2)*v[3],v[3]]
     for(let k=0;k<idx.length;k+=3){
      const A=vertices[idx[k]],B=vertices[idx[k+1]],C=vertices[idx[k+2]],rgb=tint?vertexColor(idx[k]):shade[geo.type==='BoxGeometry'?[1,2,0,2,1,2][Math.floor(k/6)]:0]
-     if(A[3]>=.12&&B[3]>=.12&&C[3]>=.12){triangle(A,B,C,rgb,tex&&geo.attributes.uv.getX(idx[k])>.1?tex:null);continue}
+     if(A[3]>=.12&&B[3]>=.12&&C[3]>=.12){triangle(A,B,C,rgb,tex&&(tv||geo.attributes.uv.getX(idx[k])>.1)?tex:null);continue}
      if(Math.max(A[3],B[3],C[3])<.12)continue
      const poly=[]
      for(const [v,u] of [[A,B],[B,C],[C,A]]){
