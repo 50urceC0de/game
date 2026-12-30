@@ -6,8 +6,8 @@ main.match.duel{position:relative;display:grid;place-items:center;overflow:hidde
 .duel section nav button{padding:9px}
 .duel section button{margin:4px 0}
 .match.duel header{position:absolute;top:10px;right:10px;width:auto;z-index:5}
-.duel header button,.duelKeys button,.duelOrders button:not(.on){background:#17242ee6;color:white}
-.duelMeters,.duelCount,.duelStick,.duelKeys,.duelOrders{position:absolute;display:flex;gap:6px;align-items:center;color:white;font:700 12px system-ui}
+.duel header button,.duelOrders button:not(.on){background:#17242ee6;color:white}
+.duelMeters,.duelCount,.duelStick,.duelOrders{position:absolute;display:flex;gap:6px;align-items:center;color:white;font:700 12px system-ui}
 .duelMeters{top:10px;left:12px;gap:4px}
 .duelMeters>div{width:min(22vw,195px);padding:7px 9px;background:#121922de;border-radius:9px}
 .duelMeters div div{background:#ffffff39;height:7px;margin-top:4px}
@@ -18,12 +18,9 @@ main.match.duel{position:relative;display:grid;place-items:center;overflow:hidde
 .duelCount{top:10px;background:#141e29dd;padding:8px 13px;border-radius:20px;left:50%;transform:translateX(-50%)}
 .duelStick{left:5%;bottom:8%;border-radius:50%;width:112px;height:112px;justify-content:center;border:2px solid #ffffff99;background:#13283c63}
 .duelStick i{background:#ffffffab;border-radius:50%;width:44px;height:44px;pointer-events:none}
-.duelKeys{right:4%;bottom:6%;display:grid;grid-template-columns:repeat(2,1fr)}
-.duelKeys button{border:1px solid #ffffff6b;border-radius:50%;padding:0;width:66px;height:66px;text-transform:capitalize;font-size:13px}
-.duelKeys button:active{background:#b54629}
 .duelOrders{bottom:8px;left:50%;transform:translateX(-50%)}
 .duelOrders button{padding:9px;font-size:12px}
-@media(max-height:450px),(pointer:coarse){.duelMeters>div{width:17dvw;min-width:110px}.duelMeters{font-size:10px}.duelKeys button{width:54px;height:54px}.duelStick{width:95px;height:95px}.duelOrders button{padding:7px}}
+@media(max-height:450px),(pointer:coarse){.duelMeters>div{width:17dvw;min-width:110px}.duelMeters{font-size:10px}.duelStick{width:95px;height:95px}.duelOrders button{padding:7px}}
 .duelMeters i:last-child{filter:none;border-radius:1px;box-shadow:none}
 .duelStick i:last-child{filter:none}
 .duel button{touch-action:none;user-select:none;-webkit-touch-callout:none}
@@ -38,7 +35,6 @@ main.match.duel{position:relative;display:grid;place-items:center;overflow:hidde
 .voicePanel{top:58px;right:10px;display:grid;gap:4px}
 .fightError{bottom:8px;max-width:85%;z-index:10}
 .gripHint{top:22%;pointer-events:none}
-.duelKeys button:last-child{grid-column:span 2;width:100%;height:36px;border-radius:30px}
 @media(max-height:460px),(pointer:coarse){.duel .fightLobby{font-size:12px}.duel .fightLobby h1{font-size:22px}.duel .fightLobby button{padding:6px 10px}.duel .fightLobby small{font-size:11px}.duelCount{top:69px}.duel header{gap:3px}.duel header button{padding:7px;font-size:11px}}
 .planMap{height:100px;position:relative;background:repeating-linear-gradient(90deg,#255444 0 29px,#346756 29px 30px);border-top:3px dashed #eba232;margin:5px 0;touch-action:none}
 .duel .planMap button{position:absolute;transform:translate(-50%,-50%);border-radius:50%;width:29px;height:29px;padding:0;margin:0}
@@ -48,7 +44,6 @@ main.match.duel:has(.fightLobby){touch-action:pan-y}
 .duel .fightLobby .go{width:100%}
 .duel .fightLobby button:disabled{opacity:.55}
 .duel .gear .swatches button{padding:3px}
-.duelKeys,.duelKeys button,.duelStick{touch-action:none;-webkit-touch-callout:none;user-select:none}
 
 .duel .fightBackdrop{position:absolute;inset:0;z-index:20;display:grid;place-items:center;padding:12px;background:#09182099;container-type:inline-size}
 .duel .fightResult{width:min(100%,390px);max-height:100%;overflow:auto;padding:22px;text-align:center;background:#fff0cd;color:#173c36;border-radius:22px;box-shadow:0 12px 36px #09182055}
@@ -59,12 +54,45 @@ main.match.duel:has(.fightLobby){touch-action:pan-y}
 .duel .fightActions button:first-child{background:#ffb344;color:#302916}
 @container (max-width:340px){.duel .fightActions{grid-auto-flow:row;grid-template-columns:1fr}}
 
-.comboPad{position:absolute;right:calc(4% + 148px);bottom:calc(6% + 42px);display:grid;gap:4px}
-.duel .comboPad button{width:64px;min-height:44px;padding:3px;border:1px solid #eeb960;border-radius:12px;background:#312619e8;color:#ffe6a2;font:700 13px system-ui}
-.comboPad small{display:block;font:600 10px system-ui;pointer-events:none}
-.duel .comboPad button:is(:active,.active){color:#2e251d;background:#ffc35a}
-.duel .comboPad button:disabled{background:#35393dec;color:#d2d2d2;border-color:#9e9e9e}
-@media(max-height:450px),(pointer:coarse){
- .comboPad{right:calc(4% + 122px);bottom:calc(6% + 24px)}
- .duel .comboPad button{width:60px;padding:1px;font-size:12px}
+.duel .fightPad{
+ position:absolute;right:max(12px,2.4%);bottom:max(12px,5%);z-index:3;
+ width:202px;display:grid;gap:6px;pointer-events:none;touch-action:none
+}
+.comboPad,.duelKeys{display:grid;gap:6px;grid-template-columns:repeat(6,1fr)}
+.duel .fightPad button{
+ grid-column:span 2;pointer-events:auto;min-width:0;margin:0;height:44px;padding:0;
+ font:700 12px system-ui;text-transform:capitalize;letter-spacing:0;
+ background:linear-gradient(#20444be8,#0c252def);color:#fff2d7;
+ border:1px solid #ffe5ae75;border-radius:16px;
+ box-shadow:inset 0 1px #ffffff1f,0 2px 0 #081b22aa,0 3px 8px #15202b30;
+ transition:transform 65ms ease-out
+}
+.duel .comboPad button{color:#ffda86;border-color:#f8c468b3;background:linear-gradient(#503924e8,#2d231bef)}
+.duel .duelKeys button:nth-child(-n+2){
+ grid-column:span 3;height:50px;color:#2e2319;background:linear-gradient(#ffdb83,#f4a740);
+ border-color:#ffe194;font-size:15px;border-radius:19px;box-shadow:0 3px #885024,0 4px 8px #15202b40
+}
+.duel .fightPad button:is(:active,.active){transform:translateY(2px) scale(.96);background:#ffedb2;color:#202e33;box-shadow:0 0 10px #ffbe5377}
+.duel .fightPad button:disabled{background:#273134ad;border-color:#fff2;color:#ccc}
+.duel .duelStick{left:4%;bottom:7%;background:#102f394d;border:2px solid #fff0ce96;box-shadow:inset 0 0 0 6px #102f3933}
+.duel .duelStick i{background:#ffcb70;box-shadow:0 3px 6px #161e2880}
+main.worldMatch.duel:has(.fightPad) header{top:10px;bottom:auto;right:10px;transform:none;padding:0;background:none}
+main.worldMatch.duel:has(.fightPad) header span{display:none}
+main.worldMatch.duel:has(.fightPad) header b{font-size:10px;max-width:95px;white-space:normal}
+@container game (max-width:720px){
+ .duel .fightPad{width:166px;gap:5px}
+ .duel .fightPad button{font-size:11px}
+ .duel .duelKeys button:nth-child(-n+2){height:46px;font-size:14px}
+ .duel .duelOrders{left:45%;gap:3px}
+ .duel .duelOrders button{padding:8px 5px;font-size:10px}
+}
+.duel .duelCount,.duel .gripHint{top:12px;left:50%;transform:translateX(-50%);padding:6px 10px;font:700 11px system-ui;white-space:nowrap}
+.duel:has(.gripHint) .duelCount{display:none}
+@container game (max-width:540px){
+ .duel .duelMeters>div{min-width:88px;padding:5px}
+ .duel .duelMeters{font-size:9px;left:5px}
+ .duel .duelCount,.duel .gripHint{padding:5px;font-size:10px}
+ main.worldMatch.duel:has(.fightPad) header b{display:none}
+ .duel .duelOrders{left:42%;gap:2px}
+ .duel .duelOrders button{font-size:9px;padding:7px 3px}
 }

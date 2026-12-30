@@ -41,6 +41,10 @@ function bake(p){
   list.forEach(g=>g.dispose())
  }
 }
+function smooth(value:number){
+ const u=Math.min(1,Math.max(0,value))
+ return u*u*(3-2*u)
+}
 function model(scene,p){
  const root=group(scene),body=group(root,0,.93),chest=group(body),head=group(chest,0,.73)
  const look=resolveLook(p.asset,p.i)
@@ -55,28 +59,49 @@ function model(scene,p){
    if(!fall)fall=ragdoll(root,body,chest,head,limbs)
    fall(dt);return
   }
-  const down=0,breath=Math.sin(t*3+p.i)*.008
-  root.position.set(p.x,0,p.z);root.rotation.y=p.yaw
-  const m=moves[p.action]
-  const a=m?Math.sin(Math.PI*.5*Math.min(p.age/m.hit||0,1,(m.total-p.age)/(m.total-m.hit))):0
-  const grip=p.holding>=0?1:p.action==='grab'?a:0
+  // Use the simulation hit frame as the peak, including on interpolated network poses.
+  const m=moves[p.action],age=p.age
+  const hit=m?.hit||.22,end=m?.total||.44
+  const prep=m?smooth(age/(hit*.44))*(1-smooth((age-hit*.44)/(hit*.56))):0
+  const extend=m?smooth((age-hit*.32)/(hit*.68))*(1-smooth((age-hit)/((end-hit)*.78))):0
+  const load=m?smooth(age/(hit*.7))*(1-smooth((age-hit)/(end-hit))):0
+  const power=p.action==='power',spin=p.action==='spin',leap=p.action==='leap'
+  const kicking=spin||leap||p.action==='kick',boxing=power||p.action==='punch'
+  const kick=kicking?extend:0,coil=kicking?load:0
+  const fist=boxing?extend:0,wind=boxing?prep:0
+  const duck=p.action==='dodge'?load:0
+  const grip=p.holding>=0?1:p.action==='grab'?extend:0
   const struggle=p.heldBy>=0?Math.sin(t*19)*.21:0
-  const spin=p.action==='spin',power=p.action==='power',leap=p.action==='leap'
-  const kick=spin||leap||p.action==='kick'?a:0,punch=power||p.action==='punch'?a:0,duck=p.action==='dodge'?Math.sin(p.age*7):0
-  if(spin)root.rotation.y+=2*Math.PI*Math.min(1,p.age/m.hit)
-  if(leap)root.position.y+=.4*Math.sin(Math.PI*p.age/m.total)
-  if(power)root.translateZ(.24*a)
+  const recoil=smooth(p.stun/.25)
   const stride=Math.sin(p.stride)*p.walk
-  body.position.y=.891+breath-.18*duck-.76*down+.023*Math.abs(stride)
-  body.rotation.x=-down*1.56
-  chest.rotation.set(.14+.18*duck-.35*kick-p.stun*2,-.34+(power?-1.2:.94)*punch+.34*grip+struggle,.12*kick)
-  head.rotation.y=-chest.rotation.y
+  const breath=Math.sin(t*3+p.i)
+  const twist=power?-1:1
+  const turn=spin?smooth(age/hit)*Math.PI*2:0
+  const lift=leap ? .43*Math.sin(Math.PI*smooth((age-.045)/(end-.09))):0
+  root.position.set(p.x,0,p.z)
+  root.rotation.y=p.yaw+turn
+  root.translateZ((power ? .21:.11)*fist+.11*kick-.05*wind-.05*recoil)
+  const blend=1-Math.exp(-Math.min(.1,dt)*38)
+  const guard=body.userData.guard=T.MathUtils.lerp(body.userData.guard||0,Number(!!p.block),blend)
+  body.position.set(-.095*coil+.035*wind*twist,.897+.008*breath+.022*Math.abs(stride)-.14*duck-.055*wind-.045*guard+lift-.06*recoil,0)
+  body.rotation.y=.13*stride+twist*(.24*fist-.19*wind)-.18*coil
+  chest.rotation.set(.12+.25*duck+.16*fist-.39*coil-.4*recoil+.07*guard,
+   -.22+.22*load+twist*(.39*fist-.4*wind)+.28*grip+struggle-.16*stride,
+   .16*coil+.11*recoil-.08*twist*wind)
+  head.rotation.set(-.08+.13*guard+.12*recoil,-.8*chest.rotation.y,-.55*chest.rotation.z)
   for(const {side,arm,fore,thigh,shin} of limbs){
-   const jab=side===(power?1:-1)?punch:0,k=side===1?kick:0
-   arm.rotation.set(-.66-.74*grip+struggle-jab*1.02-(p.block?.47:0)+stride*side*.19+down*.67,0,side*(.19+.35*kick))
-   fore.rotation.x=-1.68+1.29*grip+1.58*jab-(p.block?.35:0)+down*1.49
-   thigh.rotation.set(-.29+side*(.21+stride*.56)-1.47*k,0,side*(.19-.16*k)+(spin?.65*k:0))
-   shin.rotation.x=.44+Math.max(0,-stride*side)*.5-.39*k-.39*down
+   const striking=side===-twist
+   const jab=striking?fist:0,draw=striking?wind:0
+   const k=side===1?kick:0,chamber=side===1?coil:0
+   const bend=.24*duck+.14*wind+.12*guard+.12*recoil
+   // Elbow leads the fist. The other hand stays up at the cheek.
+   arm.rotation.set(-.74-.73*grip+struggle-.89*jab+.38*draw-.43*guard+.18*stride*side+.25*recoil+.39*coil*side,
+    side*(.62*jab+.18*grip),side*(.17+.44*coil+.12*draw-.16*jab))
+   fore.rotation.x=-1.82+1.4*grip+1.74*jab-.19*guard+.67*coil+.2*recoil
+   // Fold the shin before and after contact, keep the weight over the supporting leg.
+   thigh.rotation.set(-.28+side*(.2+stride*.53)-bend-1.18*chamber-.58*k+.82*lift,
+    -.16*side*coil,side*(.18-.13*chamber)+(spin ? .38*k:0))
+   shin.rotation.x=.45+Math.max(0,-stride*side)*.51+2*bend+1.02*chamber-1.39*k+lift*.64
   }
  }
 }

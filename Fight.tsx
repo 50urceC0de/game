@@ -139,19 +139,21 @@ export function Bout({size,exit,again,net,asset,roundId=0}){
  {g.winner===null&&me.hp>0&&<>
  <div className="duelStick" onPointerDown={e=>{capture(e);stick(e)}} onPointerMove={stick} onLostPointerCapture={()=>{input.x=input.z=0}}>
  <i style={{transform:'translate('+input.x*32+'px,'+(-input.z*32)+'px)'}}/></div>
- {me.heldBy<0&&me.holding<0&&<div className="comboPad">
+ <div className="fightPad">
+ <div className="comboPad">
  {Object.entries({power:'Power',spin:'Spin',leap:'Fly'}).map(([key,label])=>{
   const first=combos[key][0]
   const cost=moves[key].cost+(me.action===first?0:moves[first].cost)
-  return <button key={key} disabled={me.energy<cost} className={me.action===key?'active':''}
+  return <button key={key} aria-label={label} disabled={me.energy<cost||me.heldBy>=0||me.holding>=0} className={me.action===key?'active':''}
    onPointerDown={e=>{capture(e);tap(key)}} onClick={e=>{if(e.detail===0)tap(key)}}>
-   {label}<small>{me.energy<cost?'Low energy':combos[key].map(k=>k[0].toUpperCase()).join(' → ')}</small>
+   {label}
   </button>
  })}
- </div>}
+ </div>
  <div className="duelKeys">{['punch','kick','dodge','block',me.heldBy>=0?'escape':'grab'].map(a=>
- <button key={a} onPointerDown={e=>{capture(e);if(a==='block')input.block=true;else tap(a)}}
+ <button key={a} className={a===me.action||a==='block'&&me.block||a==='escape'?'active':''} onPointerDown={e=>{capture(e);if(a==='block')input.block=true;else tap(a)}}
  onLostPointerCapture={()=>{if(a==='block')input.block=false}}>{a}</button>)}</div>
+ </div>
  {me.heldBy>=0&&<div className="gripHint">Escape × {3-me.escapes}</div>}
  {size>1&&(!net||seat===net.captain)&&<div className="duelOrders">{['Auto','Follow','Guard','Focus'].map(o=><button key={o} className={g.order===o?'on':''} onClick={()=>{g.order=o;g.changed=true}}>{o}</button>)}</div>}
  </>}
