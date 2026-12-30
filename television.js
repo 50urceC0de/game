@@ -1,16 +1,8 @@
 import * as T from 'three'
 import {tvZone} from './tvHouse.js'
-const episodes=[
- ['Doordarshan','Byomkesh Bakshi · Ep 1','dpdo8t2F8cQ'],
- ['Shaktimaan','Episode 1','uOleNIC8Spg'],
- ['Alif Laila','Episode 1','P__V4ICQoow'],
- ['Junior G','Episode 1','mV5IIuZCmFo'],
- ['Shaka Laka Boom Boom','Episode 1 · Part 1','uooVATWi0-g']
-]
-const originals=['Mohalla Samachar','Chand Ki Sair','Jadui Patang','Gully Cricket']
-export const stations=[...originals,...episodes.map(([name])=>name),'Choose your video']
+import {cartoon} from './tvCartoons.js'
+export const stations=['Mohalla Samachar','Chand Ki Sair','Jadui Patang','Gully Cricket','Doordarshan','Shaktimaan','Alif Laila','Junior G','Shaka Laka Boom Boom','Choose your video']
 const localChannel=stations.length-1
-function episode(i){return episodes[i-originals.length]}
 function broadcast(g,id,t){
  function rect(c,x,y,w,h){g.fillStyle=c;g.fillRect(x,y,w,h)}
  function dot(c,x,y,r){g.fillStyle=c;g.beginPath();g.arc(x,y,r,0,Math.PI*2);g.fill()}
@@ -55,7 +47,7 @@ function broadcast(g,id,t){
   g.save();g.translate(280,106);g.rotate(.4+2.4*Math.exp(-120*(u-.55)**2));rect('#f8d383',-5,0,11,61);g.restore()
   dot('#ad1313',u<.55?65+360*u:263-620*(u-.55),u<.55?90+59*Math.sin(u*5):114-380*(u-.55),7)
   text(u>.55?'SIX!':stations[id],250,34)
- }
+ }else cartoon(g,id,t)
  for(let y=0;y<300;y+=4)rect('#00000024',0,y,400,1)
 }
 export function nearCharpai(p){
@@ -86,7 +78,7 @@ export function television(scene,canvas){
  const files=new Map(),video=document.createElement('video')
  video.onerror=()=>{if(video.hasAttribute('src'))error='Video unavailable. Choose another file'}
  video.playsInline=true;video.loop=true;video.volume=.65
- let channel=0,seat=null,origin=null,error='',last=-1,active=false
+ let started=null,channel=0,seat=null,origin=null,error='',last=-1,active=false
  const play=()=>video.play().catch(e=>{if(e.name!=='AbortError')error='Tap Play or choose another video'})
  function tune(i,file){
   if(!Number.isInteger(i)||i<0||i>=stations.length)return
@@ -95,7 +87,7 @@ export function television(scene,canvas){
    if(files.has(i))URL.revokeObjectURL(files.get(i))
    files.set(i,URL.createObjectURL(file))
   }
-  channel=i;error='';last=-1
+  channel=i;started=null;error='';last=-1
   if(files.has(i)){video.src=files.get(i);play()}
  }
  function pause(){active=false;video.pause()}
@@ -103,7 +95,7 @@ export function television(scene,canvas){
   get seated(){return !!seat},get seat(){return seat},
   status(p){
    const zone=tvZone(p.x,p.z)
-   return zone?{zone,seated:!!seat,seat,bed:nearCharpai(p),channel,local:channel===localChannel,youtube:episode(channel)?.[2],loaded:files.has(channel),error}:null
+   return zone?{zone,seated:!!seat,seat,bed:nearCharpai(p),channel,local:channel===localChannel,loaded:files.has(channel),error}:null
   },
   action(p,cmd,i,file){
    const zone=tvZone(p.x,p.z)
@@ -127,7 +119,8 @@ export function television(scene,canvas){
    if(seat)seatCamera(camera,p,seat)
    if(Math.hypot(p.x-25,p.z-8)>16||now-last<50&&last>=0)return
    last=now
-   if(channel<originals.length)broadcast(g,channel,now/1000)
+   started??=now
+   if(channel<localChannel)broadcast(g,channel,(now-started)/1000)
    else{
     g.fillStyle='#101324';g.fillRect(0,0,400,300)
     if(files.has(channel)&&video.readyState>=2){
@@ -137,10 +130,7 @@ export function television(scene,canvas){
     }else{
      g.fillStyle='#fff3bf';g.textAlign='center';g.font='bold 24px Georgia'
      g.fillText(stations[channel],200,137);g.font='16px system-ui'
-     if(episode(channel)){
-      g.fillText(episode(channel)[1],200,173)
-      g.fillStyle='#ffbd58';g.fillText('Watch on YouTube ↗',200,211)
-     }else g.fillText(error||(files.has(channel)?'Loading…':'Select a video from your device'),200,176)
+     g.fillText(error||(files.has(channel)?'Loading…':'Select a video from your device'),200,176)
     }
    }
    map.needsUpdate=true

@@ -407,7 +407,6 @@ function Town({profile,audio}){
      const f=e.target.files?.[0];if(f)world.current.tvAction('tune',room.channel,f);e.target.value=''
     }}/></label>}
    </>}
-   {room.youtube&&<button onClick={()=>window.open('https://www.youtube.com/watch?v='+room.youtube,'_blank','noopener,noreferrer')}>Watch on YouTube ↗</button>}
    {room.error&&<button onClick={()=>world.current.tvAction('play')}>Play</button>}
    {room.bed&&room.seat!=='bed'&&<button onClick={()=>world.current.tvAction('bed')}>Sit on charpai</button>}
    {room.bed&&room.seat!=='lie'&&<button onClick={()=>world.current.tvAction('lie')}>Lie down</button>}

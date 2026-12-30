@@ -21,7 +21,7 @@ test('watch, stand, change stations at set only, local playback and cleanup',asy
  t.after(()=>{global.document=original})
  const video={pause(){this.paused=true},play(){this.paused=false;return Promise.resolve()},load(){},removeAttribute(){this.src=''}}
  global.document={createElement:()=>video,hidden:false}
- const ctx=new Proxy({},{get:()=>()=>{}})
+ const ctx=new Proxy({},{get:(_,k)=>k==="createLinearGradient"?()=>({addColorStop(){}}):()=>{}})
  const tv=television(new T.Scene(),{getContext:()=>ctx})
  const pos=new T.Vector3(25,.08,8),cam=new T.PerspectiveCamera()
  tv.action(pos,'tune',2)
@@ -33,15 +33,8 @@ test('watch, stand, change stations at set only, local playback and cleanup',asy
  }
  const local=stations.length-1
  assert.equal(stations[local],'Choose your video')
- const links=new Set()
- for(let i=4;i<local;i++){
-  tv.action(pos,'tune',i)
-  const status=tv.status(pos)
-  assert(!status.local)
-  assert.match(status.youtube,/^[a-zA-Z0-9_-]{11}$/)
-  links.add(status.youtube)
- }
- assert.equal(links.size,5)
+ assert.deepEqual(stations.slice(4,local),['Doordarshan','Shaktimaan','Alif Laila','Junior G','Shaka Laka Boom Boom'])
+ assert.equal(video.src,'')
  tv.action(pos,'tune',local,new Blob(['test']))
  assert.equal(video.paused,false)
  assert(!tv.status(pos).youtube)
