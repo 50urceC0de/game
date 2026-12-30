@@ -1,3 +1,4 @@
+import {checkpoint,restored} from './reload.js'
 import {listener} from './reactions.js'
 import {matchAudio} from './matchAudio.js'
 import {ReactionToggle} from './ReactionToggle'
@@ -15,15 +16,20 @@ function point(e){
  const x=e.clientX-r.left,y=e.clientY-r.top
  return getComputedStyle(e.currentTarget).getPropertyValue('--rotated').trim()==='1'?[y,r.width-x]:[x,y]
 }
-export function Bout({size,exit,again,net,asset}){
- const canvas=useRef(null),[g]=useState(()=>net?.world?structuredClone(net.latest):match(size))
+export function Bout({size,exit,again,net,asset,roundId=0}){
+ const [backup]=useState(()=>net?.world?null:restored('fight'))
+ const restore=backup&&backup.size===size&&backup.round===(net?.round??roundId)&&backup.code===(net?.code??null)
+ const canvas=useRef(null),[g]=useState(()=>net?.world?structuredClone(net.latest):restore&&backup.game?structuredClone(backup.game):match(size))
+ useEffect(()=>{
+  if(!net?.world&&(!net||!net.seat))return checkpoint('fight',()=>({size,round:net?.round??roundId,code:net?.code??null,game:g}))
+ },[])
  const seat=net?.seat||0,team=g.people[seat].team
  const input=useRef({x:0,z:0,attacks:[] as string[],block:false,orbit:0,drag:null}).current
  const tap=(key:string)=>{if(input.attacks.length<5)input.attacks.push(key)}
  const [,render]=useState(0)
  const [results,showResults]=useState(false)
  useEffect(()=>{
-  if(net&&!seat&&!net.world){
+  if(net&&!seat&&!net.world&&!restore){
    for(const p of g.people){
     const plan=net.setup?.[p.i]
     if(plan){p.x=plan.x;p.z=plan.z*(p.team?-1:1);p.plan=plan.order}
@@ -166,7 +172,8 @@ export function changeTeams(size){
 }
 export default function Fight({FullScreen}){
  const params=new URLSearchParams(location.search)
- const [size,pick]=useState(()=>cpuTeamSize(params)),[round,set]=useState(0),[room,update]=useState<any>(null)
+ const saved=params.get('mode')==='cpu'?restored('fight'):null
+ const [size,pick]=useState(()=>saved?.size||cpuTeamSize(params)),[round,set]=useState(saved?.round||0),[room,update]=useState<any>(null)
  const [asset,select]=useGear("fight")
  const [name,N]=useState(localStorage.nickname||''),[err,E]=useState(''),[busy,B]=useState(false)
  const net=useRef<any>(null)
@@ -178,6 +185,9 @@ export default function Fight({FullScreen}){
    history.replaceState(null,'','/?game=fight&fight='+net.current.code)
   }catch(e){E(e.message)}finally{B(false)}
  }
+ useEffect(()=>{
+  if(code&&!invite&&performance.getEntriesByType('navigation')[0]?.type==='reload')enter()
+ },[])
  useEffect(()=>()=>{
   net.current?.close()
  },[])
@@ -210,7 +220,7 @@ export default function Fight({FullScreen}){
  <button onClick={()=>{net.current.listen();E('')}}>Enable audio</button>
  {room.slots.map((p,i)=>p&&i!==seat&&Math.floor(i/room.n)===team?<button key={i} onClick={()=>net.current.mute(i)}>{p.name} · {room.muted.includes(i)?'Unmute':'Mute'}</button>:null)}
  </div>}
- {playing?<Bout asset={asset} key={playing} size={room?.n||size} net={net.current} exit={()=>room?leave():changeTeams(size)} again={()=>room?net.current.start():set(round+1)}/>:
+ {playing?<Bout roundId={playing} asset={asset} key={playing} size={room?.n||size} net={net.current} exit={()=>room?leave():changeTeams(size)} again={()=>room?net.current.start():set(round+1)}/>:
  <section className="fightLobby">
  <small>ROOM {room.code} · TEAM {team?'B':'A'}</small>
  <button onClick={()=>showPlan(!planning)}>{planning?'Back to invites':'Plan positions & CPU roles'}</button>

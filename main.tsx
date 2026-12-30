@@ -1,3 +1,4 @@
+import {checkpoint,resumePractice} from './reload.js'
 import {soundtrack} from './reactions.js'
 import {listener} from './reactions.js'
 import {ReactionToggle} from './ReactionToggle'
@@ -88,23 +89,28 @@ function FullScreen() {
 function App() {
   const [asset,select]=useGear(selected)
   const online=query.get('mode')==='online'||!!invite
-  const [practice,train]=state(false);
+  const [saved,forget]=state(()=>online?null:resumePractice(selected))
+  const [practice,train]=state(!!saved&&selected==='kite');
   const [resume, resuming] = state(!!invite);
   const [options, toggle] = state(false);
   const [soil, choose] = state<number | null>(null);
   const [fixed, lock] = state(() =>
     localStorage.camera === "fixed",
   );
-  const [s, set] = state<any>(),
+  const [s, set] = state<any>(selected==="kite"?undefined:saved||undefined),
     [name, N] = state(localStorage.nickname||""),
     [code, C] = state(invite),
-    [n, M] = state(2),
+    [n, M] = state(saved?.n||2),
     [ground, selectGround] = state(Number(localStorage.soil||0)),
     [err, E] = state(""),
     [busy, B] = state(false),
     [moving, F] = state(false),
     [aim, A] = state(0),
     [power, P] = state(0);
+  useEffect(()=>{
+    if(s?.local&&(selected==='kancha'||selected==='gilli'))
+      return checkpoint('practice:'+selected,()=>({...s,frames:null}))
+  },[s])
   const camera = useRef({
     zoom: 1,
     target: null as null | [number, number],
@@ -336,7 +342,7 @@ function App() {
   }
   const pos = full && s.turn >= 0 ? s.players[s.turn].pos : [0, 1];
   const bearing = fixed ? Math.atan2(pos[0], pos[1]) : 0;
-  if(practice)return <Practice asset={asset} n={n} exit={()=>train(false)}/>;
+  if(practice)return <Practice initial={saved} asset={asset} n={n} exit={()=>{forget(null);train(false)}}/>;
   if (resume) return <main>Reconnecting…</main>;
   if(!s)return <Setup {...{game:selected,online,name,n,M,asset,select,soil:ground,code,C,busy,err}}
     N={v=>{N(v);localStorage.nickname=v}} ground={i=>{selectGround(i);localStorage.soil=i}}

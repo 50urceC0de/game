@@ -1,3 +1,4 @@
+import {checkpoint} from './reload.js'
 import {pixelRatio} from './renderBudget'
 import {observer,stopReaction} from './reactions'
 import {paints} from './gear'
@@ -195,6 +196,7 @@ export function Boats({s,send}){
  const [hud,setHud]=useState<any>(null)
  const practice=useRef(null)
  if(s.local&&!practice.current)practice.current={...s,players:s.players.map(p=>({...p,strokes:p.strokes?.slice()}))}
+ useEffect(()=>s.local?checkpoint('practice:'+s.game,()=>practice.current):undefined,[s.local,s.start])
  const clock=useRef(s.offset||0)
  const now=()=>Date.now()+clock.current
  function tap(e){

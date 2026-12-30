@@ -35,7 +35,7 @@ for(const game of ['kancha','gilli','fight','kite','cycle','boat']){
   assert.equal(s.dialogue.id,line.id)
   matchAudio(s,1500,true)
   assert.equal(s.dialogue.event,'win')
-  assert.ok(clips.win.includes(s.dialogue.name))
+  assert.ok(clips[game==='fight'?'knockout':'win'].includes(s.dialogue.name))
  })
 }
 test('individual room returns identical event to shooter and remote opponent',async()=>{

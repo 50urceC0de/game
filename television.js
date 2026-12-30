@@ -69,6 +69,15 @@ export function seatCamera(camera,p,seat){
  camera.position.set(x,cot?2.04:1.84,z)
  camera.lookAt(24.87,1.1,5.49)
 }
+// Screen and the two physical knobs occupy the front of the CRT cabinet.
+export function tappedTV(camera,dx,dy,width,height){
+ const ray=new T.Raycaster()
+ camera.updateMatrixWorld()
+ ray.setFromCamera(new T.Vector2(dx*2/width,-dy*2/height),camera)
+ if(ray.ray.direction.z>=0)return false
+ const hit=ray.ray.intersectPlane(new T.Plane(new T.Vector3(0,0,1),-5.492),new T.Vector3())
+ return !!hit&&Math.abs(hit.x-25)<.98&&Math.abs(hit.y-1.32)<.67
+}
 export function television(scene,canvas){
  const g=canvas.getContext('2d'),map=new T.CanvasTexture(canvas)
  map.colorSpace=T.SRGBColorSpace;map.generateMipmaps=false;map.minFilter=T.LinearFilter
@@ -92,6 +101,14 @@ export function television(scene,canvas){
  }
  function pause(){active=false;video.pause()}
  return {
+  snapshot:()=>({seat,origin,channel}),
+  restore(p,data){
+   if(!data||!tvZone(p.x,p.z))return
+   if(data.channel!==localChannel)tune(data.channel)
+   if(data.seat==='floor'||nearCharpai(p)&&['lie','bed'].includes(data.seat)){
+    seat=data.seat;origin=data.origin
+   }
+  },
   get seated(){return !!seat},get seat(){return seat},
   status(p){
    const zone=tvZone(p.x,p.z)
@@ -109,7 +126,7 @@ export function television(scene,canvas){
     if(!origin)origin={x:p.x,z:p.z}
     seat=cmd;p.x=22.89;p.z=cmd==='lie'?7.14:8.7
    }else if(cmd==='play'){error='';play()}
-   else if(!seat&&zone==='tune')tune(i,file)
+   else if(cmd==='remote'||cmd==='tune'&&!seat&&zone==='tune')tune(i,file)
   },
   draw(now,p,camera,muted){
    const inside=!!tvZone(p.x,p.z)

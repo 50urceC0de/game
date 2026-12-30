@@ -79,3 +79,29 @@ test('room view keeps the TV in frame from the floor and both charpai poses',()=
   assert.equal(player.rotation.x>1,seat==='lie')
  }
 })
+
+test('CRT taps follow physical screen and remote controls work on the charpai',async t=>{
+ const {tappedTV}=await import('./television.js')
+ const {localDelta}=await import('./viewport.js')
+ const camera=new T.PerspectiveCamera(59,615/355,.12,240)
+ const pos=new T.Vector3(22.89,.08,7.14)
+ seatCamera(camera,pos,'lie')
+ camera.updateMatrixWorld()
+ const target=new T.Vector3(24.87,1.32,5.492).project(camera)
+ const x=target.x*615/2,y=-target.y*355/2
+ assert(tappedTV(camera,x,y,615,355))
+ assert(tappedTV(camera,...localDelta(-y,x,true),615,355))
+ assert(!tappedTV(camera,-290,-160,615,355))
+ const original=global.document
+ t.after(()=>{global.document=original})
+ global.document={createElement:()=>({pause(){},removeAttribute(){},load(){}})}
+ const tv=television(new T.Scene(),{getContext:()=>({})})
+ tv.action(pos,'lie')
+ tv.action(pos,'remote',6)
+ assert.equal(tv.status(pos).channel,6)
+ assert.equal(tv.status(pos).seat,'lie')
+ const another=television(new T.Scene(),{getContext:()=>({})})
+ another.restore(pos,tv.snapshot())
+ assert.equal(another.status(pos).channel,6)
+ assert.equal(another.status(pos).seat,'lie')
+})

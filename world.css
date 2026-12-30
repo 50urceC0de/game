@@ -98,10 +98,37 @@
 .world .nearMic:disabled{opacity:.7}
 .world button.tyreAction{position:absolute;bottom:max(20px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);background:#ffc252;color:#192d35;min-height:46px;white-space:nowrap}
 .extraRoutes{display:flex;gap:6px}
-.world .tvKeys{position:absolute;left:50%;transform:translateX(-50%);bottom:max(14px,env(safe-area-inset-bottom));display:flex;flex-wrap:wrap;justify-content:center;gap:5px;width:min(440px,calc(100% - 320px));pointer-events:none}
-.world .tvKeys>*{pointer-events:auto;position:relative;border:0;border-radius:12px;background:#153735;color:#fff4d5;padding:10px 12px;font:700 13px system-ui;min-height:41px;max-width:100%;cursor:pointer}
-.world .tvKeys label{display:grid;place-items:center;overflow:hidden}
-.tvKeys input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%}
-.world .tvKeys button:last-child{background:#ffc34d;color:#332410}
-@container game (max-width:550px){.world .tvKeys{width:84%;bottom:145px}.world.orbit .tvKeys{bottom:18px}}
-.world.orbit .tvKeys{width:min(96%,520px)}
+.world[data-tv-room] .roomGlyph{position:static;display:block;width:24px;height:24px;pointer-events:none}
+.world[data-tv-room] .tvKeys{position:absolute;left:calc(var(--edge) + 122px);right:calc(var(--edge) + 122px);bottom:max(16px,env(safe-area-inset-bottom));display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px;pointer-events:none}
+.world[data-tv-room] :is(.tvKeys>*,.actions button,.worldSound button,.atlasBtn,a){
+ display:grid;place-items:center;flex:0 0 44px;width:44px;height:44px;min-width:44px;min-height:44px;
+ padding:0;border:1px solid #ffedbb6b;border-radius:50%;background:#102c32e8;box-shadow:0 2px 6px #26130e55,inset 0 1px #fff2;pointer-events:auto;touch-action:manipulation
+}
+.world[data-tv-room] .actions button{touch-action:none}
+.world[data-tv-room] .tvKeys>*{position:relative;overflow:hidden;cursor:pointer}
+.world[data-tv-room] .tvKeys :is(select,input){position:absolute;inset:0;width:100%;height:100%;margin:0;padding:0;opacity:0;cursor:pointer;font-size:16px}
+.world[data-tv-room] .tvKeys label:focus-within{outline:2px solid #ffc55d}
+.world[data-tv-room] .tvKeys button:last-child{background:#ffc156;border-color:#ffe299}
+.world[data-tv-room] .actions button[aria-pressed=true]{background:#187964}
+.world[data-tv-room] :is(.tvKeys>*,.actions button):active{box-shadow:inset 0 0 0 3px #fff8}
+.world[data-tv-room] .worldSound{right:calc(var(--edge) + 50px)}
+.world[data-tv-room] .atlasBtn{top:calc(max(16px,env(safe-area-inset-top)) + 50px)}
+.world[data-tv-room] .actions{bottom:max(16px,env(safe-area-inset-bottom))}
+.world[data-tv-room] .district{padding:6px 11px;max-width:calc(100% - 2 * var(--edge) - 150px)}
+.world[data-tv-room] .district small{display:none}
+.world[data-tv-room] .district strong{font:700 15px Georgia}
+.world[data-tv-room] .onlineCount{font-size:10px;margin-top:1px}
+@container game (max-width:470px){
+ .world[data-tv-room] .tvKeys{left:10px;right:10px;bottom:calc(max(26px,env(safe-area-inset-bottom)) + 119px)}
+}
+.world[data-tv-room].orbit .tvKeys{left:10px;right:10px;bottom:max(16px,env(safe-area-inset-bottom))}
+.world .channelShade{position:absolute;inset:0;display:grid;place-items:center;background:#07182299;z-index:5;touch-action:pan-y}
+.world .channelMenu{width:min(94cqw,520px);max-height:96cqh;background:#102e35;border:1px solid #ffebbe59;box-shadow:0 8px 30px #120a1266;border-radius:20px;padding:6px 12px 12px;overflow:auto;overscroll-behavior:contain;touch-action:pan-y}
+.channelTitle{display:flex;align-items:center;justify-content:space-between;font:bold 20px Georgia;padding-left:6px}
+.world .channelTitle button{flex:none;background:none;border:0;font-size:25px;line-height:1;padding:0;width:44px;height:44px}
+.channelList{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+.world .channelList button{display:flex;align-items:center;text-align:left;min-height:43px;padding:5px 9px;gap:9px;background:#21434a;border:1px solid transparent;border-radius:11px;font:600 clamp(12px,2.4cqw,14px) system-ui;touch-action:manipulation}
+.channelList b{font:700 12px monospace;color:#ffca67}
+.world .channelList button[aria-pressed=true]{background:#ffc455;color:#102e35}
+.world .channelList button[aria-pressed=true] b{color:#763b08}
+@container game (max-height:315px){.world .channelList button{min-height:37px}.world .channelTitle button{height:35px}}

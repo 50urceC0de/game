@@ -1,11 +1,11 @@
 export const heading=a=>Math.atan2(Math.sin(a),Math.cos(a))
-export function connectWorld(profile,onUpdate,voice=null){
- const token=crypto.randomUUID()
- let sleeping=false,active=false,seq=0,inFlight=false
+export function connectWorld(profile,onUpdate,voice=null,previous=null){
+ const token=previous?.token||crypto.randomUUID()
+ let sleeping=false,active=false,seq=previous?.seq||0,inFlight=false
  const actions=[]
  let locked=0
  let cached=null
- let position={x:0,z:9,a:0,j:0},closed=false,timer,errors=0,last='',idle=0
+ let position=previous?.position||{x:0,z:9,a:0,j:0},closed=false,timer,errors=0,last='',idle=0
  const payload=()=>JSON.stringify({...profile,...position,token,voice:voice?.packet(),replayAt:cached?.arena?.replay?.at,command:actions[0]})
  function deliver(state){
   try{onUpdate(state)}catch(err){console.error('World rendering failed',err)}
@@ -51,9 +51,11 @@ export function connectWorld(profile,onUpdate,voice=null){
  function resume(){closed=false;wake()}
  function wake(){if(document.hidden)voice?.stop();if(!closed&&!inFlight&&!document.hidden){clearTimeout(timer);idle=0;tick()}}
  window.addEventListener('online',wake);document.addEventListener('visibilitychange',wake)
- window.addEventListener('pagehide',leave);window.addEventListener('pageshow',resume)
+ // The server retains presence during a quick refresh. Explicit Exit still releases it.
+ function suspend(){voice?.stop();closed=true;clearTimeout(timer)}
+ window.addEventListener('pagehide',suspend);window.addEventListener('pageshow',resume)
  tick()
- return {act(cmd){
+ return {snapshot:()=>({token,seq,position}),act(cmd){
   if(closed)return
   const tail=actions.at(-1)
   if(cmd.game==='kite'&&['left','right'].includes(cmd.op)){
@@ -82,6 +84,6 @@ export function connectWorld(profile,onUpdate,voice=null){
   if(sleeping&&(previous.x!==position.x||previous.z!==position.z||previous.j!==position.j||previous.food?.phase!==food?.phase)){clearTimeout(timer);idle=0;tick()}
  },close(){
   window.removeEventListener('online',wake);document.removeEventListener('visibilitychange',wake)
-  window.removeEventListener('pagehide',leave);window.removeEventListener('pageshow',resume);leave()
+  window.removeEventListener('pagehide',suspend);window.removeEventListener('pageshow',resume);leave()
  }}
 }

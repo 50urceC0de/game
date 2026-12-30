@@ -1,3 +1,4 @@
+import {checkpoint} from './reload.js'
 import {observer,stopReaction} from './reactions'
 import {dress,paints} from './gear'
 import React,{useEffect,useState,useRef} from "react"
@@ -5,14 +6,15 @@ import {advance,fly,practiceMatch,kiteInput,predictKite} from "./kite"
 import "./sky.css"
 import {arena} from "./rooftops"
 const defaults=["#d92e4a","#1549a4","#00856c","#88389c","#ce5100","#15364d","#bf227e","#736222","#5131c9","#0084ae"]
-export function Practice({exit,n,asset}){
- const [s,set]=useState<any>(()=>dress(practiceMatch(n),asset))
- return <main className="match"><header><button onClick={exit}>Exit practice</button></header><Sky key={s.rev} s={s} busy={false} move={()=>{}} again={()=>set({...dress(practiceMatch(n),asset),rev:s.rev+1})}/></main>
+export function Practice({exit,n,asset,initial=null}){
+ const [s,set]=useState<any>(()=>initial||dress(practiceMatch(n),asset))
+ return <main className="match"><header><button onClick={exit}>Exit practice</button></header><Sky key={s.rev} savePractice s={s} busy={false} move={()=>{}} again={()=>set({...dress(practiceMatch(n),asset),rev:s.rev+1})}/></main>
 }
-export function Sky({s,busy,move,again}){
+export function Sky({s,busy,move,again,savePractice=false}){
  const colors=s.players.map((p,i)=>paints[p.asset]??defaults[i])
  const world=useRef<any>(null)
  if(!world.current)world.current=structuredClone(s)
+ useEffect(()=>savePractice?checkpoint('practice:kite',()=>world.current):undefined,[savePractice])
  const pending=useRef<any[]>([])
  const pointer=useRef(new Map()),gesture=useRef({at:0,sign:0,swap:false})
  const [stamp,draw]=useState(0)
