@@ -84,14 +84,14 @@ export const clips={
 export const playlists={
  walk:['hush-walk'],
  run:['hush-run'],
- town:['background-music-62s','background-music-59s','background-music-15s-a','background-music-15s-b'],
+ town:['background-music-62s','background-music-59s','background-music-15s-b'],
  fair:['leather-jacket-dance-floor-song','garmi-aanewali-thand-punjabi-song','kali-kali-song-44s','yabadaba-chant-song'],
- fight:['shady-aftermath-gunit-rap','background-music-15s-a','background-music-15s-b','touch-it-bring-it-babe-song'],
- cycle:['leather-jacket-dance-floor-song','shady-aftermath-gunit-rap','touch-it-bring-it-babe-song','background-music-15s-a'],
+ fight:['shady-aftermath-gunit-rap','background-music-15s-b','touch-it-bring-it-babe-song'],
+ cycle:['leather-jacket-dance-floor-song','shady-aftermath-gunit-rap','touch-it-bring-it-babe-song'],
  boat:['background-music-59s','kali-kali-song-44s','background-music-15s-b'],
  kite:['background-music-62s','unclear-hindi-song-9s','garmi-aanewali-thand-punjabi-song'],
  kancha:['background-music-15s-b','yabadaba-chant-song','background-music-62s'],
- gilli:['background-music-15s-a','garmi-aanewali-thand-punjabi-song','background-music-59s'],
+ gilli:['garmi-aanewali-thand-punjabi-song','background-music-59s'],
 }
 const uploads=new Set([
  "well-well-well",
@@ -118,7 +118,6 @@ const uploads=new Set([
  "yabadaba-chant-song",
  "background-music-62s",
  "shady-aftermath-gunit-rap",
- "background-music-15s-a",
  "background-music-15s-b",
  "background-music-59s",
  "ulta-hai-bhai-work-money-friends",

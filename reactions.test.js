@@ -23,7 +23,7 @@ test('all 65 MP3s are reachable, including explicit reactions in each game',()=>
  assert.equal(files.length,65)
  const paths=new Set([...Object.values(clips).flat(),...Object.values(playlists).flat()].map(audioPath))
  for(const file of files)assert.ok(paths.has('/assets/reactions/'+file))
- assert.equal([...paths].filter(p=>p.startsWith('/unprocessed/')).length,34)
+ assert.equal([...paths].filter(p=>p.startsWith('/unprocessed/')).length,33)
  assert.deepEqual(playlists.walk.map(audioPath),['/hush-walk.wav'])
  assert.ok(!paths.has('/unprocessed/in-this-town-hush-hush-song.mp3'))
  for(const p of paths)assert.ok(statSync('public'+p).size>100)
