@@ -56,7 +56,7 @@ function controller(canvas:HTMLCanvasElement,picker:HTMLInputElement,view:HTMLCa
   zones.push({key,x,y,w:width,h:height,action,off})
   const pressed=Array.from(pointers.values()).some(b=>b.key===key)
   const active=primary||pressed,color=off?'#adbcba':active?'#183438':cream
-  rect(x,y,width,height,13,off?'#344b50':pressed?'#ffdf92':active?gold:ink,'#ffedc456')
+  rect(x,y,width,height,(key==='run'||key==='jump')?width/2:13,off?'#344b50':pressed?'#ffdf92':active?gold:ink,'#ffedc456')
   if(title.startsWith('@'))icon(title.slice(1),x+width/2,y+height/2,color)
   else text(title,x+width/2,y+height/2,width>90?13:12,color,width-8)
  }
@@ -253,8 +253,8 @@ function controller(canvas:HTMLCanvasElement,picker:HTMLInputElement,view:HTMLCa
    const [dx,dy]=p.stick.current
    rect(x+r*(dx*.6-.42),y+r*(dy*.6-.42),r*.84,r*.84,r*.42,gold)
    zones.push({key:'stick',x:x-r,y:y-r,w:2*r,h:2*r})
-   button('run',room?'@run':p.run.active?'Running':'Run',right-120,base-49,60,49,undefined,p.run.active)
-   button('jump',room?'@jump':'Jump',right-55,base-49,55,49)
+   button('run',room?'@run':p.run.active?'Running':'Run',right-120,base-56,56,56,undefined,p.run.active)
+   button('jump',room?'@jump':'Jump',right-56,base-56,56,56)
   }
   const free=walk?w-2*(edge+128):w-28
   const narrow=free<210
