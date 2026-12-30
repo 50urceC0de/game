@@ -1,3 +1,4 @@
+import {ropeShow} from './ropeShow.js'
 import {chowkTyre} from './chowkTyre.js'
 import {nearbyVoice} from './nearbyVoice.js'
 import {soundtrack} from './reactions.js'
@@ -51,6 +52,7 @@ function explore(canvas,stick,report,paused,profile,update,run,jump,orbit,audio,
  scene.add(town,sun,sky)
  const festival=evening(scene,sun,sky,!!context)
  let fairPeers=0
+ const show=ropeShow(scene,walls,audio.dholak)
  const streetLife=neighbourhood(scene)
  const right=new T.Vector3()
  const perform=magician(scene,audio.speak)
@@ -207,7 +209,7 @@ function explore(canvas,stick,report,paused,profile,update,run,jump,orbit,audio,
    markers.forEach(m=>m.visible=false)
   }
   if(now>=next){next=now+100;report({tyreAction:tyre.status(),tx:tyre.position.x,tz:tyre.position.z,magic,x:pos.x,z:pos.z,yaw,food,nav:guide.update(pos.x,pos.z,now)})}
-  const time=riders.clock(now);animate(time);const sounds=streetLife(time,pos);audio.volume(festival.draw(time,pos,magic,fairPeers+Number(inFair(pos)))*(magic ? .17 : 1))
+  const time=riders.clock(now);animate(time);show(time,pos);const sounds=streetLife(time,pos);audio.volume(festival.draw(time,pos,magic,fairPeers+Number(inFair(pos)))*(magic ? .17 : 1))
   if(riders.seated){
    player.visible=false
    markers.forEach(m=>m.visible=false)

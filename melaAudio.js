@@ -60,7 +60,23 @@ export function ambience(){
  unlock()
  document.addEventListener('visibilitychange',apply)
  document.addEventListener('pointerdown',unlock)
- return {muted,speak,street(items,pos,right){if(!items)street?.clear();else if(!muted&&!document.hidden)street?.frame(items,pos,right)},volume(v){if(Math.abs(level-v)>.002||(!v&&level)){level=v;apply()}},
+ // Short drumhead impacts triggered by the two palms in the street act.
+ function dholak(bass,level){
+  if(!ctx||closed||muted||document.hidden||ctx.state!=='running')return
+  const t=ctx.currentTime
+  for(const [freq,amount,decay] of (bass?[[112,.42,.32],[181,.14,.17],[490,.09,.045]]:[[258,.29,.17],[409,.13,.12],[1120,.08,.039]])){
+   const o=ctx.createOscillator(),g=ctx.createGain()
+   o.frequency.setValueAtTime(freq*1.28,t)
+   o.frequency.exponentialRampToValueAtTime(freq,t+.024)
+   g.gain.setValueAtTime(0,t)
+   g.gain.linearRampToValueAtTime(amount*level,t+.002)
+   g.gain.exponentialRampToValueAtTime(.00001,t+decay)
+   o.connect(g);g.connect(ctx.destination)
+   o.onended=()=>{o.disconnect();g.disconnect()}
+   o.start(t);o.stop(t+decay)
+  }
+ }
+ return {muted,speak,dholak,street(items,pos,right){if(!items)street?.clear();else if(!muted&&!document.hidden)street?.frame(items,pos,right)},volume(v){if(Math.abs(level-v)>.002||(!v&&level)){level=v;apply()}},
   toggle(){muted=!muted;localStorage.melaMuted=muted?'1':'0';if(muted)apply();else {unlock();preload();play()}return muted},
   close(){closed=true;street?.clear();stopVoice();document.removeEventListener('visibilitychange',apply);document.removeEventListener('pointerdown',unlock);source?.stop();ctx?.close()}
  }
