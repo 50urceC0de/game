@@ -1,3 +1,4 @@
+import {chowkTyre} from './chowkTyre.js'
 import {nearbyVoice} from './nearbyVoice.js'
 import {soundtrack} from './reactions.js'
 import {movement,runHold} from './worldMovement.js'
@@ -79,6 +80,7 @@ function explore(canvas,stick,report,paused,profile,update,run,jump,orbit,audio,
   new T.Vector3(b.x-b.w/2-.18,0,b.z-b.d/2-.18),new T.Vector3(b.x+b.w/2+.18,b.h+.2,b.z+b.d/2+.18)))
  const guide=directions(scene,walls)
  pos.set(Math.random()*5-2.5,.08,8+Math.random()*2)
+ const tyre=chowkTyre(scene,player,(x,z)=>canStep(walls,x,z,floorAt(pos.x,pos.z)))
  const net=connectWorld(profile,state=>{
   if(state.retry){update(state);return}
   if(state.arena?.seat>=0){
@@ -103,6 +105,7 @@ function explore(canvas,stick,report,paused,profile,update,run,jump,orbit,audio,
  resize()
  const down=e=>{
   if(paused.current)return
+  if(e.code==='KeyE'&&!e.repeat&&!meal&&!riders.seated&&!orbit.current){tyre.toggle();next=0}
   if(e.code==='Space'){e.preventDefault();if(!e.repeat)jump.current=true}
   keys.add(e.code)
  }
@@ -139,8 +142,11 @@ function explore(canvas,stick,report,paused,profile,update,run,jump,orbit,audio,
   meal=advanceFood(meal,now)
   const serving=meal&&meal.phase!=='hold'
   const blocked=serving||riders.seated||orbit.current
+  if(blocked||meal)tyre.drop()
+  const oldX=pos.x,oldZ=pos.z
   const takeoff=!blocked&&jump.current&&height===0
-  const {speed,angle:a}=travel(sx,sz,yaw,run.active,keys.has('ShiftLeft')||keys.has('ShiftRight'),height>0,takeoff,blocked)
+  const {speed,angle:desired}=travel(sx,sz,yaw,run.active,keys.has('ShiftLeft')||keys.has('ShiftRight'),height>0,takeoff,blocked)
+  const a=tyre.turn(desired,dt)
   if(speed>.2){
    const x=pos.x+Math.sin(a)*dt*speed,z=pos.z+Math.cos(a)*dt*speed
    if(canStep(walls,x,pos.z,floorAt(pos.x,pos.z)))pos.x=x
@@ -155,6 +161,7 @@ function explore(canvas,stick,report,paused,profile,update,run,jump,orbit,audio,
   pos.y=floorAt(pos.x,pos.z)+height
   audio.walkUntil=speed>.2?performance.now()+450:0
   pose(step,speed)
+  tyre.draw(Math.hypot(pos.x-oldX,pos.z-oldZ))
   const food=foodPacket(meal,now)
   market.begin(now)
   crowd.draw(dt,pos)
@@ -199,7 +206,7 @@ function explore(canvas,stick,report,paused,profile,update,run,jump,orbit,audio,
    camera.lookAt(target);player.visible=true
    markers.forEach(m=>m.visible=false)
   }
-  if(now>=next){next=now+100;report({magic,x:pos.x,z:pos.z,yaw,food,nav:guide.update(pos.x,pos.z,now)})}
+  if(now>=next){next=now+100;report({tyreAction:tyre.status(),tx:tyre.position.x,tz:tyre.position.z,magic,x:pos.x,z:pos.z,yaw,food,nav:guide.update(pos.x,pos.z,now)})}
   const time=riders.clock(now);animate(time);const sounds=streetLife(time,pos);audio.volume(festival.draw(time,pos,magic,fairPeers+Number(inFair(pos)))*(magic ? .17 : 1))
   if(riders.seated){
    player.visible=false
@@ -214,12 +221,13 @@ function explore(canvas,stick,report,paused,profile,update,run,jump,orbit,audio,
  }
  gl.setAnimationLoop(renderTown)
  let inMatch=false
- return {act:net.act,navigate:guide.select,
+ return {toggleTyre(){tyre.toggle();next=0},act:net.act,navigate:guide.select,
   match(active){
    if(inMatch===active)return
    inMatch=active
    last=performance.now()
    if(active){
+    tyre.drop()
     gl.setAnimationLoop(null)
     audio.street(null);perform(last,pos,false);reset();suspended=true
     // Release the hidden framebuffer while keeping meshes for the return trip.
@@ -276,7 +284,7 @@ function Town({profile,audio}){
  const releaseRun=e=>run.release(e.pointerId)
  const view=useRef(null),world=useRef(null),stick=useRef([0,0]),paused=useRef(false)
  const [open,show]=useState(false),[failed,fail]=useState(false)
- const [{x,z,yaw,nav,food,magic},report]=useState<any>({x:0,z:9,yaw:0,nav:null})
+ const [{x,z,yaw,nav,food,magic,tyreAction,tx,tz},report]=useState<any>({x:0,z:9,yaw:0,nav:null})
  function toggle(v){if(v){audio.speak(null);voice.stop()}paused.current=v;show(v)}
  useEffect(()=>{
   try{world.current=explore(view.current,stick,report,paused,profile,update,run,jump,orbit,audio,voice)}catch(e){console.error(e);fail(true)}
@@ -328,6 +336,7 @@ function Town({profile,audio}){
  {[['#092e3b',4],['#00ffcf',2.2]].map(([color,width])=><polyline key={color} points={nav.path.map(p=>p.join(',')).join(' ')} fill="none" stroke={color} strokeWidth={width} strokeLinejoin="round"/>)}
  <circle cx={nav.path.at(-1)[0]} cy={nav.path.at(-1)[1]} r="3.4" fill="#ffbf32" stroke="#102e39" strokeWidth="1.3"/></>}
  {state.peers.map(p=><circle key={p.id} cx={p.x} cy={p.z} r="2.7" stroke="#143d44" fill="#fff"/>)}
+ {tx!=null&&tyreAction!=='Drop'&&<circle cx={tx} cy={tz} r="3" fill="#ffc047" stroke="#242128" strokeWidth="2"/>}
  <path transform={'translate('+x+' '+z+') rotate('+(-yaw*180/Math.PI)+')'} d="M0-8L6 6 0 3-6 6Z" fill="#122b37" stroke="white" strokeWidth="2"/></svg>
  return <>
  {joined&&<WorldMatch key={joined.game+joined.start} a={joined} retry={state.retry||state.arenaError} act={cmd=>world.current?.act(cmd)}/>}
@@ -363,7 +372,7 @@ function Town({profile,audio}){
    onClick={e=>{if(e.detail===0)jump.current=true}}>Jump</button>
  </div>
  {(food||(fair&&!riding))&&<FoodPanel stall={counterAt(x,z)} meal={food} order={item=>world.current.order(item)} eat={()=>world.current.eat()}/>}
- {magic?<div className="hint">Jaadu Show · {muted?"Sound off":"Live"}</div>:food?null:fair?<RidePanel state={state} act={cmd=>world.current?.act(cmd)}/>:state.arena?<ArenaPanel x={x} z={z} key={state.arena.game} match={state.arena} watch={watch} setWatch={focus} act={cmd=>world.current?.act(cmd)}/>:<div className="hint">{state.arenaError?'Match reconnecting…':'Walk to a game zone to watch or play'}</div>}
+ {tyreAction&&!fair&&!food&&!watch&&!state.arena&&!magic?<button className="tyreAction" onClick={()=>world.current.toggleTyre()}>{tyreAction} tyre</button>:magic?<div className="hint">Jaadu Show · {muted?"Sound off":"Live"}</div>:food?null:fair?<RidePanel state={state} act={cmd=>world.current?.act(cmd)}/>:state.arena?<ArenaPanel x={x} z={z} key={state.arena.game} match={state.arena} watch={watch} setWatch={focus} act={cmd=>world.current?.act(cmd)}/>:<div className="hint">{state.arenaError?'Match reconnecting…':'Walk to a game zone to watch or play'}</div>}
  {open&&<div className="veil"><div className="atlas guideMap" role="dialog" aria-label="Town map">
  <button className="closeMap" onClick={()=>toggle(false)}>Close</button>
  <small>APNA MOHALLA　↑ N</small><h2>Where to?</h2>

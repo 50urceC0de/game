@@ -96,3 +96,4 @@
 
 .world .nearMic[aria-pressed=true]{background:#146044;color:#fff;border-color:#65ed9a}
 .world .nearMic:disabled{opacity:.7}
+.world button.tyreAction{position:absolute;bottom:max(20px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);background:#ffc252;color:#192d35;min-height:46px;white-space:nowrap}
