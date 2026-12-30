@@ -41,10 +41,85 @@ export function buildTown(textured=true){
  const cream=0xffebbc,red=0xdf4930,blue=0x206887,ink=0x27383e,gold=0xffb828,wood=0x85462c,green=0x188976
  const flags=[red,gold,green,cream,blue,0xe96891]
  const plaster=[0xe09059,0xf8bf59,0x76b6ad,0xd77964,0xffd89b,0x7aa2bc]
+ // Keep foliage variation independent of the town layout seed.
+ let foliageSeed=927
+ const random=()=>((foliageSeed=foliageSeed*16807%2147483647)/2147483647)
+ shapes.bough=new T.CylinderGeometry(.31,.55,1,8)
+ shapes.crown=new T.IcosahedronGeometry(.5,2)
+ const points=shapes.crown.attributes.position
+ const shades=new T.BufferAttribute(new Float32Array(points.count*3),3)
+ for(let i=0;i<points.count;i++){
+  const x=points.getX(i),y=points.getY(i),z=points.getZ(i)
+  const r=1+.13*Math.sin(25*x+17*y)*Math.cos(23*z-13*y)+.09*Math.sin(12*z+9*x)
+  points.setXYZ(i,x*r,y*r,z*r)
+  const v=.68+y*.65+(r-1)*.7
+  shades.setXYZ(i,v,v+.05,v*.89)
+ }
+ shapes.crown.setAttribute('color',shades)
+ shapes.crown.computeVertexNormals()
+ shapes.sprig=new T.IcosahedronGeometry(.5,0)
+ const foliage=new T.MeshStandardMaterial({vertexColors:true,roughness:1})
  function tree(x,z){
-  const h=3+rand()*1.7
-  disc(wood,x,h/2,z,.54,h,.54);wall(x,z,.55,.55,h)
-  for(let i=0;i<5;i++)ball([0x477d46,0x68a342,0x8db347,0x39785a,0x87ac46][i],x+Math.sin(i*5)*1.2,h+i*.39,z+Math.cos(i*5),3.6,3.4,3.7)
+  const h=3+rand()*1.7,phase=random()*6.28,spread=.85+random()*.32
+  const bark=random()<.5?0x70503a:0x604437
+  wall(x,z,.55,.55,h)
+  put(town,'bough',bark,x,h/2,z,.59,h,.59)
+  for(let i=0;i<5;i++){
+   const a=phase+i*2.4,u=Math.cos(a),v=Math.sin(a)
+   const reach=(1.1+random()*.65)*spread,rise=.95+random()*.85
+   const base=h-1.25+i*.19
+   put(town,'bough',bark,x+u*reach/2,base+rise/2,z+v*reach/2,.24,Math.hypot(reach,rise),.24,-Math.atan2(reach,rise),-a)
+   put(town,'bough',bark,x+.29*u,.14,z+.29*v,.23,.71,.24,-2.04,-a)
+   const size=(2.5+random())*spread
+   for(let j=0;j<9;j++){
+    const angle=a+j*2.4,dy=(j-4)*.21,radius=size*.47*Math.sqrt(1-dy*dy)
+    put(town,'sprig',[0x345836,0x567b39,0x859f43][Math.floor(j/3)],
+     x+u*reach+Math.cos(angle)*radius,base+rise+.52+dy*1.2,z+v*reach+Math.sin(angle)*radius,
+     .82,.52,.74,dy*.6,angle)
+   }
+   put(town,'crown',[0x548044,0x799b44,0x426f43,0x679444,0x8ba548][i],x+u*reach,base+rise+.52,z+v*reach,size,2.1+random(),size*.91,random()*.45,a)
+  }
+  put(town,'crown',0x91ad50,x,h+2.02,z,3.7*spread,2.7,3.3*spread,0,phase)
+ }
+ // A shared chipped limewash layer lets the existing masonry show through.
+ const washes=[]
+ function limewash(x,z,w,d,h,color){
+  const g=new T.BoxGeometry(w+.018,h,d+.018,1,12,1)
+  const p=g.attributes.position,c=new T.Color(color)
+  const tones=new T.BufferAttribute(new Float32Array(p.count*3),3)
+  for(let i=0;i<p.count;i++){
+   const y=p.getY(i)+h/2,shade=.57+.43*Math.min(1,y/1.65)
+   tones.setXYZ(i,c.r*shade,c.g*shade,c.b*shade)
+  }
+  g.setAttribute('color',tones)
+  washes.push(g.translate(x,h/2,z))
+ }
+ function paintLanes(){
+  const n=256,data=new Uint8Array(n*n*4)
+  const field=Float32Array.from({length:n*n},()=>random())
+  const mix=(a,b,t)=>a+(b-a)*t
+  function noise(x,y){
+   const a=Math.floor(x),b=Math.floor(y),k=a+b*n
+   return mix(mix(field[k],field[k+1],x-a),mix(field[k+n],field[k+n+1],x-a),y-b)
+  }
+  for(let y=0;y<n;y++)for(let x=0;x<n;x++){
+   const i=(x+y*n)*4
+   const wear=.43*noise(x/29,y/24)+.26*noise(x/10,y/9)+.18*noise(x/4,y/4)+.13*random()-.34*Math.max(0,1-y/57)
+   const tint=176+58*wear+32*random()+19*noise(x/2,y/48)
+   data[i]=data[i+1]=data[i+2]=Math.min(255,tint)
+   data[i+3]=wear<.34?0:255
+  }
+  const map=new T.DataTexture(data,n,n)
+  map.generateMipmaps=true
+  map.minFilter=T.LinearMipmapLinearFilter
+  map.magFilter=T.LinearFilter
+  map.colorSpace=T.SRGBColorSpace
+  map.needsUpdate=true
+  const mesh=new T.Mesh(mergeGeometries(washes),new T.MeshStandardMaterial({map,vertexColors:true,alphaTest:.5,roughness:1,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1}))
+  mesh.name='Purani Gali limewash'
+  mesh.receiveShadow=true
+  town.add(mesh)
+  washes.forEach(g=>g.dispose())
  }
  // Use metre-based UVs so a school wall and a narrow parapet have the same brick size.
  const masonry=[]
@@ -66,6 +141,7 @@ export function buildTown(textured=true){
  function house(x,z,w,d,h,c){
   const paint=[0x386562,0x535f47,0x764833,0x435964][Math.abs(x+z)%4|0]
   bricks(x,h/2,z,w,h,d,new T.Color(c).lerp(new T.Color(0xffffff),.71))
+  if(textured && z===0 && (x===25 || x===43))limewash(x,z,w,d,h,x===25?0xe1a598:0xa7bd98)
   wall(x,z,w,d,h)
   box(0x706050,x,.15,z,w+.08,.3,d+.08)
   box(0x655446,x,h-.19,z,w+.12,.14,d+.12)
@@ -181,6 +257,13 @@ export function buildTown(textured=true){
    continue
   }
   house(x,z,7,7.9,5+(i+1)*1.6,plaster[i+2+s])
+  if(z===0){
+   for(const side of [-1,1]){
+    for(let j=-2;j<=2;j++)box(0x776858,x-s*3.61,4.94,z+side*1.975+j*.22,.06,1.46,.035)
+    box(lime,x-s*3.65,4.18,z+side*1.975,.38,.13,1.52)
+   }
+   for(let j=1;j<17;j++)box(0x384948,x-s*3.67,j*.17,z,.04,.028,4.67)
+  }
   box(0x516967,x-s*3.56,1.5,z,.2,3,4.7)
   for(let k=0;k<9;k++)box(k%2?0x9f4937:lime,x-s*4.15,3.24,z+(k-4)*.57,1.6,.15,.58,s*.18)
  }
@@ -245,6 +328,7 @@ export function buildTown(textured=true){
  for(const x of [-44,-38,-30,-24])for(const z of [25,39]){tree(x,z);bench(x,z+2)}
  for(const [name,,x,z] of places.slice(0,9))signs.push([name,x,name==='Patang'?6.5:name==='Mela'?5.2:3.6,name==='Mela'?-22.5:z+7,5.6])
  if(textured){
+  if(washes.length)paintLanes()
   const dust=!globalThis.document?.createElementNS?null:new T.TextureLoader().load('/assets/mohalla-dust.webp')
   if(dust){
    dust.colorSpace=T.SRGBColorSpace
@@ -270,7 +354,7 @@ export function buildTown(textured=true){
  }
  const fair=buildFair({town,put,wall,signs,wheel,carousel,gondolas})
  for(const [parent,batch] of batches)for(const [kind,items] of Object.entries(batch)){
-  const mesh=new T.InstancedMesh(shapes[kind],material,items.length)
+  const mesh=new T.InstancedMesh(shapes[kind],kind==="crown"?foliage:material,items.length)
   items.forEach(([m,c],i)=>{mesh.setMatrixAt(i,m);mesh.setColorAt(i,c)})
   mesh.castShadow=mesh.receiveShadow=true;parent.add(mesh)
  }
