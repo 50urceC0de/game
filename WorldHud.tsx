@@ -247,6 +247,7 @@ function controller(canvas:HTMLCanvasElement,picker:HTMLInputElement,view:HTMLCa
   }
   const walk=!(room?.seated||p.watch||riding||(p.food&&p.food.phase!=='hold'))
   const r=Math.min(55,h*.14,w*.083),base=h-Math.max(16,parseFloat(css.scrollPaddingBottom)||0)
+  const jumpLift=Math.max(0,Math.min(60,base-202))
   if(walk){
    const x=edge+r,y=base-r
    rect(x-r,y-r,r*2,r*2,r,'#10293260','#fff2d1bb')
@@ -254,11 +255,11 @@ function controller(canvas:HTMLCanvasElement,picker:HTMLInputElement,view:HTMLCa
    rect(x+r*(dx*.6-.42),y+r*(dy*.6-.42),r*.84,r*.84,r*.42,gold)
    zones.push({key:'stick',x:x-r,y:y-r,w:2*r,h:2*r})
    button('run',room?'@run':p.run.active?'Running':'Run',right-120,base-56,56,56,undefined,p.run.active)
-   button('jump',room?'@jump':'Jump',right-56,base-56,56,56)
+   button('jump',room?'@jump':'Jump',right-64,base-56-jumpLift,56,56)
   }
   const free=walk?w-2*(edge+128):w-28
   const narrow=free<210
-  interactions(Math.min(302,narrow?w-28:free),base-(narrow?Math.max(57,2*r+6):0))
+  interactions(Math.min(302,narrow?w-28:free),base-(narrow?Math.max(62+jumpLift,2*r+6):0))
  }
  function point(e:PointerEvent){
   const b=view.getBoundingClientRect()
