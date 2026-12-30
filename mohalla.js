@@ -1,3 +1,4 @@
+import {benchDetails,fountain} from './chowkFinish.js'
 import {fairMaterial,thela} from './fairFinish.js'
 import {furnish} from './tvHouse.js'
 import {floorAt} from './proximity.js'
@@ -215,12 +216,10 @@ export function buildTown(textured=true){
  for(const z of [-13,13])for(const x of [-45,-24,24,45])tree(x===24&&z===13?22:x,z)
  // Courtyard, fountain and radial paving
  soil(0xcf8667,0,.035,0,20,.035,20,true);soil(0xffeac4,0,.06,0,18,.025,18,true)
- disc(blue,0,.36,0,6,.67,6);disc(0x5dd0d6,0,.71,0,5.6,.05,5.6)
- disc(cream,0,1.3,0,.7,2,.7);disc(blue,0,2.1,0,2.6,.36,2.6);ball(gold,0,2.6,0,.85,.85,.85)
+ const flow=fountain(town,textured)
  wall(0,0,6,6,2.9)
  function bench(x,z){
-  box(wood,x,.55,z,3,.18,.9);box(wood,x,1,z-.38,3,.64,.16)
-  for(const s of [-1,1])box(ink,x+s,.28,z,.2,.56,.72)
+  benchDetails(put,town,x,z)
   wall(x,z,3,.9,1.4)
  }
  for(const x of [-7,7])for(const z of [-6,6])bench(x,z)
@@ -401,7 +400,7 @@ export function buildTown(textured=true){
   mesh.castShadow=mesh.receiveShadow=true;parent.add(mesh)
  }
  const birds=townBirds(town)
- return {town,walls,signs,...fair,animate(t){fair.animate(t);birds(t)}}
+ return {town,walls,signs,...fair,animate(t){fair.animate(t);birds(t);flow(t)}}
 }
 export function canStep(walls,x,z,y){
  if(Math.max(Math.abs(x),Math.abs(z))>50||Math.abs(floorAt(x,z)-y)>.46)return false
