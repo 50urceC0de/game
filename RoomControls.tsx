@@ -3,7 +3,7 @@ import {stations} from './television.js'
 
 // Draw once per icon change, independent of the world's WebGL render loop.
 // Keep native focus, pointer capture and iOS media/channel pickers.
-const icons={
+export const icons={
  tv:'M8 2l4 4 4-4 M5 6h14q2 0 2 2v10q0 2-2 2H5q-2 0-2-2V8q0-2 2-2 M17 10v.2 M17 14v.2',
  file:'M3 15v4q0 2 2 2h14q2 0 2-2v-4 M12 16V3 M6 9l6-6 6 6',
  bed:'M2 16h20M4 16v5m16-5v5M8 8v5h7l3 6M8 10l5 1',
@@ -18,7 +18,7 @@ const icons={
  sound:'M3 9h4l5-5v16l-5-5H3zM16 9q3 3 0 6M19 5q6 7 0 14',
  mute:'M3 9h4l5-5v16l-5-5H3zM16 9l6 6m0-6-6 6'
 }
-const heads={bed:[8,4],lie:[5.5,11],sit:[12,5],stand:[12,5],run:[15,4],jump:[10,5]}
+export const heads={bed:[8,4],lie:[5.5,11],sit:[12,5],stand:[12,5],run:[15,4],jump:[10,5]}
 export function Icon({id,number=null}){
  const ref=useRef<HTMLCanvasElement>(null)
  useLayoutEffect(()=>{
