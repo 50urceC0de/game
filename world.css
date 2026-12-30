@@ -132,3 +132,54 @@
 .world .channelList button[aria-pressed=true]{background:#ffc455;color:#102e35}
 .world .channelList button[aria-pressed=true] b{color:#763b08}
 @container game (max-height:315px){.world .channelList button{min-height:37px}.world .channelTitle button{height:35px}}
+
+/* Leave both thumbs free at the edges, even when portrait is rotated. */
+@container game (max-height:510px) or (max-width:900px){
+ .world:not([data-tv-room]){
+  --hud-bottom:max(12px,env(safe-area-inset-bottom));
+  --hud-space:calc(100cqw - 2 * (var(--edge) + 124px));
+ }
+ .world:not([data-tv-room]) .actions{gap:5px;bottom:var(--hud-bottom)}
+ .world:not([data-tv-room]) .actions button{
+  flex:none;min-width:54px;min-height:39px;padding:7px 9px;font-size:12px;border-radius:12px
+ }
+ .world:not([data-tv-room]) .district{padding:6px 10px;border-radius:12px}
+ .world:not([data-tv-room]) .district strong{font-size:15px}
+ .world:not([data-tv-room]) .district small{font-size:8px;letter-spacing:1px}
+ .world:not([data-tv-room]) .onlineCount{font-size:10px;margin-top:1px}
+ .world:not([data-tv-room]) .atlasBtn{padding:4px;font-size:11px}
+ .world:not([data-tv-room]) .atlasBtn svg{width:54px}
+ .world button.ridesOpen{
+  bottom:var(--hud-bottom);min-height:36px;padding:6px 13px;
+  font-size:12px;border-radius:12px;white-space:nowrap;box-shadow:0 2px #a85e27
+ }
+ .world :is(.foodMenu,.snackBar,.stallHint,.arenaPanel){
+  width:min(270px,var(--hud-space));padding:6px;border-radius:13px;
+  font-size:11px;box-shadow:0 3px 10px #10232733
+ }
+ .world :is(.foodMenu,.stallHint){bottom:calc(var(--hud-bottom) + 44px)}
+ .world .foodMenu:has(.foodItems button:nth-child(3)){width:min(294px,var(--hud-space))}
+ .world .foodHead{margin:0 2px 4px}
+ .world :is(.foodHead,.snackBar,.arenaTitle) b{font:700 14px Georgia}
+ .world .foodHead small{font-size:8px;letter-spacing:.6px}
+ .world .foodItems{gap:4px}
+ .world .foodItems button{
+  min-height:36px;padding:4px 3px;border-top-width:3px;border-radius:9px;
+  font:700 11.5px/1.12 system-ui
+ }
+ .world .foodItems em{display:none}
+ .world :is(.snackBar,.rideBar,.arenaPanel){bottom:var(--hud-bottom)}
+ .world .rideBar{padding:6px 8px;width:min(290px,85cqw);font-size:11px}
+ .world :is(.snackBar,.rideBar) button{flex:none;min-height:36px;font-size:12px;padding:5px 12px}
+ .world.orbit .arenaPanel{width:min(270px,90cqw)}
+ .world .arenaTitle{gap:4px;text-align:left}
+ .world .arenaTitle small{font-size:9px;text-align:right;letter-spacing:0}
+ .world .arenaPanel .versus{margin:4px 0;max-height:clamp(22px,13cqh,70px);overflow:auto;touch-action:pan-y}
+ .world .arenaPanel .versus div{padding:3px 4px;font:600 11px/14px system-ui}
+ .world .arenaPanel .matchButtons{gap:5px}
+ .world .arenaPanel .matchButtons button{padding:5px 7px;min-height:36px;font-size:12px;border-radius:9px}
+}
+@container game (max-width:510px){
+ .world:not([data-tv-room]){--hud-space:calc(100cqw - 24px);--hud-bottom:calc(max(26px,env(safe-area-inset-bottom)) + 120px)}
+ .world:not([data-tv-room]) .actions,.world.orbit .arenaPanel{bottom:max(12px,env(safe-area-inset-bottom))}
+}
