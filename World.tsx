@@ -1,3 +1,4 @@
+import {ghostDance} from './ghostDance.js'
 import {haunt} from './haveli.js'
 import {checkpoint,restored} from './reload.js'
 import WorldHud from './WorldHud'
@@ -58,6 +59,7 @@ function explore(canvas,stick,report,paused,profile,update,run,jump,orbit,audio,
  let fairPeers=0
  const tv=television(scene,display)
  const pawn=pawnShop(scene)
+ const dance=ghostDance(scene)
  const show=ropeShow(scene,walls,audio.dholak)
  const streetLife=neighbourhood(scene)
  const right=new T.Vector3()
@@ -180,7 +182,7 @@ function explore(canvas,stick,report,paused,profile,update,run,jump,orbit,audio,
   const dt=Math.min(.075,(now-last)/1000);last=now
   if(paused.current){
    audio.gait?.(null)
-   tv.pause()
+   tv.pause();audio.dance(false)
    audio.street(null)
    if(!suspended){perform(now,pos,false);reset();suspended=true}
    return
@@ -282,6 +284,7 @@ function explore(canvas,stick,report,paused,profile,update,run,jump,orbit,audio,
   }
   tv.draw(now,pos,camera,quiet.current)
   pawn.animate(now,pos)
+  dance(audio.dance(haunted.inside&&!document.hidden))
   if(now>=next){next=now+100;report({room,shop,tyreAction:tyre.status(),tx:tyre.position.x,tz:tyre.position.z,magic,x:pos.x,z:pos.z,yaw,food,nav:guide.update(pos.x,pos.z,now)})}
   const time=riders.clock(now);animate(time);show(time,pos);const sounds=streetLife(time,pos);audio.volume(festival.draw(time,pos,magic,fairPeers+Number(inFair(pos)))*(magic ? .17 : 1))
   if(riders.seated){
@@ -309,7 +312,7 @@ function explore(canvas,stick,report,paused,profile,update,run,jump,orbit,audio,
    if(active){
     tyre.drop()
     audio.gait?.(null)
-    tv.pause()
+    tv.pause();audio.dance(false)
     gl.setAnimationLoop(null)
     audio.street(null);perform(last,pos,false);reset();suspended=true
     // Release the hidden framebuffer while keeping meshes for the return trip.
@@ -325,7 +328,7 @@ function explore(canvas,stick,report,paused,profile,update,run,jump,orbit,audio,
   },
   eat(){if(meal?.phase==='hold'){meal=advanceFood(meal,performance.now(),true);reset();player.rotation.y=Math.PI;height=velocity=0;next=0}},
   dispose(){
-  stopSaving();tv.dispose();pawn.dispose();audio.street(null);festival.dispose();net.close();crowd.dispose();gl.setAnimationLoop(null)
+  audio.dance(false);stopSaving();tv.dispose();pawn.dispose();audio.street(null);festival.dispose();net.close();crowd.dispose();gl.setAnimationLoop(null)
   document.removeEventListener('visibilitychange',reset)
   observer.disconnect();window.removeEventListener('resize',reset);window.removeEventListener('keydown',down)
   window.removeEventListener('keyup',up);window.removeEventListener('blur',reset)
@@ -397,7 +400,7 @@ function Town({profile,audio}){
  },[!!joined,open,channels,pawnModal.open])
  const riding=state.fair?.seats.some(p=>p.id===state.id)
  const fair=state.fair&&(riding||inFair({x,z}))
- const score=joined?joined.game:room||magic?null:fair?'fair':'town'
+ const score=joined?joined.game:room||magic||haunt(x,z).inside?null:fair?'fair':'town'
  useEffect(()=>{
   if(!score||score==='fight')return
   const walking=score==='town'||score==='fair'

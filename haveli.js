@@ -141,7 +141,7 @@ export function haveli({town:world,put,wall:collider,bricks:masonry}){
  box(wood,-38.54,1.21,4.29,.16,.085,.35)
  // Interior hallway, side passages, broken boards and a moonlit end window.
  for(const s of [-1,1]){
-  solid(-47,s*2.35,.31,3.12)
+  solid(-47,s*3.1,.31,1.62)
   for(let i=0;i<4;i++)plank(wood,-48.85,.08,s*(1.7+i*.67),1.1,.09,.24,0,i*.41)
   for(let i=0;i<6;i++)plank(wood,-46.5,3.38,s*(i+.5),6.1,.32,.16)
  }

@@ -1,6 +1,9 @@
+import {ghostMusic} from './ghostMusic.js'
+import {duration} from './ghostDance.js'
 import {streetSounds} from "./streetSounds.js"
 // Unlock playback from Enter World. Web Audio gain also works on mobile Safari.
 export function ambience(){
+ const ghosts=ghostMusic(duration)
  let street
  let ctx,source,gain,loading=false,level=0,closed=false,muted=localStorage.melaMuted==='1'
  let voice=null,line=null,track=null,pending=false
@@ -30,7 +33,7 @@ export function ambience(){
   if(line){preload();play()}
  }
  function apply(){
-  if(document.hidden||muted){street?.clear();for(const sample of active)sample.stop()}
+  if(document.hidden||muted){ghosts.stop();street?.clear();for(const sample of active)sample.stop()}
   if(document.hidden||muted)stopVoice()
   else if(line)play()
   if(!gain)return
@@ -89,8 +92,8 @@ export function ambience(){
   sample.start(0,0,.55)
  }
  unlock()
- return {muted,speak,dholak,street(items,pos,right){if(!items)street?.clear();else if(!muted&&!document.hidden)street?.frame(items,pos,right)},volume(v){if(Math.abs(level-v)>.002||(!v&&level)){level=v;apply()}},
+ return {dance:inside=>ghosts.frame(inside,ctx,muted||document.hidden),muted,speak,dholak,street(items,pos,right){if(!items)street?.clear();else if(!muted&&!document.hidden)street?.frame(items,pos,right)},volume(v){if(Math.abs(level-v)>.002||(!v&&level)){level=v;apply()}},
   toggle(){muted=!muted;localStorage.melaMuted=muted?'1':'0';if(muted)apply();else {unlock();preload();play()}return muted},
-  close(){closed=true;street?.clear();stopVoice();document.removeEventListener('visibilitychange',apply);document.removeEventListener('pointerdown',unlock);source?.stop();ctx?.close()}
+  close(){ghosts.close();closed=true;street?.clear();stopVoice();document.removeEventListener('visibilitychange',apply);document.removeEventListener('pointerdown',unlock);source?.stop();ctx?.close()}
  }
 }
