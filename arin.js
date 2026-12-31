@@ -17,7 +17,23 @@ function fabric(id){
 }
 
 // World faces -Z. Street fighters face +Z and have separate elbow/knee pivots.
+// Preserve independent geometry for joint translations and per-player disposal.
+const templates=new Map()
 function buildPiece(id,name,x,y,world=true,half=0){
+ const key=[id,name,x,y,world,half].join(':')
+ let template=templates.get(key)
+ if(!template){
+  template=pieceGeometry(id,name,x,y,world,half)
+  if(templates.size>=72)templates.delete(templates.keys().next().value)
+  templates.set(key,template)
+ }
+ const g=template.clone()
+ g.userData={...template.userData}
+ const mesh=new T.Mesh(g,new T.MeshStandardMaterial({roughness:1,vertexColors:true,map:g.attributes.uv?fabric(id):null}))
+ mesh.castShadow=true
+ return mesh
+}
+function pieceGeometry(id,name,x,y,world,half){
  const parts=meshes[id]??=cartoon(id)
  const uv=[],fallback=[],xyz=[],colors=[],index=[],tone=new T.Color()
  for(const [hex,vertices,faces,coords,baked] of parts[name]){
@@ -72,9 +88,7 @@ function buildPiece(id,name,x,y,world=true,half=0){
   g.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
   g.userData.fallback=fallback
  }
- const mesh=new T.Mesh(g,new T.MeshStandardMaterial({roughness:1,vertexColors:true,map:uv.length?fabric(id):null}))
- mesh.castShadow=true
- return mesh
+ return g
 }
 // Keep sport-specific hand targets and pedal motion independent of the outfit.
 export function sportBody(player,seat,withLegs=false){

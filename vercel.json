@@ -15,5 +15,34 @@
       "destination": "https://www.nostalgiagame.online/:path*",
       "permanent": true
     }
+  ],
+  "headers": [
+    {
+      "source": "/assets/:file*",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=3600, stale-while-revalidate=86400"
+        }
+      ]
+    },
+    {
+      "source": "/unprocessed/:file*",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=3600, stale-while-revalidate=86400"
+        }
+      ]
+    },
+    {
+      "source": "/hush-:mode.wav",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=86400"
+        }
+      ]
+    }
   ]
 }

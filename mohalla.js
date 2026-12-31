@@ -31,7 +31,22 @@ export const places=[
  ['Pawn Shop','Purani Gali antiques',25,-8,30,-8],
  ['Bhoot Bangla','Patang wali gali',66,-38,58,-38]
 ]
+// Only retain the two fixed maps. Start loading before the town geometry is built.
+const townMaps=new Map()
+function townTexture(name){
+ if(!globalThis.document?.createElementNS)return null
+ if(!townMaps.has(name)){
+  const map=new T.TextureLoader().load('/assets/mohalla-'+name+'.webp',undefined,undefined,()=>townMaps.delete(name))
+  map.colorSpace=T.SRGBColorSpace
+  map.wrapS=map.wrapT=T.RepeatWrapping
+  map.anisotropy=4
+  townMaps.set(name,map)
+ }
+ return townMaps.get(name)
+}
 export function buildTown(textured=true){
+ const dust=textured?townTexture('dust'):null
+ const brickMap=textured?townTexture('brick'):null
  const town=new T.Group(),walls=[],batches=new Map()
  let seed=486
  const rand=()=>((seed=seed*16807%2147483647)/2147483647)
@@ -390,23 +405,12 @@ export function buildTown(textured=true){
  for(const [name,,x,z] of places.slice(0,9))signs.push([name,x,name==='Patang'?6.5:name==='Mela'?5.2:3.6,name==='Mela'?-22.5:z+7,5.6])
  if(textured){
   if(washes.length)paintLanes()
-  const dust=!globalThis.document?.createElementNS?null:new T.TextureLoader().load('/assets/mohalla-dust.webp')
-  if(dust){
-   dust.colorSpace=T.SRGBColorSpace
-   dust.wrapS=dust.wrapT=T.RepeatWrapping
-   dust.anisotropy=4
-  }
   const ground=new T.Mesh(mergeGeometries(surfaces),new T.MeshStandardMaterial({map:dust,vertexColors:true,roughness:1}))
   ground.name='Dusty lanes'
   ground.receiveShadow=true
   town.add(ground)
   surfaces.forEach(g=>g.dispose())
-  const map=!globalThis.document?.createElementNS?null:new T.TextureLoader().load('/assets/mohalla-brick.webp')
-  if(map){
-   map.colorSpace=T.SRGBColorSpace
-   map.wrapS=map.wrapT=T.RepeatWrapping
-   map.anisotropy=4
-  }
+  const map=brickMap
   const homes=new T.Mesh(mergeGeometries(masonry),new T.MeshStandardMaterial({map,vertexColors:true,roughness:1}))
   homes.name='Old brick homes'
   homes.castShadow=homes.receiveShadow=true

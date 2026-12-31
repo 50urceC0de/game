@@ -325,7 +325,7 @@ function controller(canvas:HTMLCanvasElement,picker:HTMLInputElement,view:HTMLCa
     b={key:'shade',x:0,y:0,w,h}
    }
    e.stopImmediatePropagation();e.preventDefault()
-   view.setPointerCapture(id)
+   try{view.setPointerCapture(id)}catch{return}
    if(b.key==='stick'&&Array.from(pointers.values()).some(s=>s.key==='stick'))b={...b,key:'unused'}
    pointers.set(id,b)
    if(b.key==='stick')steer(b,x,y)
@@ -355,14 +355,13 @@ function controller(canvas:HTMLCanvasElement,picker:HTMLInputElement,view:HTMLCa
  for(const event of ['pointerdown','pointermove','pointerup','pointercancel','lostpointercapture'] as const)view.addEventListener(event,pointer,opts)
  window.addEventListener('keydown',e=>{if(e.key==='Escape'||e.code==='KeyM'){desk=false;request()}},opts)
  window.addEventListener('blur',reset,opts)
- window.addEventListener('resize',reset,opts)
  document.addEventListener('visibilitychange',reset,opts)
  const observer=new ResizeObserver(request);observer.observe(canvas)
  return {
   update(next){
    if(next.state.arena?.game!==p?.state.arena?.game)page=0
    if(!next.fair||next.riding||next.open)desk=false
-   if(p&&(next.open!==p.open||next.channels!==p.channels||next.pawnOpen!==p.pawnOpen||next.watch!==p.watch||next.riding!==p.riding||next.room?.seated!==p.room?.seated))reset()
+   if(p&&(next.open!==p.open||next.channels!==p.channels||next.pawnOpen!==p.pawnOpen||next.watch!==p.watch||!!next.riding!==!!p.riding||!!next.room?.seated!==!!p.room?.seated))reset()
    p=next;request()
   },
   dispose(){abort.abort();observer.disconnect();cancelAnimationFrame(frame);reset()}

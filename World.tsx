@@ -36,10 +36,11 @@ import {avatar,residents,looks,nameplates} from './residents'
 import {connectWorld} from './worldNet'
 
 function explore(canvas,stick,report,paused,profile,update,run,jump,orbit,audio,voice,display,quiet,openChannels,openPawn){
- const context=canvas.getContext('webgl2',{antialias:true})
- const gl=context?new T.WebGLRenderer({canvas,context,antialias:true}):software(canvas)
+ const mobile=matchMedia('(pointer:coarse)').matches
+ const context=canvas.getContext('webgl2',{antialias:!mobile})
+ const gl=context?new T.WebGLRenderer({canvas,context,antialias:!mobile}):software(canvas)
  if(context){
- gl.setPixelRatio(pixelRatio(1.5))
+ gl.setPixelRatio(pixelRatio(mobile?1.25:1.5))
  gl.shadowMap.enabled=true
  gl.shadowMap.type=T.PCFShadowMap
  }
@@ -117,9 +118,11 @@ function explore(canvas,stick,report,paused,profile,update,run,jump,orbit,audio,
   if(!wasSeated&&riders.seated){guide.select(-1);reset();height=velocity=0}
   update(state)
  },voice,previous)
+ let lastWidth=0,lastHeight=0
  function resize(){
   const w=canvas.clientWidth,h=canvas.clientHeight
-  if(!w||!h)return
+  if(!w||!h||(lastWidth===w&&lastHeight===h))return
+  lastWidth=w;lastHeight=h
   camera.aspect=w/h;camera.updateProjectionMatrix();gl.setSize(w,h,false)
  }
  resize()
@@ -142,7 +145,7 @@ function explore(canvas,stick,report,paused,profile,update,run,jump,orbit,audio,
   if(canvas.clientWidth&&canvas.clientHeight)resize()
  })
  observer.observe(canvas)
- window.addEventListener('resize',reset);window.addEventListener('keydown',down)
+ window.addEventListener('keydown',down)
  window.addEventListener('keyup',up);window.addEventListener('blur',reset)
  let tap=null
  canvas.onpointerdown=e=>{
@@ -330,7 +333,7 @@ function explore(canvas,stick,report,paused,profile,update,run,jump,orbit,audio,
   dispose(){
   audio.dance(false);stopSaving();tv.dispose();pawn.dispose();audio.street(null);festival.dispose();net.close();crowd.dispose();gl.setAnimationLoop(null)
   document.removeEventListener('visibilitychange',reset)
-  observer.disconnect();window.removeEventListener('resize',reset);window.removeEventListener('keydown',down)
+  observer.disconnect();window.removeEventListener('keydown',down)
   window.removeEventListener('keyup',up);window.removeEventListener('blur',reset)
   scene.traverse((m:any)=>{m.geometry?.dispose();m.material?.map?.dispose();m.material?.dispose();if(m.isInstancedMesh)m.dispose()})
   sun.shadow.dispose();gl.dispose()
@@ -412,7 +415,7 @@ function Town({profile,audio}){
  return <>
  {joined&&<WorldMatch key={joined.game+joined.start} a={joined} retry={state.retry||state.arenaError} act={cmd=>world.current?.act(cmd)}/>}
  <div data-tv-room={room?true:undefined} hidden={!!joined} style={joined?{display:'none'}:undefined} className={room?.seated||watch||riding||(food&&food.phase!=='hold')?"world orbit":"world"}>
- <canvas ref={view} aria-label="Apna Mohalla 3D world"/>
+ <canvas ref={view} style={{touchAction:"none",WebkitTouchCallout:"none"}} aria-label="Apna Mohalla 3D world"/>
  <canvas ref={display} width="400" height="300" className="tvDisplay" hidden aria-label="TV programme"/>
 
  {!joined&&<WorldHud {...{view,world,area,room,shop,openPawn,pawnOpen:pawnModal.open,x,z,yaw,nav,magic,food,tyreAction,tx,tz,state,voice,mic,muted,failed,open,toggle,channels,setChannels,focus,watch,stick,run,jump,riding,fair}}
