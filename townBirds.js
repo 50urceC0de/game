@@ -69,7 +69,7 @@ export function townBirds(town){
   }
   for(let i=0;i<2;i++){
    const a=t*.21+i*3
-   place(-39+i*10+1.1*sin(a),.06,33+1.1*cos(a),a+Math.PI/2)
+   place(-32+i*5+1.1*sin(a),.06,37+1.1*cos(a),a+Math.PI/2)
    peacock(t+i*5)
   }
   mesh.count=count;mesh.instanceMatrix.needsUpdate=true;first=false

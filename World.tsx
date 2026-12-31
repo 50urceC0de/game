@@ -1,3 +1,4 @@
+import {haunt} from './haveli.js'
 import {checkpoint,restored} from './reload.js'
 import WorldHud from './WorldHud'
 import './arena.css'
@@ -169,7 +170,7 @@ function explore(canvas,stick,report,paused,profile,update,run,jump,orbit,audio,
   if(tv.seated)return
   const [dx,dy]=touchDelta(canvas,e.clientX-drag.clientX,e.clientY-drag.clientY)
   yaw-=dx*.007
-  const inShop=!!pawn.status(pos)
+  const inShop=!!pawn.status(pos)||haunt(pos.x,pos.z).night>.1
   pitch=T.MathUtils.clamp(pitch+dy*.005,inShop?-.32:.12,inShop?.75:1.25);drag=e
  }
  canvas.onlostpointercapture=e=>{if(drag?.pointerId===e.pointerId)tap=drag=null}
@@ -220,6 +221,7 @@ function explore(canvas,stick,report,paused,profile,update,run,jump,orbit,audio,
   net.move(pos.x,pos.z,player.rotation.y,height,food)
   const room=tv.status(pos)
   const shop=pawn.status(pos)
+  const haunted=haunt(pos.x,pos.z)
   const magic=perform(now,pos,!riders.seated&&!orbit.current&&!meal&&!document.hidden)
   target.copy(pos);target.y+=1.38
   dir.set(Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),Math.cos(yaw)*Math.cos(pitch))
@@ -232,6 +234,7 @@ function explore(canvas,stick,report,paused,profile,update,run,jump,orbit,audio,
    const d=Math.hypot(m.position.x-pos.x,m.position.z-pos.z)
    m.visible=d<42 && (m.position.y<3 || d>4)
   }
+  if(haunted.night>.9)markers.forEach(m=>m.visible=false)
   if(magic){
    // Leave movement and camera rotation available while watching.
    if(pos.z>stage[1]&&Math.abs(Math.sin(yaw))<.6&&Math.cos(yaw)>0){
@@ -269,12 +272,12 @@ function explore(canvas,stick,report,paused,profile,update,run,jump,orbit,audio,
     else camera.lookAt(pos.x-dir.x,1.46-dir.y,pos.z-dir.z)
     player.visible=false
    }
-  }else if(shop){
+  }else if(shop||haunted.inside){
    markers.forEach(m=>m.visible=false)
    camera.position.set(pos.x,1.5,pos.z)
    camera.lookAt(pos.x-dir.x,1.5-dir.y,pos.z-dir.z)
    player.visible=false
-  }else if(pitch<.12){
+  }else if(pitch<.12&&haunted.night<=.1){
    pitch=.12
   }
   tv.draw(now,pos,camera,quiet.current)
@@ -287,7 +290,7 @@ function explore(canvas,stick,report,paused,profile,update,run,jump,orbit,audio,
    riders.view(camera,dir)
   }
   audio.street(sounds,pos,right.set(1,0,0).applyQuaternion(camera.quaternion))
-  if(!tv.seated&&!shop)tags.mark(player,profile.name,player)
+  if(!tv.seated&&!shop&&!haunted.inside)tags.mark(player,profile.name,player)
   riders.names(tags.mark)
   tags.draw(camera)
   gl.render(scene,camera)
@@ -402,7 +405,7 @@ function Town({profile,audio}){
   if(walking)audio.gait=close.gait
   return ()=>{audio.gait=null;close()}
  },[score])
- const area=places.slice(0,9).find(p=>Math.abs(x-p[2])<14&&Math.abs(z-p[3])<14)
+ const area=haunt(x,z).night>.93?places.find(p=>p[0]==='Bhoot Bangla'):places.slice(0,9).find(p=>Math.abs(x-p[2])<14&&Math.abs(z-p[3])<14)
  return <>
  {joined&&<WorldMatch key={joined.game+joined.start} a={joined} retry={state.retry||state.arenaError} act={cmd=>world.current?.act(cmd)}/>}
  <div data-tv-room={room?true:undefined} hidden={!!joined} style={joined?{display:'none'}:undefined} className={room?.seated||watch||riding||(food&&food.phase!=='hold')?"world orbit":"world"}>

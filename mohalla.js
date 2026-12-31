@@ -1,3 +1,4 @@
+import {haveli} from './haveli.js'
 import {patang} from './patang.js'
 import {benchDetails,fountain} from './chowkFinish.js'
 import {fairMaterial,thela} from './fairFinish.js'
@@ -26,7 +27,8 @@ export const places=[
  ['Bagh','Neighbourhood park',-34,34,-34,44],
  ['Jaadu Show','Mela east road',...stage,17,-30],
  ['TV wala ghar','Purani Gali',25,8,25,13],
- ['Pawn Shop','Purani Gali antiques',25,-8,30,-8]
+ ['Pawn Shop','Purani Gali antiques',25,-8,30,-8],
+ ['Bhoot Bangla','Bagh ke peeche',-46,32,-38,32]
 ]
 export function buildTown(textured=true){
  const town=new T.Group(),walls=[],batches=new Map()
@@ -211,7 +213,7 @@ export function buildTown(textured=true){
  for(let i=-48;i<=48;i+=8)for(const s of [-1,1]){
   house(i,s*55,7.8,8,4+Math.floor(rand()*3)*3,plaster[Math.floor(rand()*6)])
   house(s*55,i,8,7.8,4+Math.floor(rand()*3)*3,plaster[Math.floor(rand()*6)])
-  if(i%16===0){if((s<0&&i!==0)||i>0)tree(i,s*49);tree(s*49,i)}
+  if(i%16===0){if((s<0&&i!==0)||i>0)tree(i,s*49);tree(s*49,s<0&&i===32?20:i)}
   rand() // preserve the town layout seed
  }
  town.add(mountains())
@@ -369,8 +371,9 @@ export function buildTown(textured=true){
   ball(cream,7+x*1.6,3.92,-39+z*1.6,.5,.5,.5)
  }
  inFair=false
+ const hauntFrame=haveli({town,put,wall,bricks})
  soil(0xa9bc6f,-34,.033,34,27,.04,27)
- for(const x of [-44,-38,-30,-24])for(const z of [25,39]){tree(x,z);bench(x,z+2)}
+ for(const x of [-44,-38,-30,-24])for(const z of [25,39]){if(x===-44||x===-38){tree(x===-44?-40.5:-36,z===39?38.43:24);continue}tree(x,z);bench(x,z+2)}
  for(const [name,,x,z] of places.slice(0,9))signs.push([name,x,name==='Patang'?6.5:name==='Mela'?5.2:3.6,name==='Mela'?-22.5:z+7,5.6])
  if(textured){
   if(washes.length)paintLanes()
@@ -409,7 +412,7 @@ export function buildTown(textured=true){
   mesh.castShadow=mesh.receiveShadow=true;parent.add(mesh)
  }
  const birds=townBirds(town)
- return {town,walls,signs,...fair,animate(t){fair.animate(t);birds(t);flow(t)}}
+ return {town,walls,signs,...fair,animate(t){hauntFrame(t);fair.animate(t);birds(t);flow(t)}}
 }
 export function canStep(walls,x,z,y){
  if(Math.max(Math.abs(x),Math.abs(z))>50||Math.abs(floorAt(x,z)-y)>.46)return false

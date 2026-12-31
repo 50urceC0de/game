@@ -1,3 +1,4 @@
+import {haunt} from './haveli.js'
 import {cloudNoise} from "./horizon.js"
 import {stage} from './magic.js'
 import * as T from 'three'
@@ -32,12 +33,14 @@ const bulbs=[0xffdb76,0xff807a,0x92fff3,0xfff2ab,0xf7a1ff]
 export function evening(scene,sun,sky,webgl){
  const group=new T.Group()
  scene.add(group)
+ const midnight=new T.Color(0x101c2a),silver=new T.Color(0x86b3de),baseDensity=scene.fog.density
+ const floorLight=sky.groundColor.clone(),moonFloor=new T.Color(0x516989)
  const daylight=scene.background.clone(),fog=scene.fog.color.clone(),hemi=sky.color.clone()
  const violet=new T.Color(0x514371),rose=new T.Color(0xc16c82),blue=new T.Color(0xaca5ff)
  const gradient=webgl?new T.Mesh(new T.SphereGeometry(165,32,16),new T.ShaderMaterial({
-  side:T.BackSide,depthWrite:false,uniforms:{mixDusk:{value:0},clouds:{value:cloudNoise()},drift:{value:0}},
+  side:T.BackSide,depthWrite:false,uniforms:{night:{value:0},mixDusk:{value:0},clouds:{value:cloudNoise()},drift:{value:0}},
   vertexShader:'varying vec3 dir;void main(){dir=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-  fragmentShader:`varying vec3 dir;uniform float mixDusk; uniform sampler2D clouds; uniform float drift;
+  fragmentShader:`varying vec3 dir;uniform float night;uniform float mixDusk; uniform sampler2D clouds; uniform float drift;
   void main(){
     vec3 d=normalize(dir);
     vec3 sky=mix(vec3(1.,.30,.11),vec3(.23,.072,.27),smoothstep(.0,.28,d.y));
@@ -53,6 +56,9 @@ export function evening(scene,sun,sky,webgl){
     float cover=smoothstep(.47,.69,n)*smoothstep(.08,.29,d.y);
     vec3 cloud=mix(vec3(1.,.96,.88),vec3(.85,.32,.26),mixDusk);
     gl_FragColor=vec4(mix(mix(day,sky,mixDusk),cloud,cover*(.89-.5*mixDusk)),1.);
+    float moon=distance(d,normalize(vec3(-1.,.48,-.42)));
+    vec3 dark=vec3(.006,.013,.026)*(.35+n)+vec3(.53,.7,.91)*(.1*exp(-moon*9.)+1.-smoothstep(.049,.052,moon))*(1.-cover*.55);
+    gl_FragColor.rgb=mix(gl_FragColor.rgb,dark,night);
     #include <colorspace_fragment>
   }`
  })):null
@@ -110,6 +116,17 @@ export function evening(scene,sun,sky,webgl){
   scene.fog.color.copy(fog).lerp(rose,dusk)
   sky.color.copy(hemi).lerp(blue,dusk);sky.intensity=1.64-dusk*.73
   sun.intensity=2.1-1.52*dusk
+  const {night,depth}=haunt(pos.x,pos.z)
+  if(gradient)gradient.material.uniforms.night.value=night
+  scene.fog.density=baseDensity+night*.025+depth*.08
+  sky.groundColor.copy(floorLight).lerp(moonFloor,night)
+  if(night){
+   scene.background.lerp(midnight,night)
+   scene.fog.color.lerp(midnight,night)
+   sky.color.lerp(silver,night)
+   sky.intensity*=1-night*(.81+depth*.092)
+   sun.intensity*=1-night*.91
+  }
   lamps.forEach(l=>l.intensity=27*dusk)
   if(gradient){gradient.position.copy(pos);gradient.material.uniforms.mixDusk.value=dusk;gradient.material.uniforms.drift.value=(t*.00045)%10}
   group.visible=Math.hypot(pos.x,pos.z+34)<47
