@@ -43,7 +43,8 @@ test('two clients exchange an offer and answer, drop on movement and stop tracks
  }}})
  stub('Audio',class{pause(){}})
  stub('RTCPeerConnection',class{
-  constructor(){this.iceGatheringState='complete';pcs.push(this)}
+  constructor(){this.iceGatheringState='gathering';this.added=[];pcs.push(this)}
+  async addIceCandidate(c){this.added.push(c)}
   addTrack(track){this.track=track}
   createOffer(){return {type:'offer',sdp}}
   createAnswer(){return {type:'answer',sdp}}
@@ -64,6 +65,14 @@ test('two clients exchange an offer and answer, drop on movement and stop tracks
  for(let i=0;i<12;i++)await poll(i%2)
  assert.equal(pcs.length,2)
  assert.deepEqual(pcs.map(pc=>pc.remote.type).sort(),['answer','offer'])
+ // STUN may still be gathering after the initial descriptions arrive.
+ const candidate='candidate:1 1 udp 2122260223 192.0.2.1 45678 typ host'
+ for(const pc of pcs){
+  pc.localDescription={...pc.localDescription,sdp:sdp+'a='+candidate+'\r\n'}
+  pc.onicecandidate()
+ }
+ for(let i=0;i<8;i++)await poll(i%2)
+ for(const pc of pcs)assert.deepEqual(pc.added,[{candidate,sdpMLineIndex:0}])
  players[0].x=10
  clients[0].move(players[0])
  assert.ok(pcs.find(pc=>pc.track===tracks[0]).closed)

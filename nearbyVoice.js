@@ -7,12 +7,12 @@ export function nearbyVoice(report){
  function status(message){
   const count=[...links.values()].filter(l=>l.pc.connectionState==='connected').length
   const text=message||(pending?'Allow mic…':stream?'Mic ON · '+count:'Mic off')
-  if(previous!==text){previous=text;report({text,on:!!stream})}
+  if(previous!==text){previous=text;report({text,on:!!stream,count})}
  }
  function drop(l){
   if(links.get(l.peer.id)!==l)return
   links.delete(l.peer.id)
-  l.pc.onconnectionstatechange=l.pc.ontrack=l.pc.onicegatheringstatechange=null
+  l.pc.onicecandidate=l.pc.onconnectionstatechange=l.pc.ontrack=l.pc.onicegatheringstatechange=null
   l.pc.close()
   l.audio.pause();l.audio.srcObject=null
   status()
@@ -38,7 +38,7 @@ export function nearbyVoice(report){
    last=performance.now()
    timer=setInterval(()=>{if(performance.now()-last>2500)stop('Reconnect mic')},250)
    status()
-  }catch{if(token===attempt)stop('Mic blocked')}
+  }catch(e){if(token===attempt)stop(e.name==='NotAllowedError'?'Allow mic in browser':e.name==='NotFoundError'?'No microphone':'Retry mic')}
  }
  function create(peer,call){
   const pc=new RTCPeerConnection({iceServers:ice}),audio=new Audio()
@@ -47,7 +47,9 @@ export function nearbyVoice(report){
   pc.ontrack=e=>{
    if(links.get(peer.id)!==l||e.track.kind!=='audio')return
    audio.srcObject=new MediaStream([e.track])
-   audio.play().catch(()=>{if(links.get(peer.id)===l)stop('Retry mic')})
+   audio.autoplay=true
+   audio.setAttribute('playsinline','')
+   audio.play().catch(()=>{if(links.get(peer.id)===l)stop('Tap mic to retry')})
   }
   pc.onconnectionstatechange=()=>{
    if(['failed','disconnected','closed'].includes(pc.connectionState)){drop(l);return}
@@ -57,19 +59,37 @@ export function nearbyVoice(report){
   pc.addTrack(stream.getAudioTracks()[0],stream)
   return l
  }
+ // Polls carry evolving SDP snapshots. Apply only new candidates after
+ // the first description, even if a poll arrived during setRemoteDescription.
+ function updateCandidates(l,m){
+  if(!m||m.call!==l.call||!l.ready||m.sdp===l.received)return
+  l.received=m.sdp
+  for(const candidate of m.sdp.match(/^a=candidate:.*$/gm)||[]){
+   if(l.seen.has(candidate))continue
+   l.seen.add(candidate)
+   l.pc.addIceCandidate({candidate:candidate.slice(2),sdpMLineIndex:0}).catch(()=>{
+    l.seen.delete(candidate)
+    l.received=null
+   })
+  }
+ }
  async function negotiate(l,remote){
   const {pc,peer}=l
   try{
    if(remote){
     await pc.setRemoteDescription({type:remote.type,sdp:remote.sdp})
+    l.seen=new Set(remote.sdp.match(/^a=candidate:.*$/gm)||[])
+    l.received=remote.sdp
+    l.ready=true
     if(remote.type==='answer')return
    }
    await pc.setLocalDescription(remote?await pc.createAnswer():await pc.createOffer())
    const publish=()=>{
-    if(pc.iceGatheringState!=='complete'||pc.connectionState==='connected')return
+    if(pc.connectionState==='connected'||links.get(peer.id)!==l||!pc.localDescription)return
     const {type,sdp}=pc.localDescription
     l.signal={to:peer.id,target:peer.voice.id,call:l.call,type,sdp}
    }
+   pc.onicecandidate=publish
    pc.onicegatheringstatechange=publish
    publish()
   }catch{drop(l)}
@@ -96,6 +116,7 @@ export function nearbyVoice(report){
   for(const p of peers){
    let l=links.get(p.id)
    const m=p.voice.signal
+   if(l&&m?.type===(me<p.id?'answer':'offer'))updateCandidates(l,m)
    if(me<p.id){
     if(!l)negotiate(create(p,crypto.randomUUID()))
     else if(m?.type==='answer'&&m.call===l.call&&!l.answered){

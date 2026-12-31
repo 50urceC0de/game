@@ -263,6 +263,12 @@ function controller(canvas:HTMLCanvasElement,picker:HTMLInputElement,view:HTMLCa
   if(p.failed){text('3D unavailable. Enable WebGL 2 and reload.',w/2,h/2,16);return}
   button('sound',muted?'@mute':'@sound',right-98,11,43,42,p.sound)
   if(!riding)button('mic',mic.on?'@mic':'@off',right-146,11,43,42,()=>voice.toggle(),mic.on,muted||!state.id||state.retry)
+  if(!riding&&mic.on){
+   rect(right-115,14,9,9,5,mic.count?'#0e8253':'#83521b',cream)
+  }else if(!riding&&mic.text&&mic.text!=='Mic off'){
+   rect(right-232,60,158,26,9,ink)
+   text(mic.text,right-153,73,11,cream,148)
+  }
   if(!room?.seated&&!riding){
    button('map',room?'@map':'',right-68,60,68,room?43:79,()=>p.toggle(true))
    if(!room){chart(right-62,63,56);text('Map',right-34,129,11,gold)}
