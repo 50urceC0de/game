@@ -20,7 +20,7 @@ export function lane(distance,outer){
 }
 export const routes=[
  // cow, centre X/Z, half-width/depth, seconds per circuit
- [true,-30,33,4,3.3,44],[true,10,0,1.05,4,36],[true,-37,-47,6,.9,41],
+ [true,-34,33,7,3.3,44],[true,10,0,1.05,4,36],[true,-37,-47,6,.9,41],
  [false,-10,0,1.25,4,16],[false,0,11,7,1.25,19],
  [false,43,-47,4,1,15],[false,-35,45,8,1.5,24],[false,0,-11,7,1.3,20]
 ]

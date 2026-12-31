@@ -1,3 +1,4 @@
+import {inWorld} from './worldBounds.js'
 import {haveli} from './haveli.js'
 import {patang} from './patang.js'
 import {benchDetails,fountain} from './chowkFinish.js'
@@ -28,7 +29,7 @@ export const places=[
  ['Jaadu Show','Mela east road',...stage,17,-30],
  ['TV wala ghar','Purani Gali',25,8,25,13],
  ['Pawn Shop','Purani Gali antiques',25,-8,30,-8],
- ['Bhoot Bangla','Bagh ke peeche',-46,32,-38,32]
+ ['Bhoot Bangla','Patang wali gali',66,-38,58,-38]
 ]
 export function buildTown(textured=true){
  const town=new T.Group(),walls=[],batches=new Map()
@@ -212,8 +213,8 @@ export function buildTown(textured=true){
  }
  for(let i=-48;i<=48;i+=8)for(const s of [-1,1]){
   house(i,s*55,7.8,8,4+Math.floor(rand()*3)*3,plaster[Math.floor(rand()*6)])
-  house(s*55,i,8,7.8,4+Math.floor(rand()*3)*3,plaster[Math.floor(rand()*6)])
-  if(i%16===0){if((s<0&&i!==0)||i>0)tree(i,s*49);tree(s*49,s<0&&i===32?20:i)}
+  house(s===1&&(i===-40||i===-32)?75:s*55,i,8,7.8,4+Math.floor(rand()*3)*3,plaster[Math.floor(rand()*6)])
+  if(i%16===0){if((s<0&&i!==0)||i>0)tree(i,s*49);tree(s*49,i)}
   rand() // preserve the town layout seed
  }
  town.add(mountains())
@@ -371,9 +372,21 @@ export function buildTown(textured=true){
   ball(cream,7+x*1.6,3.92,-39+z*1.6,.5,.5,.5)
  }
  inFair=false
+ // The new lane continues east from the side of the Patang terrace.
+ soil(0x907761,61,-.12,-38,22,.24,20)
+ soil(0xb7a18a,51,.019,-38,18,.028,4)
+ for(const z of [-47.6,-28.4]){
+  bricks(61,1.48,z,20.8,2.96,.48,new T.Color(0xb4ac96))
+  box(0x624638,61,3,z,20.85,.14,.62)
+  wall(61,z,20.8,.48,3)
+ }
+ bricks(70.65,2,-38,.46,4,19.3,new T.Color(0x968274))
+ wall(70.65,-38,.46,19.3,4)
+ tree(60.5,-44.43)
+ tree(60.5,-30)
  const hauntFrame=haveli({town,put,wall,bricks})
  soil(0xa9bc6f,-34,.033,34,27,.04,27)
- for(const x of [-44,-38,-30,-24])for(const z of [25,39]){if(x===-44||x===-38){tree(x===-44?-40.5:-36,z===39?38.43:24);continue}tree(x,z);bench(x,z+2)}
+ for(const x of [-44,-38,-30,-24])for(const z of [25,39]){tree(x,z);bench(x,z+2)}
  for(const [name,,x,z] of places.slice(0,9))signs.push([name,x,name==='Patang'?6.5:name==='Mela'?5.2:3.6,name==='Mela'?-22.5:z+7,5.6])
  if(textured){
   if(washes.length)paintLanes()
@@ -415,7 +428,7 @@ export function buildTown(textured=true){
  return {town,walls,signs,...fair,animate(t){hauntFrame(t);fair.animate(t);birds(t);flow(t)}}
 }
 export function canStep(walls,x,z,y){
- if(Math.max(Math.abs(x),Math.abs(z))>50||Math.abs(floorAt(x,z)-y)>.46)return false
+ if(!inWorld(x,z)||Math.abs(floorAt(x,z)-y)>.46)return false
  if(Math.abs(x-34)<10.3&&z>-44.3&&z<-25.75&&floorAt(x,z)<3.5)return false
  if(Math.abs(x-34)<4.55&&z>19.9&&z<48.1&&Math.abs(z-34)>=1.4)return false
  return !walls.some(b=>Math.abs(x-b.x)<b.w/2+.32&&Math.abs(z-b.z)<b.d/2+.32)

@@ -1,3 +1,4 @@
+import {inWorld} from '../worldBounds.js'
 import {nearby} from '../proximity.js'
 import {ice} from '../fightRoom.js'
 import {modelIds} from '../gear.js'
@@ -66,7 +67,7 @@ export function packet(b){
  if(b.leave===true)return {k,p:{},leaving:true}
  const {name,look,x,z,a,j}=b
  if(typeof name!=='string'||!name.trim()||name.length>18||!modelIds.includes(look)||
-  ![x,z,a,j].every(Number.isFinite)||Math.max(Math.abs(x),Math.abs(z))>50||Math.abs(a)>7||j<0||j>2)throw Error()
+  ![x,z,a,j].every(Number.isFinite)||!inWorld(x,z)||Math.abs(a)>7||j<0||j>2)throw Error()
  const voice=voicePacket(b.voice)
  const food=checkFood(b.food,x,z)
  return {k,p:{name:name.trim(),look,x,z,a,j,...(voice?{voice}:{}),...(food?{food}:{})},leaving:false}

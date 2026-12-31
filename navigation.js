@@ -1,3 +1,4 @@
+import {inWorld,eastLimit} from './worldBounds.js'
 import {floorAt,canStep,places} from './mohalla.js'
 export const distance=([x,z],[a,b])=>Math.hypot(x-a,z-b)
 export function clear(walls,[x,z],[a,b]){
@@ -16,8 +17,9 @@ export function clear(walls,[x,z],[a,b]){
 // Cache a reverse breadth-first tree per active destination. Only the start
 // and the visible shortcuts change while the player walks.
 export function navigatorFor(walls){
- const points=Array.from({length:10201},(_,i)=>[i%101-50,Math.floor(i/101)-50])
- const key=(x,z)=>x+50+(z+50)*101
+ const width=eastLimit+51
+ const points=Array.from({length:width*101},(_,i)=>[i%width-50,Math.floor(i/width)-50])
+ const key=(x,z)=>x+50+(z+50)*width
  const links=[],parent=new Int32Array(points.length)
  let previous=-1
  function build(id){
@@ -29,7 +31,7 @@ export function navigatorFor(walls){
     const [a,b]=points[i]
     links[i]=[]
     for(const [dx,dz] of [[1,0],[-1,0],[0,1],[0,-1]]){
-     if(Math.max(Math.abs(a+dx),Math.abs(b+dz))>50)continue
+     if(!inWorld(a+dx,b+dz))continue
      const j=key(a+dx,b+dz)
      if(clear(walls,points[i],points[j]))links[i].push(j)
     }
@@ -44,7 +46,7 @@ export function navigatorFor(walls){
   let i=-1,best=Infinity
   for(let a=Math.floor(x)-1;a<=Math.ceil(x)+1;a++)for(let b=Math.floor(z)-1;b<=Math.ceil(z)+1;b++){
    const j=key(a,b)
-   if(Math.max(Math.abs(a),Math.abs(b))>50||parent[j]<0)continue
+   if(!inWorld(a,b)||parent[j]<0)continue
    const d=distance(start,points[j])
    if(d<best&&clear(walls,start,points[j])){i=j;best=d}
   }

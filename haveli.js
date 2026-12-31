@@ -1,14 +1,23 @@
 import * as T from 'three'
 
-// The front faces east, toward the park. Fade by player position, never camera distance.
+// Face west down the new Patang lane. Both axes reflect about the same pivot.
+const east=x=>20-x,north=z=>-6-z
 export function haunt(x,z){
+ x=east(x);z=north(z)
  const side=Math.abs(z-32)
  const d=Math.hypot(Math.max(0,x+43),Math.max(0,side-5)*1.85)
- return {night:1-T.MathUtils.smoothstep(d,12,22),inside:x<-43.2&&x>-49.8&&side<6.8,
+ return {night:1-T.MathUtils.smoothstep(d,11,18),inside:x<-43.2&&x>-49.8&&side<6.8,
   depth:(1-T.MathUtils.smoothstep(x,-46,-42))* (1-T.MathUtils.smoothstep(side,6.3,7))}
 }
 
-export function haveli({town,put,wall,bricks}){
+export function haveli({town:world,put,wall:collider,bricks:masonry}){
+ const town=new T.Group()
+ town.position.set(east(0),0,north(0))
+ town.rotation.y=Math.PI
+ world.add(town)
+ // Brick batches and collisions use absolute coordinates.
+ const wall=(x,z,...size)=>collider(east(x),north(z),...size)
+ const bricks=(x,y,z,...args)=>masonry(east(x),y,north(z),...args)
  const wood=0x573328,black=0x16151c,stone=0xa69783,rust=0x55352b
  const piece=(kind,c,x,y,z,w,h,d,...angles)=>put(town,kind,c,x,y,32+z,w,h,d,...angles)
  const box=(...args)=>piece('box',...args),plank=(...args)=>piece('timber',...args)

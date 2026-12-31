@@ -62,7 +62,8 @@ function controller(canvas:HTMLCanvasElement,picker:HTMLInputElement,view:HTMLCa
   else text(title,x+width/2,y+height/2,width>90?13:12,color,width-8)
  }
  function chart(left,top,size){
-  c.save();c.translate(left+size/2,top+size/2);c.scale(size/104,size/104)
+  c.save();c.translate(left+size/2,top+size/2);c.scale(size/132,size/132);c.translate(-10,0)
+  rect(44,-47,26,18,2,'#53435b');rect(61,-45,9,14,1,'#191525',gold)
   places.slice(0,9).forEach(([, ,x,z],i)=>rect(x-14,z-14,28,28,4,palette[i]))
   for(const [x,z,r] of [[0,0,4],[-34,-34,7],[0,34,10],[-6,-41,5],[7,-39,4]])
    rect(x-r,z-r,r*2,r*2,r,'#183b4366')
