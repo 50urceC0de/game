@@ -2,6 +2,8 @@ import {checkpoint,restored} from './reload.js'
 import WorldHud from './WorldHud'
 import './arena.css'
 import {television,seatPose,tappedTV} from './television.js'
+import {pawnShop} from './pawnShop.js'
+import PawnShopModal from './PawnShopModal'
 import {ropeShow} from './ropeShow.js'
 import {chowkTyre} from './chowkTyre.js'
 import {nearbyVoice} from './nearbyVoice.js'
@@ -31,7 +33,7 @@ import {savedLook,saveLook,portraits,characterOrder} from './gear'
 import {avatar,residents,looks,nameplates} from './residents'
 import {connectWorld} from './worldNet'
 
-function explore(canvas,stick,report,paused,profile,update,run,jump,orbit,audio,voice,display,quiet,openChannels){
+function explore(canvas,stick,report,paused,profile,update,run,jump,orbit,audio,voice,display,quiet,openChannels,openPawn){
  const context=canvas.getContext('webgl2',{antialias:true})
  const gl=context?new T.WebGLRenderer({canvas,context,antialias:true}):software(canvas)
  if(context){
@@ -54,11 +56,13 @@ function explore(canvas,stick,report,paused,profile,update,run,jump,orbit,audio,
  const festival=evening(scene,sun,sky,!!context)
  let fairPeers=0
  const tv=television(scene,display)
+ const pawn=pawnShop(scene)
  const show=ropeShow(scene,walls,audio.dholak)
  const streetLife=neighbourhood(scene)
  const right=new T.Vector3()
  const perform=magician(scene,audio.speak)
  signs.push(['TV wala ghar',25,3.38,12.1,3.42])
+ signs.push(['Pawn Shop',29.35,3.88,-8,3.2])
  signs.push(['Jaadu Show',stage[0],3.52,stage[1],4])
  const markers=[]
  for(const [label,x,y,z,width] of signs){
@@ -118,7 +122,11 @@ function explore(canvas,stick,report,paused,profile,update,run,jump,orbit,audio,
  resize()
  const down=e=>{
   if(paused.current||tv.seated)return
-  if(!tv.seated&&e.code==='KeyE'&&!e.repeat&&!meal&&!riders.seated&&!orbit.current){tyre.toggle();next=0}
+  if(!tv.seated&&e.code==='KeyE'&&!e.repeat&&!meal&&!riders.seated&&!orbit.current){
+   const insideShop=pawn.status(pos)
+   if(insideShop?.nearby)openPawn(insideShop.nearby)
+   else{tyre.toggle();next=0}
+  }
   if(e.code==='Space'){e.preventDefault();if(!e.repeat)jump.current=true}
   keys.add(e.code)
  }
@@ -137,14 +145,20 @@ function explore(canvas,stick,report,paused,profile,update,run,jump,orbit,audio,
  canvas.onpointerdown=e=>{
   if(drag||paused.current)return
   canvas.setPointerCapture(e.pointerId);drag=e
-  tap=tv.status(pos)?e:null
+  tap=tv.status(pos)||pawn.status(pos)?e:null
  }
  canvas.onpointerup=e=>{
-  if(!tap||tap.pointerId!==e.pointerId||paused.current||!tv.status(pos))return
+  if(!tap||tap.pointerId!==e.pointerId||paused.current)return
+  const inTv=!!tv.status(pos),inShop=!!pawn.status(pos)
+  if(!inTv&&!inShop)return
   if(Math.hypot(e.clientX-tap.clientX,e.clientY-tap.clientY)>9)return
   const b=canvas.getBoundingClientRect()
   const [dx,dy]=touchDelta(canvas,e.clientX-b.left-b.width/2,e.clientY-b.top-b.height/2)
-  if(tappedTV(camera,dx,dy,canvas.clientWidth,canvas.clientHeight))openChannels()
+  if(inTv&&tappedTV(camera,dx,dy,canvas.clientWidth,canvas.clientHeight))openChannels()
+  else if(inShop){
+   const picked=pawn.pick(camera,dx,dy,canvas.clientWidth,canvas.clientHeight)
+   if(picked)openPawn(picked)
+  }
  }
  canvas.onpointermove=e=>{
   if(drag?.pointerId!==e.pointerId)return
@@ -155,7 +169,8 @@ function explore(canvas,stick,report,paused,profile,update,run,jump,orbit,audio,
   if(tv.seated)return
   const [dx,dy]=touchDelta(canvas,e.clientX-drag.clientX,e.clientY-drag.clientY)
   yaw-=dx*.007
-  pitch=T.MathUtils.clamp(pitch+dy*.005,.12,1.25);drag=e
+  const inShop=!!pawn.status(pos)
+  pitch=T.MathUtils.clamp(pitch+dy*.005,inShop?-.32:.12,inShop?.75:1.25);drag=e
  }
  canvas.onlostpointercapture=e=>{if(drag?.pointerId===e.pointerId)tap=drag=null}
  const key=(a,b)=>Number(keys.has(a)||keys.has(b))
@@ -204,6 +219,7 @@ function explore(canvas,stick,report,paused,profile,update,run,jump,orbit,audio,
   market.draw('local',player,food)
   net.move(pos.x,pos.z,player.rotation.y,height,food)
   const room=tv.status(pos)
+  const shop=pawn.status(pos)
   const magic=perform(now,pos,!riders.seated&&!orbit.current&&!meal&&!document.hidden)
   target.copy(pos);target.y+=1.38
   dir.set(Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),Math.cos(yaw)*Math.cos(pitch))
@@ -253,9 +269,17 @@ function explore(canvas,stick,report,paused,profile,update,run,jump,orbit,audio,
     else camera.lookAt(pos.x-dir.x,1.46-dir.y,pos.z-dir.z)
     player.visible=false
    }
+  }else if(shop){
+   markers.forEach(m=>m.visible=false)
+   camera.position.set(pos.x,1.5,pos.z)
+   camera.lookAt(pos.x-dir.x,1.5-dir.y,pos.z-dir.z)
+   player.visible=false
+  }else if(pitch<.12){
+   pitch=.12
   }
   tv.draw(now,pos,camera,quiet.current)
-  if(now>=next){next=now+100;report({room,tyreAction:tyre.status(),tx:tyre.position.x,tz:tyre.position.z,magic,x:pos.x,z:pos.z,yaw,food,nav:guide.update(pos.x,pos.z,now)})}
+  pawn.animate(now,pos)
+  if(now>=next){next=now+100;report({room,shop,tyreAction:tyre.status(),tx:tyre.position.x,tz:tyre.position.z,magic,x:pos.x,z:pos.z,yaw,food,nav:guide.update(pos.x,pos.z,now)})}
   const time=riders.clock(now);animate(time);show(time,pos);const sounds=streetLife(time,pos);audio.volume(festival.draw(time,pos,magic,fairPeers+Number(inFair(pos)))*(magic ? .17 : 1))
   if(riders.seated){
    player.visible=false
@@ -263,7 +287,7 @@ function explore(canvas,stick,report,paused,profile,update,run,jump,orbit,audio,
    riders.view(camera,dir)
   }
   audio.street(sounds,pos,right.set(1,0,0).applyQuaternion(camera.quaternion))
-  if(!tv.seated)tags.mark(player,profile.name,player)
+  if(!tv.seated&&!shop)tags.mark(player,profile.name,player)
   riders.names(tags.mark)
   tags.draw(camera)
   gl.render(scene,camera)
@@ -298,7 +322,7 @@ function explore(canvas,stick,report,paused,profile,update,run,jump,orbit,audio,
   },
   eat(){if(meal?.phase==='hold'){meal=advanceFood(meal,performance.now(),true);reset();player.rotation.y=Math.PI;height=velocity=0;next=0}},
   dispose(){
-  stopSaving();tv.dispose();audio.street(null);festival.dispose();net.close();crowd.dispose();gl.setAnimationLoop(null)
+  stopSaving();tv.dispose();pawn.dispose();audio.street(null);festival.dispose();net.close();crowd.dispose();gl.setAnimationLoop(null)
   document.removeEventListener('visibilitychange',reset)
   observer.disconnect();window.removeEventListener('resize',reset);window.removeEventListener('keydown',down)
   window.removeEventListener('keyup',up);window.removeEventListener('blur',reset)
@@ -340,12 +364,15 @@ function Town({profile,audio}){
  const [run]=useState(()=>runHold(()=>{}))
  const view=useRef(null),world=useRef(null),stick=useRef([0,0]),paused=useRef(false)
  const [channels,setChannels]=useState(false)
+ const [pawnModal,setPawnModal]=useState<{open:boolean,item:any}>({open:false,item:null})
+ const openPawn=(item=null)=>{setChannels(false);show(false);setPawnModal({open:true,item})}
+ const closePawn=()=>setPawnModal({open:false,item:null})
  const [open,show]=useState(false),[failed,fail]=useState(false)
- const [{x,z,yaw,nav,food,magic,room,tyreAction,tx,tz},report]=useState<any>({x:0,z:9,yaw:0,nav:null})
+ const [{x,z,yaw,nav,food,magic,room,shop,tyreAction,tx,tz},report]=useState<any>({x:0,z:9,yaw:0,nav:null})
  function toggle(v){if(v){audio.speak(null);voice.stop()}paused.current=v;show(v)}
  useEffect(()=>{
-  try{world.current=explore(view.current,stick,report,paused,profile,update,run,jump,orbit,audio,voice,display.current,quiet,()=>setChannels(true))}catch(e){console.error(e);fail(true)}
-  const shortcut=e=>{if(view.current?.parentElement?.hidden)return;if(e.code==='Escape'){toggle(false);setChannels(false)}if(e.code==='KeyM'&&!e.repeat){setChannels(false);toggle(!paused.current)}}
+  try{world.current=explore(view.current,stick,report,paused,profile,update,run,jump,orbit,audio,voice,display.current,quiet,()=>setChannels(true),openPawn)}catch(e){console.error(e);fail(true)}
+  const shortcut=e=>{if(view.current?.parentElement?.hidden)return;if(e.code==='Escape'){toggle(false);setChannels(false);closePawn()}if(e.code==='KeyM'&&!e.repeat){setChannels(false);closePawn();toggle(!paused.current)}}
   window.addEventListener('keydown',shortcut)
   return ()=>{window.removeEventListener('keydown',shortcut);world.current?.dispose()}
  },[])
@@ -361,10 +388,10 @@ function Town({profile,audio}){
  },[state,x,z,food,watch,magic,muted])
  useEffect(()=>stopReaction,[])
  useEffect(()=>{
-  paused.current=!!joined||open||channels
+  paused.current=!!joined||open||channels||pawnModal.open
   world.current?.match(!!joined)
-  if(joined){audio.volume(0);focus(false)}
- },[!!joined,open,channels])
+  if(joined){audio.volume(0);focus(false);closePawn()}
+ },[!!joined,open,channels,pawnModal.open])
  const riding=state.fair?.seats.some(p=>p.id===state.id)
  const fair=state.fair&&(riding||inFair({x,z}))
  const score=joined?joined.game:room||magic?null:fair?'fair':'town'
@@ -382,8 +409,9 @@ function Town({profile,audio}){
  <canvas ref={view} aria-label="Apna Mohalla 3D world"/>
  <canvas ref={display} width="400" height="300" className="tvDisplay" hidden aria-label="TV programme"/>
 
- {!joined&&<WorldHud {...{view,world,area,room,x,z,yaw,nav,magic,food,tyreAction,tx,tz,state,voice,mic,muted,failed,open,toggle,channels,setChannels,focus,watch,stick,run,jump,riding,fair}}
+ {!joined&&<WorldHud {...{view,world,area,room,shop,openPawn,pawnOpen:pawnModal.open,x,z,yaw,nav,magic,food,tyreAction,tx,tz,state,voice,mic,muted,failed,open,toggle,channels,setChannels,focus,watch,stick,run,jump,riding,fair}}
   sound={()=>{voice.stop();setMuted(audio.toggle())}}/>}
+ {!joined&&pawnModal.open&&<PawnShopModal item={pawnModal.item} onSelect={item=>setPawnModal({open:true,item})} onCatalog={()=>setPawnModal({open:true,item:null})} onClose={closePawn}/>}
  </div>
  </>
 }

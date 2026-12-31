@@ -1,0 +1,302 @@
+.pawnVeil{
+  position:absolute;
+  inset:0;
+  z-index:8;
+  display:grid;
+  place-items:center;
+  padding:12px;
+  background:#091114c9;
+  backdrop-filter:blur(4px);
+  touch-action:pan-y;
+}
+.pawnCard{
+  width:min(96cqw,760px);
+  max-height:94cqh;
+  display:flex;
+  flex-direction:column;
+  overflow:auto;
+  overscroll-behavior:contain;
+  border-radius:20px;
+  border:1px solid #e4b55880;
+  background:linear-gradient(160deg,#231510f7,#12292ef8);
+  color:#fff2d1;
+  box-shadow:0 18px 46px #04090cb8;
+  padding:14px 16px;
+}
+.pawnHeader{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:10px;
+  width:100%;
+  max-width:none;
+  margin:0 0 12px;
+  letter-spacing:normal;
+}
+.pawnHeader small{
+  display:block;
+  font:800 9.5px/1.2 system-ui,sans-serif;
+  letter-spacing:1.8px;
+  color:#f0be5b;
+}
+.pawnHeader h2{
+  margin:3px 0 0;
+  font:700 clamp(18px,3.2cqw,25px)/1.15 Georgia,serif;
+  color:#fff4d8;
+}
+.pawnHeaderActions{
+  display:flex;
+  align-items:center;
+  gap:8px;
+  flex:none;
+}
+.pawnCard button{
+  flex:none;
+  background:#1f3d42;
+  color:#fff2d1;
+  border:1px solid #f0c9755e;
+  border-radius:11px;
+  padding:8px 12px;
+  font:700 12.5px system-ui,sans-serif;
+  cursor:pointer;
+  touch-action:manipulation;
+}
+.pawnCard button:hover{
+  background:#2c5258;
+}
+.pawnCard button.pawnClose{
+  background:#5c2026;
+  border-color:#e9b76a75;
+}
+.pawnCard button.pawnGhost{
+  background:#34221a;
+}
+.pawnGrid{
+  display:grid;
+  grid-template-columns:repeat(auto-fill,minmax(160px,1fr));
+  gap:9px;
+}
+.pawnCard button.pawnTile{
+  display:flex;
+  flex-direction:column;
+  align-items:flex-start;
+  text-align:left;
+  gap:3px;
+  padding:12px;
+  border-radius:14px;
+  background:linear-gradient(180deg,#2c1d16,#1b2f33);
+  border:1px solid #e4b55852;
+}
+.pawnCard button.pawnTile:hover{
+  border-color:#ffca62;
+  background:linear-gradient(180deg,#3a251a,#233e43);
+}
+.pawnCard strong{
+  position:static;
+  left:auto;
+  bottom:auto;
+  z-index:auto;
+  transform-origin:center;
+  text-shadow:none;
+}
+.pawnCard span{
+  background:none;
+  padding:0;
+}
+.pawnTag{
+  font:700 10px system-ui,sans-serif;
+  letter-spacing:.6px;
+  text-transform:uppercase;
+  color:#9fe0cf;
+}
+.pawnTile strong{
+  font:700 15px/1.2 Georgia,serif;
+  color:#fff4d8;
+}
+.pawnMeta{
+  font:600 11px system-ui,sans-serif;
+  color:#d9c8a6;
+}
+.pawnPrice{
+  margin-top:4px;
+  font:800 17px system-ui,sans-serif;
+  color:#ffcb62;
+}
+.pawnTile em{
+  font:700 11px system-ui,sans-serif;
+  font-style:normal;
+  color:#8fe8d2;
+}
+.pawnNote{
+  margin:12px 0 2px;
+  text-align:center;
+  font:500 11.5px system-ui,sans-serif;
+  color:#d2c5ab;
+}
+.pawnBody{
+  display:grid;
+  grid-template-columns:minmax(220px,1.35fr) minmax(200px,1fr);
+  gap:14px;
+  align-items:stretch;
+}
+.pawnStage{
+  position:relative;
+  min-height:260px;
+  border-radius:16px;
+  overflow:hidden;
+  border:1px solid #e2b25462;
+  background:radial-gradient(circle at 50% 42%,#573b29 0%,#261d1b 58%,#112328 100%);
+  touch-action:none;
+}
+.pawnStage canvas{
+  display:block;
+  width:100%;
+  height:100%;
+  cursor:grab;
+}
+.pawnStage canvas:active{
+  cursor:grabbing;
+}
+.pawnFallback{
+  display:grid;
+  place-items:center;
+  text-align:center;
+  padding:20px;
+  color:#ffdf9c;
+}
+.pawnCard .pawnFallback span{
+  display:block;
+  margin-top:6px;
+  font-size:12px;
+  color:#d5c6a8;
+}
+.pawnZoom{
+  position:absolute;
+  top:10px;
+  right:10px;
+  display:flex;
+  gap:6px;
+}
+.pawnZoom button{
+  width:34px;
+  height:34px;
+  padding:0;
+  font-size:18px;
+  line-height:1;
+  border-radius:50%;
+  background:#11262bd9;
+}
+.pawnCard .pawnHint{
+  position:absolute;
+  left:50%;
+  bottom:8px;
+  transform:translateX(-50%);
+  white-space:nowrap;
+  padding:3px 10px;
+  border-radius:999px;
+  background:#0a191dc9;
+  font:600 10.5px system-ui,sans-serif;
+  color:#e9d6ad;
+  pointer-events:none;
+}
+.pawnDetails{
+  display:flex;
+  flex-direction:column;
+  justify-content:space-between;
+  gap:10px;
+}
+.pawnPriceRow{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:8px;
+  padding-bottom:8px;
+  border-bottom:1px solid #e4b5583d;
+}
+.pawnPriceBig{
+  font:800 clamp(22px,4cqw,28px) system-ui,sans-serif;
+  color:#ffcb62;
+}
+.pawnCard .pawnBadge{
+  font:700 10px system-ui,sans-serif;
+  letter-spacing:.7px;
+  text-transform:uppercase;
+  padding:4px 9px;
+  border-radius:999px;
+  border:1px solid #8fe8d266;
+  color:#9be7d4;
+  background:#10383a;
+}
+.pawnSpecs{
+  display:grid;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  gap:6px;
+  margin:0;
+}
+.pawnSpecs div{
+  padding:7px 8px;
+  border-radius:10px;
+  background:#102226b5;
+  border:1px solid #fff2d11f;
+}
+.pawnSpecs dt{
+  font:700 9px system-ui,sans-serif;
+  letter-spacing:.9px;
+  text-transform:uppercase;
+  color:#b7d8ce;
+}
+.pawnSpecs dd{
+  margin:2px 0 0;
+  font:700 12.5px system-ui,sans-serif;
+  color:#fff2d1;
+}
+.pawnDesc{
+  margin:0;
+  font:500 13px/1.45 system-ui,sans-serif;
+  color:#eadbc0;
+}
+.pawnTools,.pawnPager{
+  display:flex;
+  align-items:center;
+  gap:8px;
+}
+.pawnTools button{
+  flex:1;
+}
+.pawnTools button[aria-pressed=true]{
+  background:#ffbf51;
+  color:#1c2529;
+  border-color:#ffdf95;
+}
+.pawnPager{
+  justify-content:space-between;
+}
+.pawnPager span{
+  font:700 12px system-ui,sans-serif;
+  color:#c8e3da;
+}
+@container game (max-width:600px){
+  .pawnBody{
+    grid-template-columns:1fr;
+  }
+  .pawnStage{
+    min-height:210px;
+  }
+  .pawnGrid{
+    grid-template-columns:repeat(2,minmax(0,1fr));
+  }
+}
+@container game (max-height:430px){
+  .pawnCard{
+    padding:10px 12px;
+  }
+  .pawnHeader{
+    margin-bottom:8px;
+  }
+  .pawnStage{
+    min-height:175px;
+  }
+  .pawnDesc{
+    font-size:12px;
+  }
+}

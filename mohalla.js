@@ -2,6 +2,7 @@ import {patang} from './patang.js'
 import {benchDetails,fountain} from './chowkFinish.js'
 import {fairMaterial,thela} from './fairFinish.js'
 import {furnish} from './tvHouse.js'
+import {furnishPawnShop} from './pawnHouse.js'
 import {floorAt} from './proximity.js'
 export {floorAt}
 import {townBirds} from './townBirds.js'
@@ -24,7 +25,8 @@ export const places=[
  ['Boat Race','Monsoon canal',34,34,28,43],
  ['Bagh','Neighbourhood park',-34,34,-34,44],
  ['Jaadu Show','Mela east road',...stage,17,-30],
- ['TV wala ghar','Purani Gali',25,8,25,13]
+ ['TV wala ghar','Purani Gali',25,8,25,13],
+ ['Pawn Shop','Purani Gali antiques',25,-8,30,-8]
 ]
 export function buildTown(textured=true){
  const town=new T.Group(),walls=[],batches=new Map()
@@ -65,7 +67,7 @@ export function buildTown(textured=true){
  shapes.sprig=new T.IcosahedronGeometry(.5,0)
  const foliage=new T.MeshStandardMaterial({vertexColors:true,roughness:1})
  function tree(x,z){
-  const h=3+rand()*1.7,phase=random()*6.28,spread=.85+random()*.32
+  const h=3+rand()*1.7+(x===24&&z===-13?2.6:0),phase=random()*6.28,spread=.85+random()*.32
   const bark=random()<.5?0x70503a:0x604437
   wall(x,z,.55,.55,h)
   put(town,'bough',bark,x,h/2,z,.59,h,.59)
@@ -263,6 +265,13 @@ export function buildTown(textured=true){
   const x=34+s*9,z=i*8
   if(x===25&&z===8){
    furnish({box,ball,disc,wall,bricks:(...args)=>bricks(...args,new T.Color(0xffdfb9))})
+   continue
+  }
+  if(x===25&&z===-8){
+   furnishPawnShop({box,ball,disc,wall,
+    wood:(...args)=>put(town,'timber',...args),
+    painted:(...args)=>put(town,'fair:box',...args),
+    bricks:(...args)=>bricks(...args,new T.Color(0xdcc2a0))})
    continue
   }
   house(x,z,7,7.9,5+(i+1)*1.6,plaster[i+2+s])
